@@ -1,7 +1,7 @@
 """Purchases: order -> confirm -> receive into stock -> pay -> supplier returns."""
 from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 
-from core import (RuleError, branch_id, claim_once, date_range, fail, get_db, parse_money, parse_qty,
+from core import (RuleError, keep_form, branch_id, claim_once, date_range, fail, get_db, parse_money, parse_qty,
                   payment_methods, requires, today, tx)
 import rules
 
@@ -83,8 +83,14 @@ def edit(pur_id=None):
     from core import money_input, fmt_qty
     existing = [[i['product_id'], fmt_qty(i['qty']).replace(',', ''), money_input(i['unit_cost']), i['expiry'] or '',
                  i['serials']] for i in items]
+    f = request.form if request.method == 'POST' else None
+    if f:  # saving failed: show the form again exactly as it was typed (lines, serial numbers and all)
+        n = len(f.getlist('pid'))
+        cols = [f.getlist(k) + [''] * n for k in ('pid', 'qty', 'cost', 'expiry', 'serials')]
+        existing = [[int(pid) if pid.isdigit() else '', q, c, x, sn] for pid, q, c, x, sn in zip(*[c[:n] for c in cols])
+                    if pid or q.strip() or sn.strip()]
     return render_template('purchases/edit.html', pur=pur, items=items, products=products, sups=sups,
-                           today=today(), existing=existing)
+                           today=today(), existing=existing, f=f)
 
 
 @bp.route('/<int:pur_id>')
@@ -129,6 +135,7 @@ def _act(pur_id, fn, ok_msg):
         flash(ok_msg, 'ok')
     except RuleError as e:
         flash(str(e), 'error')
+        return keep_form(url_for('purchases.view', pur_id=pur_id))
     return redirect(url_for('purchases.view', pur_id=pur_id))
 
 

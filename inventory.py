@@ -61,8 +61,10 @@ def adjust():
                         "ON p.id=m.product_id LEFT JOIN users u ON u.id=m.user_id WHERE m.ref_type="
                         "'adjustment' AND m.branch_id=? ORDER BY m.id DESC LIMIT 30", (branch_id(),)).fetchall()
     mode = request.values.get('mode') if request.values.get('mode') in ('add', 'remove') else 'remove'
-    return render_template('inventory/adjust.html', products=products, recent=recent, mode=mode,
-                           sel=request.args.get('pid', type=int), labels=rules.MOVE_LABELS)
+    f = request.form if request.method == 'POST' else {}  # saving failed: show what was typed again
+    return render_template('inventory/adjust.html', products=products, recent=recent, mode=mode, f=f,
+                           sel=request.values.get('product_id', type=int) or request.args.get('pid', type=int),
+                           labels=rules.MOVE_LABELS)
 
 
 @bp.route('/movements')
@@ -206,7 +208,10 @@ def stocktake(st_id):
                 missing[r['product_id']] = [x['serial'] for x in rules.serials_in_stock(db, r['product_id'], st['branch_id'])
                                             if x['serial'].lower() not in scanned]
     scanned = '\n'.join(r['serials'] for r in rows if r['serials'])
-    return render_template('inventory/stocktake.html', st=st, rows=rows, missing=missing, scanned=scanned,
+    f = request.form if request.method == 'POST' else {}
+    if f:  # saving or posting failed: show the counts and serial numbers again as they were typed
+        scanned = f.get('scanned', scanned)
+    return render_template('inventory/stocktake.html', st=st, rows=rows, missing=missing, scanned=scanned, f=f,
                            has_serials=any(r['serial_tracked'] for r in rows))
 
 
@@ -244,7 +249,13 @@ def transfer_new():
     dests = db.execute('SELECT * FROM branches WHERE active=1 AND id<>? ORDER BY id', (branch_id(),)).fetchall()
     products = db.execute('SELECT id, code, name, unit, stock, serial_tracked FROM pv WHERE active=1 AND stock>0 '
                           'ORDER BY name').fetchall()
-    return render_template('inventory/transfer_new.html', dests=dests, products=products)
+    f = request.form if request.method == 'POST' else {}
+    lines = []
+    if f:  # sending failed: show the lines again as they were typed, serial numbers and all
+        n = len(f.getlist('pid'))
+        lines = [[p, q, sn] for p, q, sn in zip(f.getlist('pid'), f.getlist('qty') + [''] * n,
+                                                 f.getlist('serials') + [''] * n) if p or q.strip() or sn.strip()]
+    return render_template('inventory/transfer_new.html', dests=dests, products=products, f=f, lines=lines)
 
 
 @bp.route('/transfers/<int:tid>', methods=['GET', 'POST'])

@@ -48,7 +48,7 @@
 <form method="post" class="card" action="{{ url_for('products.register_serials', pid=p.id) }}">{{ csrf() }}
 <h2 style="margin-top:0">Register serial numbers for stock on hand</h2>
 <p class="muted">{{ (p.stock - in_stock_sn)|qty }} item(s) in stock have no serial number yet (for example stock from before serial numbers were switched on). Serial numbers of new purchases are entered on the purchase.</p>
-<label>Serial numbers (one per line, or separated by commas)</label><textarea name="serials" rows="3" class="serials"></textarea>
+<label>Serial numbers (one per line, or separated by commas)</label><textarea name="serials" rows="3" class="serials">{{ kept('serials') }}</textarea>
 <div class="actions"><button>Register</button></div></form>{% endif %}
 <div class="card tablewrap" style="padding:0"><table>
 <tr><th>Serial number</th><th>Status</th><th>Sale</th><th>Customer</th><th>Warranty until</th><th>Supplier warranty until</th><th>Registered</th></tr>

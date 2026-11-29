@@ -148,6 +148,7 @@ def create_app(database=None, testing=False):
             return
         load_user()
         check_csrf()
+        core.drop_kept()
         # a password reset to the default must be changed before anything else
         if g.user and g.user['must_change'] and request.endpoint not in ('auth.password', 'auth.logout', 'auth.logo'):
             flash('Your password was reset. Please choose a new password to continue.', 'error')
@@ -159,7 +160,7 @@ def create_app(database=None, testing=False):
                 app.logger.warning('Daily backup failed: %s', e)
 
     app.jinja_env.filters.update(money=fmt_money, qty=fmt_qty, num=core.fmt_num, money_input=money_input, signed=core.fmt_signed)
-    app.jinja_env.globals.update(csrf=csrf_field, once=once_field, can=can, setting=setting)
+    app.jinja_env.globals.update(csrf=csrf_field, once=once_field, can=can, setting=setting, kept=core.kept)
 
     @app.context_processor
     def ctx():

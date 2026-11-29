@@ -3,8 +3,9 @@ import json
 
 from flask import Blueprint, flash, g, jsonify, redirect, render_template, request, url_for
 
-from core import (RuleError, branch_id, can, claim_once, date_range, fail, get_db, parse_money, parse_qty,
+from core import (RuleError, keep_form, branch_id, can, claim_once, date_range, fail, get_db, parse_money, parse_qty,
                   payment_methods, requires, rnd, today, tx)
+import core
 import rules
 
 bp = Blueprint('sales', __name__, url_prefix='/sales')
@@ -13,8 +14,24 @@ bp = Blueprint('sales', __name__, url_prefix='/sales')
 @bp.route('/pos')
 @requires('pos')
 def pos():
-    customers = get_db().execute('SELECT id, name, phone FROM customers ORDER BY name').fetchall()
-    return render_template('sales/pos.html', customers=customers, methods=payment_methods(),
+    db = get_db()
+    customers = db.execute('SELECT id, name, phone FROM customers ORDER BY name').fetchall()
+    # a sale that could not be saved comes back with its cart, serial numbers and payment as they were
+    k = core.kept()
+    restore = []
+    try:
+        for l in json.loads(k.get('items') or '[]'):
+            p = db.execute('SELECT id, name, unit, price, stock, serial_tracked FROM pv WHERE id=?',
+                           (int(l['id']),)).fetchone()
+            if p:
+                sers = [str(x) for x in (l.get('serials') or [])]
+                restore.append({'id': p['id'], 'name': p['name'], 'unit': p['unit'], 'def': p['price'],
+                                'price': p['price'] if l.get('price') is None else int(l['price']), 'stock': p['stock'],
+                                'sn': bool(p['serial_tracked']), 'serials': sers,
+                                'qty': len(sers) if p['serial_tracked'] else float(l.get('qty') or 0)})
+    except (ValueError, TypeError, KeyError, AttributeError):
+        restore = []
+    return render_template('sales/pos.html', customers=customers, methods=payment_methods(), k=k, restore=restore,
                            allow_discount=can('discount'), allow_credit=can('credit'), allow_price=can('price_change'))
 
 
@@ -102,7 +119,7 @@ def checkout():
     except (RuleError, ValueError, TypeError, KeyError) as e:
         flash(str(e) if isinstance(e, RuleError) else 'The cart could not be read. Please try again.',
               'error')
-        return redirect(url_for('sales.pos'))
+        return keep_form(url_for('sales.pos'))
 
 
 @bp.route('/manual', methods=['GET', 'POST'])
@@ -137,8 +154,14 @@ def manual():
                           'ORDER BY name').fetchall()
     sellers = db.execute('SELECT id, full_name, username FROM users WHERE active=1 ORDER BY full_name').fetchall()
     customers = db.execute('SELECT id, name, phone FROM customers ORDER BY name').fetchall()
+    lines = []
+    if request.method == 'POST':  # saving failed: show the lines again as typed, serial numbers and all
+        n = len(f.getlist('pid'))
+        lines = [[p, q, pr, sn] for p, q, pr, sn in zip(f.getlist('pid'), f.getlist('qty') + [''] * n,
+                                                        f.getlist('price') + [''] * n, f.getlist('serials') + [''] * n)
+                 if p or q.strip() or sn.strip()]
     return render_template('sales/manual.html', products=products, sellers=sellers, customers=customers,
-                           methods=payment_methods(), today=today(), f=f)
+                           methods=payment_methods(), today=today(), f=f, lines=lines)
 
 
 def _sale(sid):
@@ -236,6 +259,7 @@ def _act(sid, fn, ok):
         flash(ok(res) if callable(ok) else ok, 'ok')
     except RuleError as e:
         flash(str(e), 'error')
+        return keep_form(url_for('sales.view', sid=sid))
     return redirect(url_for('sales.view', sid=sid))
 
 

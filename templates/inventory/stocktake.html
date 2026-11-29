@@ -13,7 +13,7 @@
 <tr><th>Code</th><th>Product</th><th class="n">Recorded{{ ' now' if open }}</th><th class="n">Counted</th><th class="n">Difference</th></tr>
 {% for r in rows %}{% set rec = r.stock if open else r.system_qty %}
 <tr><td>{{ r.code }}</td><td>{{ r.name }}{% if r.serial_tracked %} <span class="muted">· serial no.</span>{% if r.serials %} <span class="muted">· {{ r.serials.split('\n')|length }} scanned</span>{% endif %}{% if missing.get(r.product_id) and (r.serials or r.counted_qty is not none) %}<div class="muted serials" style="color:var(--err,#b42318)">Missing: {{ missing[r.product_id]|join(', ') }}</div>{% endif %}{% endif %}</td><td class="n">{{ rec|qty }} {{ r.unit }}</td>
-<td class="n">{% if open %}<input name="c_{{ r.product_id }}" inputmode="decimal" value="{{ r.counted_qty|qty if r.counted_qty is not none else '' }}" style="width:100px;text-align:right">{% else %}{{ r.counted_qty|qty if r.counted_qty is not none else '-' }}{% endif %}</td>
+<td class="n">{% if open %}<input name="c_{{ r.product_id }}" inputmode="decimal" value="{{ f.get('c_' ~ r.product_id) if 'c_' ~ r.product_id in f else (r.counted_qty|qty if r.counted_qty is not none else '') }}" style="width:100px;text-align:right">{% else %}{{ r.counted_qty|qty if r.counted_qty is not none else '-' }}{% endif %}</td>
 <td class="n">{% if r.counted_qty is not none %}{% set d = r.counted_qty - rec %}<span class="{{ 'badge err' if d < 0 else ('badge ok' if d > 0 else '') }}">{{ '+' if d > 0 }}{{ d|qty }}</span>{% endif %}</td></tr>
 {% endfor %}</table></div>
 {% if open %}<div class="actions"><button name="save" value="1" class="light">Save counts</button>

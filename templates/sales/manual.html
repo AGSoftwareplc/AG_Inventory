@@ -38,9 +38,17 @@
   <td><button type="button" class="x" onclick="this.closest('tr').remove();calc()">×</button></td></tr></template>
 {% endblock %}
 {% block scripts %}<script>
-function addLine() {
+var typed = {{ lines|tojson }};
+function addLine(l) {
   var row = document.getElementById('tpl').content.firstElementChild.cloneNode(true);
-  document.getElementById('lines').appendChild(row); return row;
+  document.getElementById('lines').appendChild(row);
+  if (l) {
+    var sel = row.querySelector('[name=pid]'); sel.value = l[0];
+    if (sel.value) pick(sel);
+    row.querySelector('[name=qty]').value = l[1]; row.querySelector('[name=price]').value = l[2];
+    row.querySelector('[name=serials]').value = l[3];
+  }
+  return row;
 }
 function pick(sel) {
   var tr = sel.closest('tr'), o = sel.selectedOptions[0];
@@ -62,5 +70,5 @@ function calc() {
   document.getElementById('tot').value = fmt(sum - num(document.getElementById('disc').value));
 }
 document.getElementById('disc').addEventListener('input', calc);
-addLine(); addLine(); addLine();
+if (typed.length) { typed.forEach(function (l) { addLine(l); }); calc(); } else { addLine(); addLine(); addLine(); }
 </script>{% endblock %}

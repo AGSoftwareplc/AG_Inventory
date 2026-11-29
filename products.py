@@ -256,6 +256,7 @@ def register_serials(pid):
         flash(f'{len(sers)} serial number(s) registered.', 'ok')
     except RuleError as e:
         flash(str(e), 'error')
+        return core.keep_form(url_for('products.view', pid=pid, tab='serials'))
     return redirect(url_for('products.view', pid=pid, tab='serials'))
 
 

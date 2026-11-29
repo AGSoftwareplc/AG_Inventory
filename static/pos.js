@@ -198,5 +198,7 @@
     $('paybtn').disabled = true;
     $('paybtn').textContent = 'Saving…';
   });
+  // a sale that could not be saved: its cart comes back as it was, serial numbers and all
+  (POS.restore || []).forEach(function (l) { cart.push(l); if (l.sn) loadSerials(l); });
   render();
 })();

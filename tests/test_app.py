@@ -1209,6 +1209,65 @@ class ShopTest(unittest.TestCase):
         self.post(f'/inventory/stocktakes/{st2}', {f"c_{p['id']}": '1', 'post': '1'}, once=False)
         self.assertEqual(self.one('SELECT status FROM stocktakes WHERE id=?', st2)['status'], 'Open')
 
+    def test_typed_serials_come_back_after_an_error(self):
+        """When saving fails, every form shows the serial numbers (and the rest) exactly as typed."""
+        p = self.product('LT', price='1000')
+        con = self.db()
+        con.execute('UPDATE products SET serial_tracked=1 WHERE id=?', (p['id'],))
+        con.close()
+        sup = self.supplier()
+        # purchase: 2 serial numbers for 3 laptops is refused, the page keeps the lines
+        r = self.post('/purchases/new', {'supplier_id': sup, 'date': '2026-11-23', 'notes': 'keep me', 'pid': [p['id']],
+                                         'qty': ['3'], 'cost': ['700'], 'serials': ['K1\nK2'], 'confirm': '1'})
+        page = r.data.decode()
+        self.assertIsNone(self.one('SELECT * FROM purchases'))
+        self.assertIn('K1\\nK2', page)  # the line, serial numbers included, in the page's data
+        self.assertIn('keep me', page)
+        self.purchase(p['id'], '3', '700', serials='K1\nK2\nK3')
+        # POS: a serial that is not in stock is refused; the cart comes back with its serial numbers
+        r = self.post('/sales/pos', {'items': f'[{{"id": {p["id"]}, "qty": 2, "serials": ["K1", "NOPE"]}}]',
+                                     'tendered': '2000', 'method': 'Cash', 'reference': 'TT9'}, follow_redirects=True)
+        page = r.data.decode()
+        self.assertIsNone(self.one('SELECT * FROM sales'))
+        self.assertIn('"NOPE"', page)
+        self.assertIn('value="TT9"', page)
+        self.assertNotIn('"NOPE"', self.c.get('/sales/pos').data.decode())  # shown once only
+        self.post('/sales/pos', {'items': f'[{{"id": {p["id"]}, "qty": 1, "serials": ["K1"]}}]', 'tendered': '1000',
+                                 'method': 'Cash'})
+        sale = self.one('SELECT * FROM sales')
+        item = self.one('SELECT id FROM sale_items')['id']
+        # customer return with a serial that was not sold on this receipt
+        r = self.post(f"/sales/{sale['id']}/return", {'_form': 'return', 'item_id': item, 'qty': '1', 'reason': 'faulty',
+                                                      'serials': 'K2'}, follow_redirects=True)
+        self.assertIn('value="K2"', r.data.decode())
+        # register serials for stock on hand: K2 is already registered
+        self.post('/inventory/adjust', {'mode': 'add', 'product_id': p['id'], 'qty': '1', 'reason': 'found'}, once=False)
+        r = self.post(f"/products/{p['id']}/serials", {'serials': 'NEW1, K2'}, once=False, follow_redirects=True)
+        self.assertIn('NEW1, K2</textarea>', r.data.decode())
+        self.assertIsNone(self.one("SELECT * FROM serials WHERE serial='NEW1'"))
+        # stock adjustment naming a serial that is not in stock
+        r = self.post('/inventory/adjust', {'mode': 'remove', 'kind': 'damaged', 'product_id': p['id'], 'qty': '1',
+                                            'reason': 'dropped', 'serials': 'K1'}, once=False)
+        page = r.data.decode()
+        self.assertIn('K1</textarea>', page)
+        self.assertIn('value="dropped"', page)
+        # supplier return naming a serial sold already
+        pur = self.one("SELECT id FROM purchases WHERE status='Received'")['id']
+        pi = self.one('SELECT id FROM purchase_items WHERE purchase_id=?', pur)['id']
+        r = self.post(f'/purchases/{pur}/return', {f'q_{pi}': '1', f'why_{pi}': 'dead', f'sn_{pi}': 'K1'},
+                      follow_redirects=True)
+        self.assertIn('K1</textarea>', r.data.decode())
+        # stocktake: an unknown serial blocks posting; the scanned list stays as typed
+        self.post('/inventory/stocktakes', {'notes': 'x'}, once=False)
+        st = self.one('SELECT id FROM stocktakes')['id']
+        r = self.post(f'/inventory/stocktakes/{st}', {'scanned': 'K2\nZZZ', 'post': '1'}, once=False)
+        self.assertIn('K2\nZZZ</textarea>', r.data.decode())
+        # manual sale with too few serial numbers
+        r = self.post('/sales/manual', {'date': '2026-11-20', 'seller_id': 1, 'pid': [p['id']], 'qty': ['2'],
+                                        'price': ['1000'], 'serials': ['K2'], 'method': 'Cash', 'tendered': '2000',
+                                        'stock': 'deduct'})
+        self.assertIn('"K2"', r.data.decode())
+
     def test_flexible_selling_price(self):  # U-AC-022, U-AC-023
         p = self.stocked_product()  # price 150, cost 100 / 120
         self.login('cashier', 'cashier123')
