@@ -51,7 +51,7 @@ def adjust():
                 rules.adjust_stock(db, int(request.form['product_id']), kind, qty,
                                    request.form.get('reason', ''), g.user['id'],
                                    request.form.get('batch_id', type=int), request.form.get('serials'))
-            flash('Stock added.' if qty > 0 else 'Stock removed.', 'ok')
+            flash('Stock added.' if qty > 0 else 'Stock deducted.', 'ok')
             return redirect(url_for('inventory.adjust', mode=mode))
         except (RuleError, ValueError, KeyError) as e:
             flash(str(e) if isinstance(e, RuleError) else 'Choose a product.', 'error')

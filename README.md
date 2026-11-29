@@ -81,7 +81,7 @@ The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* 
 | Many products at once | **Products → + Several products**, or **⬆ Import from Excel** (template, check, then import). |
 | Serial numbers | Tick *Track serial numbers* on the product; enter them when buying, pick or scan them when selling. Set *Warranty* months (customer and supplier) on the product: the receipt prints *Warranty until …*. |
 | Check a serial / warranty | **Selling → Check serial / warranty**: scan the number to see the buyer, receipt, warranty left and history. Stocktakes can scan serial numbers; items not scanned become *Lost*. |
-| Damaged, expired or lost stock | **Stock → Adjust stock → − Remove stock**. A reason is required. |
+| Damaged, expired or lost stock | **Stock → Adjust stock → − Deduct stock**. A reason is required. |
 | Physical count | **Stock → Stocktake** → start → enter counts → **Post**. |
 | Expenses | **Expenses**. To correct a wrong entry, use *Reverse* on it. Entries are never deleted. |
 | Daily report | **Money & reports → Daily report**: sales, payments, purchases, returns, stock and expenses for one day. |

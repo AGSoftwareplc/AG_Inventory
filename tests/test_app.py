@@ -893,7 +893,7 @@ class ShopTest(unittest.TestCase):
                                             'qty': '-2', 'reason': 'x'}, once=False)
         self.assertIn(b'must be greater than zero', r.data)  # no signed numbers any more
         self.assertEqual(self.stock(p['id'])['stock'], start + 1)
-        self.assertIn(b'Remove stock', self.c.get('/inventory/adjust').data)
+        self.assertIn(b'Deduct stock', self.c.get('/inventory/adjust').data)
         self.assertIn(b'how many to add', self.c.get('/inventory/adjust?mode=add').data)
 
     def test_transfer_keeps_batches(self):
