@@ -131,6 +131,44 @@ def _whole(p, qty):
         raise RuleError(f"{p['name']} has serial numbers: the quantity must be a whole number.")
 
 
+# Warranty end dates. Each item keeps the date fixed when it was sold / purchased; items sold or bought before
+# the product had a warranty set get one worked out from the sale / purchase date (aliases sr, p, sa, pu).
+WARRANTY_SQL = ("COALESCE(sr.warranty_until, CASE WHEN p.warranty_months>0 AND sr.status='Sold' AND sa.date IS NOT NULL "
+                "THEN date(sa.date, '+' || p.warranty_months || ' months') END)")
+SUPPLIER_WARRANTY_SQL = ("COALESCE(sr.supplier_warranty_until, CASE WHEN p.supplier_warranty_months>0 AND pu.date IS NOT "
+                         "NULL THEN date(pu.date, '+' || p.supplier_warranty_months || ' months') END)")
+SERIAL_SQL = ('SELECT sr.*, p.name, p.code, p.warranty_months, p.supplier_warranty_months, b.name AS branch, '
+              'sa.receipt_no, sa.date AS sale_date, sa.customer_id, c.name AS customer, c.phone AS customer_phone, '
+              'pu.ref_no AS purchase_ref, pu.date AS purchase_date, sp.name AS supplier, '
+              '(SELECT price FROM sale_items si WHERE si.id=sr.sale_item_id) AS sale_price, '
+              f'{WARRANTY_SQL} AS warranty_end, {SUPPLIER_WARRANTY_SQL} AS supplier_warranty_end '
+              'FROM serials sr JOIN products p ON p.id=sr.product_id LEFT JOIN branches b ON b.id=sr.branch_id '
+              'LEFT JOIN sales sa ON sa.id=sr.sale_id LEFT JOIN customers c ON c.id=sa.customer_id '
+              'LEFT JOIN purchases pu ON pu.id=sr.purchase_id LEFT JOIN suppliers sp ON sp.id=pu.supplier_id')
+
+
+def add_months(db, date, months):
+    """date (YYYY-MM-DD) plus a number of months, the same way SQLite counts it."""
+    return db.execute("SELECT date(?, '+' || ? || ' months')", (date, int(months))).fetchone()[0]
+
+
+def warranty_state(end, on=None):
+    """(text, css class) for a warranty end date: under warranty with days left, or ended."""
+    if not end:
+        return 'No warranty', ''
+    import datetime as _dt
+    day = _dt.date.fromisoformat(on or today())
+    left = (_dt.date.fromisoformat(end) - day).days
+    if left >= 0:
+        return f"Under warranty until {end} ({left} day{'s' if left != 1 else ''} left)", 'ok'
+    return f'Warranty ended on {end}', 'err'
+
+
+def find_serial(db, sn):
+    """One serial-numbered item with its product, sale, customer, purchase, supplier and warranty ends."""
+    return db.execute(SERIAL_SQL + ' WHERE sr.serial=?', ((sn or '').strip(),)).fetchone()
+
+
 def serial_event(db, serial_id, event, uid, ref_type='', ref_id=None, ref_no='', branch=None):
     db.execute('INSERT INTO serial_events(serial_id, event, ref_type, ref_id, ref_no, branch_id, user_id) '
                'VALUES (?,?,?,?,?,?,?)', (serial_id, event, ref_type, ref_id, ref_no, branch or branch_id(), uid))
@@ -138,16 +176,21 @@ def serial_event(db, serial_id, event, uid, ref_type='', ref_id=None, ref_no='',
 
 def register_serials(db, p, serials, uid, event, branch=None, ref_type='', ref_id=None, ref_no='',
                      batch_id=None, purchase_id=None, item_id=None):
-    """New serial-numbered items in stock (from a purchase, or stock already on hand)."""
+    """New serial-numbered items in stock (from a purchase, or stock already on hand).
+    Items from a purchase get their supplier warranty end: purchase date + the product's supplier warranty."""
     branch = branch or branch_id()
+    sup_until = None
+    if purchase_id and p['supplier_warranty_months']:
+        pur = db.execute('SELECT date FROM purchases WHERE id=?', (purchase_id,)).fetchone()
+        sup_until = add_months(db, pur['date'], p['supplier_warranty_months']) if pur else None
     for sn in serials:
         old = db.execute('SELECT s.*, p.name FROM serials s JOIN products p ON p.id=s.product_id WHERE s.serial=?',
                          (sn,)).fetchone()
         if old:
             raise RuleError(f"Serial number {sn} is already registered ({old['name']}, {old['status'].lower()}).")
         sid = db.execute('INSERT INTO serials(product_id, serial, branch_id, status, batch_id, purchase_id, '
-                         "purchase_item_id) VALUES (?,?,?,'In stock',?,?,?)",
-                         (p['id'], sn, branch, batch_id, purchase_id, item_id)).lastrowid
+                         "purchase_item_id, supplier_warranty_until) VALUES (?,?,?,'In stock',?,?,?,?)",
+                         (p['id'], sn, branch, batch_id, purchase_id, item_id, sup_until)).lastrowid
         serial_event(db, sid, event, uid, ref_type, ref_id, ref_no, branch)
 
 
@@ -202,7 +245,8 @@ def serials_back(db, rows, uid, event, branch, ref_type='', ref_id=None, ref_no=
         if keep_sale:
             db.execute("UPDATE serials SET status='In stock', branch_id=? WHERE id=?", (branch, r['id']))
         else:
-            db.execute("UPDATE serials SET status='In stock', branch_id=?, sale_id=NULL, sale_item_id=NULL WHERE id=?",
+            db.execute("UPDATE serials SET status='In stock', branch_id=?, sale_id=NULL, sale_item_id=NULL, "
+                       "warranty_until=NULL WHERE id=?",
                        (branch, r['id']))
         serial_event(db, r['id'], event, uid, ref_type, ref_id, ref_no, branch)
 
@@ -632,6 +676,9 @@ def create_sale(db, lines, discount, tendered, method, customer_id, uid, date,
         if deduct:
             serials_out(db, p, q, sers, 'Sold', 'Manual sale' if manual else 'Sold', uid, 'sale', sid, receipt,
                         strict=True, sale=sid, item_id=iid)
+            if p['serial_tracked'] and p['warranty_months']:  # customer warranty runs from the sale date
+                db.execute('UPDATE serials SET warranty_until=? WHERE sale_item_id=?',
+                           (add_months(db, date, p['warranty_months']), iid))
             cost = move_stock(db, p['id'], -q, 'sale', uid, 'sale', sid, receipt,
                               reason='Manual sale' if manual else '').cost
         else:  # stock already taken out earlier: record the sale at today's average cost, move nothing
@@ -761,6 +808,36 @@ def start_stocktake(db, notes, category_id, uid, date):
     return st
 
 
+def stocktake_scan(db, st_id, text):
+    """Serial numbers scanned at a stock count (the whole list, replacing the earlier one).
+    Each is kept on its product's line and that line's count becomes the number scanned.
+    Returns [(serial, why)] for numbers that are not expected on this shelf."""
+    st = db.execute('SELECT * FROM stocktakes WHERE id=?', (st_id,)).fetchone()
+    lines = {r['product_id'] for r in db.execute(
+        'SELECT si.product_id FROM stocktake_items si JOIN products p ON p.id=si.product_id '
+        'WHERE si.stocktake_id=? AND p.serial_tracked=1', (st_id,))}
+    found, odd, seen = {}, [], set()
+    for sn in parse_serials([x for x in (text or '').replace(';', ',').replace('\n', ',').split(',')
+                             if x.strip() and not (x.strip().lower() in seen or seen.add(x.strip().lower()))]):
+        r = db.execute('SELECT sr.*, p.name, b.name AS branch FROM serials sr JOIN products p ON p.id=sr.product_id '
+                       'LEFT JOIN branches b ON b.id=sr.branch_id WHERE sr.serial=?', (sn,)).fetchone()
+        if not r:
+            odd.append((sn, 'not registered in Mizan'))
+        elif r['product_id'] not in lines:
+            odd.append((sn, f"{r['name']} is not on this count"))
+        elif r['status'] != 'In stock':
+            odd.append((sn, f"{r['name']}: {r['status'].lower()}"))
+        elif r['branch_id'] != st['branch_id']:
+            odd.append((sn, f"{r['name']}: in stock at {r['branch']}"))
+        else:
+            found.setdefault(r['product_id'], []).append(r['serial'])
+    db.execute("UPDATE stocktake_items SET serials='' WHERE stocktake_id=?", (st_id,))
+    for pid, sers in found.items():
+        db.execute('UPDATE stocktake_items SET serials=?, counted_qty=? WHERE stocktake_id=? AND product_id=?',
+                   ('\n'.join(sers), len(sers), st_id, pid))
+    return odd
+
+
 def post_stocktake(db, st_id, uid):
     st = db.execute('SELECT * FROM stocktakes WHERE id=?', (st_id,)).fetchone()
     if not st or st['status'] != 'Open':
@@ -769,6 +846,19 @@ def post_stocktake(db, st_id, uid):
                       'ON ps.product_id=si.product_id AND ps.branch_id=? WHERE stocktake_id=? AND counted_qty IS NOT NULL',
                       (st['branch_id'], st_id)).fetchall()
     for r in rows:
+        p = product(db, r['product_id'], st['branch_id'])
+        if p['serial_tracked']:
+            # serial-numbered items in stock here that were not scanned are missing: they become Lost
+            here = serials_in_stock(db, p['id'], st['branch_id'])
+            scanned = {x.lower() for x in parse_serials(r['serials'])}
+            if not scanned and r['counted_qty'] < len(here) - EPS:
+                raise RuleError(f"{p['name']}: scan the serial numbers of the items counted, so Mizan knows which "
+                                f"{len(here) - round(r['counted_qty'])} are missing.")
+            for x in here:
+                if scanned and x['serial'].lower() not in scanned:
+                    db.execute("UPDATE serials SET status='Lost' WHERE id=?", (x['id'],))
+                    serial_event(db, x['id'], 'Missing at stock count', uid, 'stocktake', st_id, f'ST-{st_id}',
+                                 st['branch_id'])
         # difference against stock NOW, so sales made during counting are respected
         diff = _q(r['counted_qty'] - r['stock'])
         if abs(diff) > EPS:

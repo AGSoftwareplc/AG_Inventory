@@ -180,17 +180,34 @@ def stocktake(st_id):
                         counted = parse_qty(val, 'Counted quantity', allow_zero=True) if val else None
                         db.execute('UPDATE stocktake_items SET counted_qty=? WHERE stocktake_id=? '
                                    'AND product_id=?', (counted, st_id, int(key[2:])))
+                odd = rules.stocktake_scan(db, st_id, request.form.get('scanned')) if 'scanned' in request.form else []
+                if odd and request.form.get('post'):
+                    raise RuleError('Check these serial numbers first: ' +
+                                    '; '.join(f'{sn} ({why})' for sn, why in odd))
                 if request.form.get('post'):
                     rules.post_stocktake(db, st_id, g.user['id'])
             flash('Stocktake posted. Differences were applied to stock.' if request.form.get('post')
                   else 'Counts saved.', 'ok')
+            if odd:
+                flash('Not expected on this shelf (left out of the count): ' +
+                      '; '.join(f'{sn} ({why})' for sn, why in odd), 'error')
             return redirect(url_for('inventory.stocktake', st_id=st_id))
         except RuleError as e:
             flash(str(e), 'error')
-    rows = db.execute('SELECT i.*, p.name, p.code, p.unit, p.stock, p.avg_cost FROM stocktake_items i '
+    rows = db.execute('SELECT i.*, p.name, p.code, p.unit, p.stock, p.avg_cost, p.serial_tracked FROM stocktake_items i '
                       f"JOIN ({products_select(db, '?')}) p ON p.id=i.product_id WHERE stocktake_id=? ORDER BY p.name",
                       (st['branch_id'], st_id)).fetchall()
-    return render_template('inventory/stocktake.html', st=st, rows=rows)
+    # serial-numbered products: which registered items have not been scanned yet
+    missing = {}
+    if st['status'] == 'Open':
+        for r in rows:
+            if r['serial_tracked']:
+                scanned = {x.lower() for x in rules.parse_serials(r['serials'])}
+                missing[r['product_id']] = [x['serial'] for x in rules.serials_in_stock(db, r['product_id'], st['branch_id'])
+                                            if x['serial'].lower() not in scanned]
+    scanned = '\n'.join(r['serials'] for r in rows if r['serials'])
+    return render_template('inventory/stocktake.html', st=st, rows=rows, missing=missing, scanned=scanned,
+                           has_serials=any(r['serial_tracked'] for r in rows))
 
 
 # ---------------------------------------------------------------- transfers between branches

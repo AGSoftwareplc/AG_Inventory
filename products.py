@@ -26,6 +26,8 @@ def index():
     sql = ('SELECT p.*, c.name AS cat FROM pv p LEFT JOIN categories c ON c.id=p.category_id '
            'WHERE 1=1')
     args = []
+    if q and rules.find_serial(get_db(), q):  # a serial number: open that item
+        return redirect(url_for('products.serial', sn=rules.find_serial(get_db(), q)['serial']))
     if q:
         sql += ' AND (p.name LIKE ? OR p.code LIKE ? OR p.barcode = ?)'
         args += [f'%{q}%', f'%{q}%', q]
@@ -43,6 +45,16 @@ def index():
                            status=status)
 
 
+def _months(val, what):
+    """Warranty in whole months (empty = no warranty)."""
+    val = str(val if val is not None else '').strip().lower().replace('months', '').replace('month', '').strip()
+    if not val:
+        return 0
+    if not val.isdigit() or int(val) > 240:
+        raise RuleError(f'{what}: enter a whole number of months (0 to 240).')
+    return int(val)
+
+
 def _form_values(f, is_new):
     v = {
         'code': f.get('code', '').strip(), 'name': f.get('name', '').strip(),
@@ -52,6 +64,8 @@ def _form_values(f, is_new):
         'price': parse_money(f.get('price'), 'Selling price'),
         'min_stock': parse_qty(f.get('min_stock') or '0', 'Minimum stock', allow_zero=True),
         'serial_tracked': 1 if str(f.get('serial_tracked', '')).strip().lower() in ('1', 'yes', 'y', 'true', 'on') else 0,
+        'warranty_months': _months(f.get('warranty_months'), 'Warranty to the customer'),
+        'supplier_warranty_months': _months(f.get('supplier_warranty_months'), 'Warranty from the supplier'),
     }
     if not v['code'] or not v['name']:
         raise RuleError('Product code and name are required.')
@@ -64,9 +78,11 @@ def _form_values(f, is_new):
 def _create(db, v):
     """Insert one new product (inside tx) with its opening stock; returns the new id."""
     pid = db.execute('INSERT INTO products(code, name, category_id, description, unit, barcode, '
-                     'price, avg_cost, min_stock, serial_tracked) VALUES (?,?,?,?,?,?,?,?,?,?)',
+                     'price, avg_cost, min_stock, serial_tracked, warranty_months, supplier_warranty_months) '
+                     'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
                      (v['code'], v['name'], v['category_id'], v['description'], v['unit'],
-                      v['barcode'], v['price'], v['cost'], v['min_stock'], v.get('serial_tracked', 0))).lastrowid
+                      v['barcode'], v['price'], v['cost'], v['min_stock'], v.get('serial_tracked', 0),
+                      v.get('warranty_months', 0), v.get('supplier_warranty_months', 0))).lastrowid
     # the branch that registers a product carries it (other branches start carrying it when stock arrives)
     db.execute('INSERT INTO product_stock(product_id, branch_id, stock, avg_cost) VALUES (?,?,0,?)',
                (pid, branch_id(), v['cost']))
@@ -148,10 +164,12 @@ def edit(pid=None):
                     pid = _create(db, v)
                 else:
                     db.execute('UPDATE products SET code=?, name=?, category_id=?, description=?, '
-                               'unit=?, barcode=?, price=?, min_stock=?, active=?, serial_tracked=? WHERE id=?',
+                               'unit=?, barcode=?, price=?, min_stock=?, active=?, serial_tracked=?, '
+                               'warranty_months=?, supplier_warranty_months=? WHERE id=?',
                                (v['code'], v['name'], v['category_id'], v['description'], v['unit'],
                                 v['barcode'], v['price'], v['min_stock'],
-                                1 if request.form.get('active') else 0, v['serial_tracked'], pid))
+                                1 if request.form.get('active') else 0, v['serial_tracked'],
+                                v['warranty_months'], v['supplier_warranty_months'], pid))
                     if v['serial_tracked'] != p['serial_tracked']:
                         audit('product_serials', f"{v['code']}: serial numbers {'on' if v['serial_tracked'] else 'off'}", db)
                     if v['price'] != p['price']:
@@ -203,9 +221,8 @@ def view(pid):
         "(SELECT group_concat('#' || id, ', ') FROM stock_batches WHERE purchase_item_id=i.id) AS batches "
         "FROM purchase_items i JOIN purchases pu ON pu.id=i.purchase_id JOIN suppliers sp ON sp.id=pu.supplier_id "
         f"WHERE i.product_id=? AND pu.branch_id=? ORDER BY pu.id DESC LIMIT {limit}", (pid, b)).fetchall()
-    serials = db.execute('SELECT s.*, sa.receipt_no FROM serials s LEFT JOIN sales sa ON sa.id=s.sale_id '
-                         "WHERE s.product_id=? AND (s.branch_id=? OR s.status IN ('Sold','In transit')) "
-                         "ORDER BY CASE s.status WHEN 'In stock' THEN 0 ELSE 1 END, s.serial LIMIT 3000",
+    serials = db.execute(rules.SERIAL_SQL + " WHERE sr.product_id=? AND (sr.branch_id=? OR sr.status IN ('Sold','In transit')) "
+                         "ORDER BY CASE sr.status WHEN 'In stock' THEN 0 ELSE 1 END, sr.serial LIMIT 3000",
                          (pid, b)).fetchall() if p['serial_tracked'] or db.execute(
                              'SELECT 1 FROM serials WHERE product_id=? LIMIT 1', (pid,)).fetchone() else []
     in_stock_sn = sum(1 for r in serials if r['status'] == 'In stock' and r['branch_id'] == b)
@@ -214,7 +231,7 @@ def view(pid):
                       "AND s.branch_id=?", (pid, b)).fetchone()
     return render_template('products/view.html', p=p, moves=moves, prices=prices, batches=batches, sales=sales,
                            purchases=purchases, serials=serials, in_stock_sn=in_stock_sn, sold=sold, tab=tab,
-                           limit=limit, labels=rules.MOVE_LABELS)
+                           limit=limit, labels=rules.MOVE_LABELS, today=core.today())
 
 
 @bp.route('/<int:pid>/serials', methods=['POST'])
@@ -242,19 +259,22 @@ def register_serials(pid):
     return redirect(url_for('products.view', pid=pid, tab='serials'))
 
 
+@bp.route('/serial')
 @bp.route('/serial/<path:sn>')
-@requires('products', 'inventory', 'sales_view')
-def serial(sn):
-    """The life of one serial-numbered item: purchased, sold, returned, current status."""
+@requires('products', 'inventory', 'sales_view', 'pos')
+def serial(sn=None):
+    """Check a serial number: where the item is, who bought it, its warranty and its whole history."""
     db = get_db()
-    r = db.execute('SELECT s.*, p.name, p.code, b.name AS branch FROM serials s JOIN products p ON p.id=s.product_id '
-                   'LEFT JOIN branches b ON b.id=s.branch_id WHERE s.serial=?', (sn,)).fetchone()
-    if not r:
-        return fail('Serial number not found.', 'products.index')
+    sn = (sn or request.args.get('sn') or '').strip()
+    r = rules.find_serial(db, sn) if sn else None
+    if sn and not r:
+        flash(f'Serial number {sn} is not registered in Mizan.', 'error')
     events = db.execute('SELECT e.*, u.username, b.name AS branch FROM serial_events e LEFT JOIN users u ON '
                         'u.id=e.user_id LEFT JOIN branches b ON b.id=e.branch_id WHERE serial_id=? ORDER BY e.id',
-                        (r['id'],)).fetchall()
-    return render_template('products/serial.html', r=r, events=events)
+                        (r['id'],)).fetchall() if r else []
+    return render_template('products/serial.html', r=r, sn=sn, events=events,
+                           cust=rules.warranty_state(r['warranty_end']) if r else None,
+                           sup=rules.warranty_state(r['supplier_warranty_end']) if r else None)
 
 
 @bp.route('/<int:pid>/delete', methods=['POST'])
@@ -314,6 +334,8 @@ PRODUCT_COLS = [  # (field, header in the template, other accepted headers)
     ('opening', 'Opening stock', ['opening stock', 'stock', 'quantity', 'qty', 'opening']),
     ('min_stock', 'Minimum stock', ['minimum stock', 'min stock', 'min', 'reorder level']),
     ('serial_tracked', 'Serial numbers (yes/no)', ['serial numbers yes no', 'serial numbers', 'serial', 'serial tracked']),
+    ('warranty_months', 'Warranty months', ['warranty months', 'warranty', 'customer warranty', 'warranty to customer']),
+    ('supplier_warranty_months', 'Supplier warranty months', ['supplier warranty months', 'supplier warranty']),
     ('description', 'Description', ['description', 'details', 'notes']),
 ]
 CATEGORY_COLS = [('name', 'Category name *', ['category name', 'name', 'category']),
@@ -340,7 +362,7 @@ def import_template(kind):
         return fail('Unknown template.', 'products.import_page')
     cols = [(h, f, T) for f, h, _a in IMPORT_KINDS[kind]]
     example = ({'code': 'P-001', 'name': 'Example: Coca-Cola 500 ml', 'category': 'Drinks', 'unit': 'pcs',
-                'barcode': '', 'price': '35', 'cost': '28', 'opening': '24', 'min_stock': '6', 'serial_tracked': 'no',
+                'barcode': '', 'price': '35', 'cost': '28', 'opening': '24', 'min_stock': '6', 'serial_tracked': 'no', 'warranty_months': '', 'supplier_warranty_months': '',
                 'description': ''} if kind == 'products' else {'name': 'Drinks', 'active': 'yes'})
     data = xlsx_blocks('', '', [(None, cols, [example], {})], sheet_name=kind.capitalize())
     return Response(data, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

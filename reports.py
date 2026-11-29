@@ -604,16 +604,65 @@ def r_purchase_returns(db, s, e, f):
 
 
 def r_serials(db, s, e, f):
-    sql = ("SELECT p.code, p.name, sr.serial, sr.status, b.name AS branch, sa.receipt_no, sr.created_at FROM serials sr "
-           "JOIN products p ON p.id=sr.product_id LEFT JOIN branches b ON b.id=sr.branch_id LEFT JOIN sales sa ON "
-           "sa.id=sr.sale_id WHERE 1=1")
+    sql = rules.SERIAL_SQL + ' WHERE 1=1'
     args = []
     if f['product']:
         sql += ' AND p.id=?'
         args.append(f['product'])
-    rows = db.execute(sql + ' ORDER BY p.name, sr.serial', args).fetchall()
+    rows = [dict(r, _url=f"/products/serial/{r['serial']}") for r in
+            db.execute(sql + ' ORDER BY p.name, sr.serial', args).fetchall()]
     return [('Code', 'code', T), ('Product', 'name', T), ('Serial number', 'serial', T), ('Status', 'status', T),
-            ('Branch', 'branch', T), ('Sold on', 'receipt_no', T), ('Registered', 'created_at', T)], rows
+            ('Branch', 'branch', T), ('Supplier', 'supplier', T), ('Purchased', 'purchase_date', T),
+            ('Sold on', 'receipt_no', T), ('Sale date', 'sale_date', T), ('Customer', 'customer', T),
+            ('Warranty until', 'warranty_end', T), ('Supplier warranty until', 'supplier_warranty_end', T),
+            ('Registered', 'created_at', T)], rows
+
+
+def _days_left(end):
+    import datetime as dt
+    return (dt.date.fromisoformat(end) - dt.date.fromisoformat(core.today())).days
+
+
+def r_warranty(db, s, e, f):
+    """Items sold that are still under the customer warranty; the ones ending soonest first."""
+    sql = f"SELECT * FROM ({rules.SERIAL_SQL} WHERE sr.status='Sold') WHERE warranty_end >= ?"
+    args = [core.today()]
+    if f['product']:
+        sql += ' AND product_id=?'
+        args.append(f['product'])
+    rows = [dict(r, days=_days_left(r['warranty_end']), _url=f"/products/serial/{r['serial']}")
+            for r in db.execute(sql + ' ORDER BY warranty_end, name', args).fetchall()]
+    return [('Warranty until', 'warranty_end', T), ('Days left', 'days', N), ('Product', 'name', T),
+            ('Serial number', 'serial', T), ('Customer', 'customer', T), ('Phone', 'customer_phone', T),
+            ('Receipt', 'receipt_no', T), ('Sale date', 'sale_date', T)], rows
+
+
+def r_supplier_warranty(db, s, e, f):
+    """Items still covered by the supplier's warranty (in stock or sold), the ones ending soonest first."""
+    sql = (f"SELECT * FROM ({rules.SERIAL_SQL} WHERE sr.status IN ('In stock','Sold','In transit','Damaged')) "
+           'WHERE supplier_warranty_end >= ?')
+    args = [core.today()]
+    if f['product']:
+        sql += ' AND product_id=?'
+        args.append(f['product'])
+    rows = [dict(r, days=_days_left(r['supplier_warranty_end']), _url=f"/products/serial/{r['serial']}")
+            for r in db.execute(sql + ' ORDER BY supplier_warranty_end, name', args).fetchall()]
+    return [('Supplier warranty until', 'supplier_warranty_end', T), ('Days left', 'days', N), ('Product', 'name', T),
+            ('Serial number', 'serial', T), ('Status', 'status', T), ('Supplier', 'supplier', T),
+            ('Purchase', 'purchase_ref', T), ('Purchased', 'purchase_date', T)], rows
+
+
+def r_serial_gap(db, s, e, f):
+    """Serial-numbered products whose stock here has items without a registered serial number."""
+    b = report_branch()
+    rows = [dict(r, _url=f"/products/{r['id']}?tab=serials") for r in db.execute(
+        "SELECT p.id, p.code, p.name, p.stock, (SELECT COUNT(*) FROM serials sr WHERE sr.product_id=p.id AND "
+        "(? IS NULL OR sr.branch_id=?) AND sr.status='In stock') AS named FROM products p WHERE p.serial_tracked=1 "
+        "AND p.active=1 ORDER BY p.name", (b, b)).fetchall() if r['stock'] - r['named'] > 0.0005]
+    for r in rows:
+        r['missing'] = r['stock'] - r['named']
+    return [('Code', 'code', T), ('Product', 'name', T), ('In stock', 'stock', Q), ('With serial number', 'named', N),
+            ('Without serial number', 'missing', Q)], rows
 
 
 # The Reports page shows one card per category. (key, icon, title, hint, [(report key, title, function)])
@@ -641,7 +690,10 @@ CATEGORIES = [
      [('stock', 'Current stock and valuation', r_stock),
       ('low', 'Low stock', r_low),
       ('stocktake', 'Stocktaking differences', r_stocktake),
-      ('serials', 'Serial numbers and their status', r_serials)]),
+      ('serials', 'Serial numbers and their status', r_serials),
+      ('serial_gap', 'Serial products with items not yet numbered', r_serial_gap),
+      ('warranty', 'Under customer warranty (ending soonest first)', r_warranty),
+      ('supplier_warranty', 'Under supplier warranty (ending soonest first)', r_supplier_warranty)]),
     ('stock', '🔁', 'Stock movements', 'How stock came in, went out and changed',
      [('moves', 'Stock movements', r_moves),
       ('writeoffs', 'Damaged / expired / lost', r_writeoffs),

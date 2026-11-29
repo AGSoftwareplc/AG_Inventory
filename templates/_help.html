@@ -32,6 +32,7 @@
 <p><b>Where to find things:</b></p>
 <table class="helpfind">
   <tr><td>Sell</td><td><b>Sell (POS)</b> (blue button at the top of the menu)</td></tr>
+  <tr><td>Customer brings a device back (warranty?)</td><td><b>Selling → Check serial / warranty</b>: scan the serial number</td></tr>
   <tr><td>Customer brings goods back</td><td><b>Selling → Sales history</b> → open the sale → <i>Customer return</i> (see <i>Returns</i>)</td></tr>
   <tr><td>Send goods back to a supplier</td><td><b>Buying → Purchases &amp; receiving</b> → open the purchase → <i>Return to supplier</i> (see <i>Returns</i>)</td></tr>
   <tr><td>Customer pays a credit sale</td><td><b>Selling → Sales history</b> → open the sale → <i>Receive a payment</i></td></tr>
@@ -174,6 +175,8 @@
   <li><b>Import from Excel:</b> on Products (or Categories) click <b>⬆ Import from Excel</b>, download the template, fill it in and upload it (Excel .xlsx or CSV). The file is checked first: every row shows <i>OK</i>, <i>Duplicate</i> (code or barcode already used) or <i>Error</i> with the reason, and a summary counts them. Click <b>Import</b> to save the correct rows. Download <b>Rows to correct</b>, fix them in Excel and upload that file again.</li>
   <li><b>Product page:</b> click a product name to see its stock and batches, every sale (date, receipt, quantity, price sold and difference from the default price, seller, TT No. and batches used), every purchase, all stock movements and its serial numbers.</li>
   <li><b>Serial numbers:</b> tick <i>Track serial numbers</i> on the product for goods where every item has its own number. Serial numbers are then entered when buying and chosen when selling; each one is unique and its page shows its whole life (purchased, sold, returned). For stock that was already in the shop, register the numbers on the product page, tab <i>Serial numbers</i>.</li>
+  <li><b>Warranty:</b> on the product, type <i>Warranty to the customer (months)</i> and, if the supplier gives one, <i>Warranty from the supplier (months)</i>. The customer warranty runs from the sale date and is printed on the receipt (<i>Warranty until …</i>); the supplier warranty runs from the purchase date. Leave them empty for no warranty.</li>
+  <li><b>Check a serial number:</b> <b>Selling → Check serial / warranty</b>, then scan or type the number. You see where the item is, who bought it and on which receipt, whether it is still under the customer and the supplier warranty, and its whole history. Typing a serial number in the search box of <i>Products</i>, <i>Sales history</i> or <i>Purchases</i> opens that item, its sale or its purchase. A customer's page lists the <i>Devices</i> they bought.</li>
 </ul>
 </section>
 
@@ -198,6 +201,7 @@
   <li>Check the <i>Difference</i> column, then click <b>Post stocktake</b>. Stock is set to the counted quantities, and each difference is recorded as a stocktake correction.</li>
 </ol>
 <p>Sales made while you are counting are taken into account when you post.</p>
+<p><b>Serial-numbered products:</b> scan every item on the shelf into the <i>Serial numbers scanned</i> box and click <b>Save counts</b>. The count of each product becomes the number scanned, and the sheet lists the items that are <i>Missing</i> (registered in stock but not scanned). Numbers that should not be on the shelf (sold, at another branch, unknown) are shown so you can check them; the stocktake cannot be posted until they are removed from the box. When you post, the missing items are marked <i>Lost</i>.</p>
 </section>
 
 <section id="help-transfers" data-title="Branches and transfers">
@@ -223,7 +227,7 @@
 <ul>
   <li><b>Sales:</b> daily report, by day / week / month, by product, category or user, POS and manual sales, returns, cancelled sales, selling above / below the default price.</li>
   <li><b>Purchases &amp; suppliers:</b> history, by supplier, by product, returns to suppliers, outstanding supplier payments and balances, supplier payments with TT No.</li>
-  <li><b>Inventory:</b> current stock and value, low stock, stocktake differences, serial numbers.</li>
+  <li><b>Inventory:</b> current stock and value, low stock, stocktake differences, serial numbers, items not yet numbered, items under customer warranty and under supplier warranty (ending soonest first).</li>
   <li><b>Stock movements:</b> movements, damaged / expired / lost, stock batches (FIFO) and expiry.</li>
   <li><b>Customers &amp; credit:</b> sales by payment status, customer payments with TT No., outstanding customer balances.</li>
   <li><b>Money:</b> profit summary, cost of goods sold by batch, payment collection, expenses.</li>

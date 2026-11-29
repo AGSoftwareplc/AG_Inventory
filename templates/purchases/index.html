@@ -2,6 +2,7 @@
 {% block content %}
 <div class="head"><h1>Purchases</h1>{% if can('purchases') %}<a class="btn" href="{{ url_for('purchases.edit') }}">+ New purchase</a>{% endif %}</div>
 <form class="filters">{% include '_range.html' %}
+  <div class="grow"><label>Ref. no., supplier or serial no.</label><input name="q" value="{{ q }}"></div>
   <div><label>Status</label><select name="status"><option value="">All</option>
   {% for v, l in [('Draft','Draft'),('Received','Confirmed (in stock)'),('Confirmed','Confirmed, not received (older)'),('Partially Received','Partially received (older)'),('Cancelled','Cancelled')] %}<option value="{{ v }}" {{ 'selected' if status == v }}>{{ l }}</option>{% endfor %}
   <option value="unpaid" {{ 'selected' if status == 'unpaid' }}>Not fully paid</option></select></div>

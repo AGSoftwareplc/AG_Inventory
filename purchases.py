@@ -14,9 +14,16 @@ def index():
     start, end = date_range()
     status = request.args.get('status', '')
     sup = request.args.get('supplier', type=int)
+    q = request.args.get('q', '').strip()
+    sn = rules.find_serial(get_db(), q) if q else None
+    if sn and sn['purchase_id']:  # a serial number: open the purchase it came with
+        return redirect(url_for('purchases.view', pur_id=sn['purchase_id']))
     sql = ('SELECT p.*, s.name AS supplier FROM purchases p JOIN suppliers s ON s.id=p.supplier_id '
            'WHERE p.branch_id=? AND p.date BETWEEN ? AND ?')
     args = [branch_id(), start, end]
+    if q:
+        sql += ' AND (p.ref_no LIKE ? OR s.name LIKE ?)'
+        args += [f'%{q}%'] * 2
     if status == 'unpaid':
         sql += " AND p.status NOT IN ('Draft','Cancelled') AND p.total-p.returned_value-p.paid>0"
     elif status:
@@ -27,7 +34,7 @@ def index():
         args.append(sup)
     rows = get_db().execute(sql + ' ORDER BY p.id DESC', args).fetchall()
     sups = get_db().execute('SELECT id, name FROM suppliers ORDER BY name').fetchall()
-    return render_template('purchases/index.html', rows=rows, start=start, end=end, status=status,
+    return render_template('purchases/index.html', rows=rows, start=start, end=end, status=status, q=q,
                            sup=sup, sups=sups, pay_status=rules.payment_status)
 
 

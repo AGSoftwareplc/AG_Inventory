@@ -36,6 +36,7 @@ All sections of the update are built. U-AC-016 and U-AC-017 are the update's AC-
 | U-AC-017 | Confirming a purchase updates inventory (no receiving step) | `test_purchase_receiving_and_weighted_average`, `test_cancelled_purchase_cannot_receive` |
 | AC-018 | Purchase returns are separate transactions after confirmation | `test_purchase_return_is_its_own_transaction`, `test_purchase_return_comes_out_of_its_own_batch` |
 | AC-021 | Serial-numbered products need valid serial numbers to sell | `test_serial_numbers` |
+| AC-032 | Customer and supplier warranty per serial item; receipt shows it; check by serial; search by serial; customer devices; serial stock count marks missing items Lost | `test_serial_warranty_check_and_stocktake` |
 | AC-022 | Authorized users can change selling prices during a sale | `test_flexible_selling_price` |
 | AC-023 | Price differences are recorded and reported | `test_flexible_selling_price` |
 | AC-024 | Manual sales are recorded with the actual seller | `test_manual_sales` |

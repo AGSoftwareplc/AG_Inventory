@@ -383,9 +383,12 @@ class Builder:
                 while bc is None or bc in barcodes:
                     bc = '621' + ''.join(str(self.rng.randint(0, 9)) for _ in range(10))
                 barcodes.add(bc)
+                # serial-numbered items (phones, laptops) carry 6 months warranty to the customer, 12 from the supplier
                 pid = db.execute('INSERT INTO products(code, name, category_id, unit, barcode, price, min_stock, '
-                                 'serial_tracked, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
-                                 (code, name, cid, unit, bc, price * B, mn, 1 if 's' in flags else 0, start)).lastrowid
+                                 'serial_tracked, warranty_months, supplier_warranty_months, created_at) '
+                                 'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                                 (code, name, cid, unit, bc, price * B, mn, 1 if 's' in flags else 0,
+                                  6 if 's' in flags else 0, 12 if 's' in flags else 0, start)).lastrowid
                 self.prods.append({'id': pid, 'code': code, 'name': name, 'unit': unit, 'cost': cost * B,
                                    'base_price': price * B, 'min': mn, 'shelf': shelf, 'serial': 's' in flags,
                                    'low': 'l' in flags, 'hub': 'h' in flags, 'cat': cid, 'ci': ci,
