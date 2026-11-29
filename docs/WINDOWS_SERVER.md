@@ -106,7 +106,21 @@ On the server itself, use <http://localhost:5000>.
 
 ## Step 6. First login
 
-If this is a new installation (no `data` folder copied in Step 3), log in with `admin` / `admin123` and **change all starter passwords** at once (see the [README](../README.md#start)). Then open **⚙ Admin → Settings** and enter the shop name, address and phone.
+If this is a new installation (no `data` folder copied in Step 3), log in with `admin` / `admin123`. The app comes with one sample login for every role (Administrator, Manager, Sales Attendant, Cashier, Inventory Manager, Purchaser, Accountant, Viewer and Pharmacist); the full list with passwords is in the [README](../README.md#start). **Change all starter passwords at once**, or delete the logins you don't need, in **⚙ Admin → Users**. Each user sees a warning until their password is changed. Then open **⚙ Admin → Business profile & backup** and enter the shop name, address, phone and logo.
+
+Nothing else needs installing for the newer features: proposal PDFs, Excel import and export, serial numbers and warranty all work with what Step 4 installed.
+
+### Demo data (optional)
+
+To show Mizan to customers from the server, load the three demo businesses (a supermarket, an electronics shop and a pharmacy, each with logins such as `selam.admin` and password `demo123`). They are separate businesses, so your own shop's data is never changed, and the app can keep running:
+
+```powershell
+cd C:\AG_Inventory
+.venv\Scripts\python demo.py            # load, or reset to fresh demo data up to today
+.venv\Scripts\python demo.py --remove   # delete the demo businesses again
+```
+
+On the server use these commands rather than double-clicking `demo.bat`. The demo businesses live in `data\` too, so the server backup includes them until you remove them.
 
 ## Step 7. Backups and restore
 
@@ -155,6 +169,25 @@ powershell -ExecutionPolicy Bypass -File server\update-windows-server.ps1 -NoGit
 ```
 
 Tell users to reload the page (F5) after an update.
+
+**After every update, check two things:**
+
+- **New sample logins.** When a version adds roles, the update creates their sample logins with the starter passwords from the [README](../README.md#start) (for example `manager` / `manager123`, `cashdesk`, `purchaser`, `accountant`, `viewer`, `pharmacist`). Existing users and passwords are not changed. Log in as an administrator, open **⚙ Admin → Users**, and change the passwords of the new logins or delete the ones you don't need.
+- **New menus.** Newer versions add *Projects & orders* (projects, proposals with PDF, orders, stock issued to a job), *Check serial / warranty*, and *Deduct stock* (the old *Remove stock*) on the adjust stock page. Give users the rights they need in **⚙ Admin → Role permissions**.
+
+### Updating a shop PC that runs `start.bat`
+
+This is for a PC set up with `install.bat` and `start.bat` instead of the setup script.
+
+1. Close the Mizan window. Old copies can keep running in the background (for example after `start.bat` was opened twice), so stop them all. In PowerShell as Administrator:
+   ```powershell
+   cd C:\AG_Inventory
+   powershell -ExecutionPolicy Bypass -File server\stop-server.ps1
+   ```
+   If the folder doesn't have `server\stop-server.ps1` yet (older versions), run `taskkill /F /IM pythonw.exe /IM python.exe` instead. That also ends any other Python programs on the PC.
+2. Copy the whole `data` folder somewhere safe first, for example to a USB stick.
+3. Get the new version: `git pull --ff-only` (or copy the new ZIP's files over the folder, keeping `data` and `backups`).
+4. Double-click **`install.bat`**, then **`start.bat`** once. The database is upgraded automatically on start.
 
 ## Step 9. Everyday commands
 
@@ -234,9 +267,11 @@ IIS then sits in front of the app: browsers talk HTTPS to IIS, and IIS passes ea
 | *running scripts is disabled on this system* | Start the script with `powershell -ExecutionPolicy Bypass -File ...` exactly as shown. |
 | It works on the server but not from shop devices | Check the address with `ipconfig`. Make sure the device is on the same network. Set the server's network to *Private* (Step 4). Check that the rule **AG Inventory (TCP 5000)** exists in *Windows Defender Firewall → Inbound Rules*. |
 | Nothing opens even on the server | Read `logs\server.log`. A line with *address already in use* means another program uses the port: stop extra copies with `stop-server.ps1`, or set up with `-Port 8080`. |
+| Users still see the old version, or pages behave oddly after an update | An old copy of the app is still running. Run `server\stop-server.ps1`, then `Start-ScheduledTask -TaskName 'AG Inventory'`, and reload the page with F5. |
 | `git pull` says *dubious ownership* | Run `git config --global --add safe.directory C:/AG_Inventory` once, then update again. |
 | The address changed after a power cut | Reserve the address in the router (Step 1). |
 | Users are logged out after moving to the server | Copy `data\secret.key` from the old PC too, or simply log in again. |
+| A login like `manager` or `cashdesk` appeared after an update | It is a new sample login (see Step 8). Change its password or delete it in **⚙ Admin → Users**. |
 
 ## Remove it
 

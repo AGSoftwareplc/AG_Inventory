@@ -124,6 +124,13 @@ say "Setting up the Python environment"
 sudo -u "$APP_USER" "$APP_DIR/.venv/bin/python" -m pip install --quiet --upgrade pip
 sudo -u "$APP_USER" "$APP_DIR/.venv/bin/python" -m pip install --quiet -r "$APP_DIR/requirements.txt"
 
+if [ "$UPDATE" -eq 1 ] && [ -d "$APP_DIR/data" ] && [ -f "$APP_DIR/server/backup_all.py" ]; then
+    # before the new version starts and upgrades the databases (safe while the old version still runs)
+    say "Backing up all data to ${APP_DIR}/backups/server"
+    sudo -u "$APP_USER" "$APP_DIR/.venv/bin/python" "$APP_DIR/server/backup_all.py" \
+        || die "the backup failed, so the update was stopped before restarting. The running version was not touched."
+fi
+
 say "Writing ${UNIT}"
 cat > "$UNIT" <<UNITEOF
 [Unit]
@@ -181,7 +188,7 @@ IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 echo
 say "Done. Mizan is running."
 echo "    Open:        http://${IP:-<server-ip>}:${PORT}"
-echo "    First login: admin / admin123  (change it straight away)"
+echo "    First login: admin / admin123  (change it, and every sample login, in Admin > Users)"
 echo "    Status:      sudo systemctl status ${SERVICE}"
 echo "    Logs:        sudo journalctl -u ${SERVICE} -f"
 echo "    Update:      sudo bash ${APP_DIR}/deploy/ubuntu/install.sh"
