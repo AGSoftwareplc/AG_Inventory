@@ -15,10 +15,10 @@
   <li><b>Branches</b> (if you have more than one shop): add them in <b>⚙ Admin → Branches</b>. See <i>Branches and transfers</i>.</li>
   <li><b>Add your staff:</b> in <b>⚙ Admin → Users</b>, give each person a role and tick the branches they work in. The roles are:
     <ul><li><b>Administrator:</b> everything, plus Users, Settings, Branches and Backup.</li>
-        <li><b>Manager:</b> runs a branch. Can do everything except Users, Settings and Backup, in the branches ticked for them.</li>
-        <li><b>Sales Attendant:</b> sells at the POS, sells on credit, takes payments and manages customers.</li>
+        <li><b>Manager:</b> runs a branch. Can do everything except Users, Settings and Backup, in the branches ticked for them, including approving proposals.</li>
+        <li><b>Sales Attendant:</b> sells at the POS, sells on credit, takes payments, manages customers and prepares proposals.</li>
         <li><b>Cashier:</b> takes payments and partial payments and sees sales history. Cannot change products or prices.</li>
-        <li><b>Inventory Manager:</b> products, purchases, receiving, stock adjustments, stocktakes and transfers.</li>
+        <li><b>Inventory Manager:</b> products, purchases, receiving, stock adjustments, stocktakes, transfers, and orders with stock issued to them.</li>
         <li><b>Purchaser:</b> creates and receives purchases and supplier returns, and manages suppliers. Does not sell.</li>
         <li><b>Accountant:</b> reports with profit, the daily report, Excel export, payments and expenses.</li>
         <li><b>Viewer (auditor):</b> sees stock, sales and reports but cannot change anything.</li>
@@ -32,7 +32,7 @@
 <p><b>Where to find things:</b></p>
 <table class="helpfind">
   <tr><td>Sell</td><td><b>Sell (POS)</b> (blue button at the top of the menu)</td></tr>
-  <tr><td>Customer brings a device back (warranty?)</td><td><b>Selling → Check serial / warranty</b>: scan the serial number</td></tr>
+  <tr><td>Customer brings a device back (warranty?)</td><td><b>Selling → Check serial / warranty</b>: scan the serial number (see <i>Serial numbers &amp; warranty</i>)</td></tr>
   <tr><td>Customer brings goods back</td><td><b>Selling → Sales history</b> → open the sale → <i>Customer return</i> (see <i>Returns</i>)</td></tr>
   <tr><td>Send goods back to a supplier</td><td><b>Buying → Purchases &amp; receiving</b> → open the purchase → <i>Return to supplier</i> (see <i>Returns</i>)</td></tr>
   <tr><td>Customer pays a credit sale</td><td><b>Selling → Sales history</b> → open the sale → <i>Receive a payment</i></td></tr>
@@ -41,13 +41,16 @@
   <tr><td>Damaged, expired or lost goods</td><td><b>Stock → Adjust stock → − Deduct stock</b></td></tr>
   <tr><td>Quotation for a customer (with PDF)</td><td><b>Projects &amp; orders → Proposals</b> (see <i>Projects, proposals &amp; orders</i>)</td></tr>
   <tr><td>Phone order or project order</td><td><b>Projects &amp; orders → Orders</b></td></tr>
+  <tr><td>Materials used on a job (no receipt)</td><td><b>Projects &amp; orders → Orders</b> → open the order → <i>Issue stock</i></td></tr>
   <tr><td>Many products from Excel</td><td><b>Stock → Products → ⬆ Import from Excel</b></td></tr>
+  <tr><td>A unit is missing (sack, carton…)</td><td>Choose <b>+ New unit…</b> at the bottom of the unit list, or <b>⚙ Admin → Business profile → Units of measure</b></td></tr>
+  <tr><td>Count serial-numbered stock</td><td><b>Stock → Stocktake</b>: scan every item into <i>Serial numbers scanned</i></td></tr>
   <tr><td>Everything that happened today</td><td><b>Money &amp; reports → Daily report</b></td></tr>
   <tr><td>Any other report</td><td><b>Money &amp; reports → Reports</b>, then type in <i>Find a report</i></td></tr>
   <tr><td>Sample data to show customers</td><td><b>demo.bat</b> in the program folder (see <i>Demo data</i>)</td></tr>
 </table>
 <p><b>Typing numbers:</b> commas for thousands appear by themselves while you type an amount or a quantity, for example <i>12500</i> shows as <i>12,500</i>. Type a dot for decimals, for example <i>2.5</i>. You don't need to type the commas yourself, but it does no harm if you do.</p>
-<p><b>Checks before saving:</b> when you click Save, a box that is empty but needed, or holds a wrong value (letters in a quantity, a price below 0, a quantity of 0), gets a <span style="color:var(--err)">red outline</span> with a short message under it, and nothing is sent yet. Correct the red boxes and click Save again: the red goes away as soon as the value is right. On product lines (purchases, manual sales, transfers, proposals, orders and the several-products grid) the checks apply only to the rows you started filling in; empty rows are left out.</p>
+<p><b>Checks before saving:</b> when you click Save, a box that is empty but needed, or holds a wrong value (letters in a quantity, a price below 0, a quantity of 0), gets a <span style="color:var(--err)">red outline</span> with a short message under it, and nothing is sent yet. Correct the red boxes and click Save again: the red goes away as soon as the value is right. If the server still refuses something (for example a serial number that is already sold, or not enough stock), the page shows the reason and <b>everything you typed stays in the form</b>, including serial numbers and product lines, so you only fix the wrong part. On product lines (purchases, manual sales, transfers, proposals, orders and the several-products grid) the checks apply only to the rows you started filling in; empty rows are left out.</p>
 <p><b>Help:</b> click <b>? Help</b> or press <b>F1</b> on any page to read about that page. <b>Open full manual / print</b> shows the whole manual on one page.</p>
 </section>
 
@@ -201,9 +204,22 @@
   <li><b>Categories:</b> group products, for example Drinks or Food. Use them in searches and reports.</li>
   <li><b>Import from Excel:</b> on Products (or Categories) click <b>⬆ Import from Excel</b>, download the template, fill it in and upload it (Excel .xlsx or CSV). The file is checked first: every row shows <i>OK</i>, <i>Duplicate</i> (code or barcode already used) or <i>Error</i> with the reason, and a summary counts them. Click <b>Import</b> to save the correct rows. Download <b>Rows to correct</b>, fix them in Excel and upload that file again.</li>
   <li><b>Product page:</b> click a product name to see its stock and batches, every sale (date, receipt, quantity, price sold and difference from the default price, seller, TT No. and batches used), every purchase, all stock movements and its serial numbers.</li>
-  <li><b>Serial numbers:</b> tick <i>Track serial numbers</i> on the product for goods where every item has its own number. Serial numbers are then entered when buying and chosen when selling; each one is unique and its page shows its whole life (purchased, sold, returned). For stock that was already in the shop, register the numbers on the product page, tab <i>Serial numbers</i>.</li>
+  <li><b>Serial numbers and warranty:</b> tick <i>Track serial numbers</i> on the product for goods where every item has its own number, and type the warranty months. See <i>Serial numbers &amp; warranty</i>.</li>
+</ul>
+</section>
+
+<section id="help-serials" data-title="Serial numbers &amp; warranty">
+<h2>Serial numbers and warranty</h2>
+<p>For phones, laptops, TVs and other goods where every item has its own number.</p>
+<ul>
+  <li><b>Switch it on:</b> edit the product and tick <i>Track serial numbers</i>. For stock that was already in the shop, register the numbers on the product page, tab <i>Serial numbers</i>.</li>
   <li><b>Warranty:</b> on the product, type <i>Warranty to the customer (months)</i> and, if the supplier gives one, <i>Warranty from the supplier (months)</i>. The customer warranty runs from the sale date and is printed on the receipt (<i>Warranty until …</i>); the supplier warranty runs from the purchase date. Leave them empty for no warranty.</li>
-  <li><b>Check a serial number:</b> <b>Selling → Check serial / warranty</b>, then scan or type the number. You see where the item is, who bought it and on which receipt, whether it is still under the customer and the supplier warranty, and its whole history. Typing a serial number in the search box of <i>Products</i>, <i>Sales history</i> or <i>Purchases</i> opens that item, its sale or its purchase. A customer's page lists the <i>Devices</i> they bought.</li>
+  <li><b>Buying:</b> type or scan one serial number per item on the purchase line. <b>Selling:</b> scan the serial number in the POS search box, or pick it under the product. Each number is unique; one that is already sold or not in stock is refused.</li>
+  <li><b>Check a serial number:</b> <b>Selling → Check serial / warranty</b>, then scan or type the number. You see where the item is, who bought it and on which receipt, whether it is still under the customer and the supplier warranty, the supplier it came from and its whole history (purchased, sold, returned, transferred, issued, lost).</li>
+  <li><b>Quick search:</b> typing a serial number in the search box of <i>Products</i>, <i>Sales history</i> or <i>Purchases</i> opens that item, its sale or its purchase. A customer's page lists the <i>Devices</i> they bought.</li>
+  <li><b>Returns, adjustments, transfers and orders</b> ask for the serial number of each item, so every item's history stays complete.</li>
+  <li><b>Counting:</b> in a stocktake, scan every item on the shelf; items not scanned are marked <i>Lost</i> when you post. See <i>Stocktake</i>.</li>
+  <li><b>Reports</b> (under Inventory): <i>Serial numbers and their status</i>, <i>Serial products with items not yet numbered</i>, <i>Under customer warranty</i> and <i>Under supplier warranty</i> (ending soonest first).</li>
 </ul>
 </section>
 
@@ -313,7 +329,7 @@
   <tr><td><b>Tena Pharmacy</b> (<code>tena.…</code>)</td><td>Arat Kilo, Sarbet</td><td>Medicine batches (FIFO by expiry), items expiring soon, the Pharmacist role</td></tr>
 </table>
 <p>Logins in each business: <code>admin</code> (Administrator), <code>manager</code>, <code>cashier</code> and <code>cashier2</code> (Sales Attendants), <code>cashdesk</code> (Cashier), <code>store</code> (Inventory Manager), <code>buyer</code> (Purchaser), <code>account</code> (Accountant), <code>viewer</code> (Viewer), and <code>pharma</code> (Pharmacist, Tena Pharmacy only). Put the business name in front, for example <code>abay.store</code>.</p>
-<p>Every business has: cash, bank (TT No.) and mobile payments; discounts; price changes at the till; credit sales with part payments; manual sales; customer returns and cancelled sales; confirmed, part-paid, unpaid, draft and cancelled purchases; returns to suppliers; transfers received, short, cancelled and in transit; damaged, lost and expired stock; a posted and an open stocktake; price rises; monthly expenses with one reversal; and low-stock items.</p>
+<p>Every business has: cash, bank (TT No.) and mobile payments; discounts; price changes at the till; credit sales with part payments; manual sales; customer returns and cancelled sales; confirmed, part-paid, unpaid, draft and cancelled purchases; returns to suppliers; transfers received, short, cancelled and in transit; damaged, lost and expired stock; a posted and an open stocktake; price rises; monthly expenses with one reversal; and low-stock items. Each business also has a project with an accepted proposal turned into an order (partly sold and issued), proposals in every status (draft, pending, approved, accepted, rejected with a reason, cancelled) and standalone orders, one of them short of stock.</p>
 </section>
 
 <section id="help-faq" data-title="Questions & problems">
@@ -329,6 +345,12 @@
   <dd>The page was sent twice, for example by a double click or a refresh. The first submission was saved, so nothing is missing.</dd>
   <dt><b>"Form expired".</b></dt>
   <dd>Reload the page and try again.</dd>
+  <dt><b>Save does nothing and a box is red.</b></dt>
+  <dd>That box is empty or holds a wrong value. Read the message under it, correct it and click Save again. See <i>Checks before saving</i> in <i>Getting started</i>.</dd>
+  <dt><b>The unit I need is not in the list.</b></dt>
+  <dd>Choose <b>+ New unit…</b> at the bottom of the list and type it. It joins the list when you save. An administrator can tidy the list in <i>⚙ Admin → Business profile → Units of measure</i>.</dd>
+  <dt><b>I can't convert a proposal to an order.</b></dt>
+  <dd>Only an <b>Accepted</b> proposal can be converted, and only once. Approve it, then click <b>Customer accepted</b> when the customer says yes.</dd>
   <dt><b>I see "Not allowed".</b></dt>
   <dd>Your role doesn't have that permission. Ask the administrator.</dd>
   <dt><b>I can't see the sales or stock of another branch.</b></dt>

@@ -2,14 +2,14 @@
 
 *Formerly "AG Inventory". The folder, repository and install paths keep the old `AG_Inventory` name so existing installs keep updating.*
 
-A simple web app for small and medium shops. It covers the whole flow from purchasing to the stock on the shelf: products, purchases and receiving, a point of sale (POS), returns, customers, suppliers, expenses, a dashboard and reports with Excel export.
+A simple web app for small and medium shops. It covers the whole flow from purchasing to the stock on the shelf: products, purchases and receiving, a point of sale (POS), returns, serial numbers and warranty, projects, proposals (quotations with PDF) and orders, customers, suppliers, expenses, a dashboard and reports with Excel export.
 
 - **Easy to install:** you only need Python. There's no Docker and no database server. The data lives in one SQLite file.
 - **Works offline:** it runs on the shop network without internet access.
 - **Several devices:** one PC runs the app, and other PCs, tablets and phones on the shop Wi-Fi use it in a browser.
 - **Several businesses and branches:** each business has its own data, profile and logo. Inside a business, each branch has its own stock, sales and expenses, and stock moves between branches with transfers.
 
-The requirements are in *Shop Inventory Management SRS v1.1*. [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) shows how each acceptance criterion is checked. [docs/TECH_STACK.md](docs/TECH_STACK.md) describes the technology used and how the code is organised.
+The requirements are in *Shop Inventory Management SRS* (latest v1.3: v1.2 added roles, demo data, serial numbers and warranty; v1.3 added projects, proposals, orders and stock issues). [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) shows how each acceptance criterion is checked. [docs/TECH_STACK.md](docs/TECH_STACK.md) describes the technology used and how the code is organised.
 
 ## Install (one time)
 
@@ -71,6 +71,8 @@ Keep the window open while the shop is working. The window shows the address tha
 
 The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* first, then *Selling*, *Projects & orders*, *Buying*, *Stock*, *Money & reports* and *Administration*. Each user sees only what their role allows. **Help** (top right, or the **F1** key) opens the user manual at the topic for the current page. The full manual can be printed from */manual*. Amount and quantity boxes add thousands commas by themselves while you type (12500 → 12,500).
 
+**Checks before saving:** a box that is needed but empty, or holds a wrong value, gets a red outline and a short message, and nothing is sent until it is corrected. If the server refuses something (for example a serial number already sold), the page shows why and keeps everything you typed. **Units** (pcs, kg, sack…) are chosen from the business's list; choose **+ New unit…** to add one, or manage the list in **⚙ Admin → Business profile → Units of measure**.
+
 
 | Task | Where |
 |---|---|
@@ -80,7 +82,7 @@ The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* 
 | Cancel a whole sale | Same sale page → *Cancel sale* (managers only). |
 | Credit sale payment | Open the sale → *Receive a payment*. Part payments are fine; add the TT No. for bank or mobile payments. |
 | Sale made on paper | **Selling → Manual sale**. Choose whether stock is deducted now or was already taken out. Receipt numbers start with M. |
-| Proposal / quotation | **Projects & orders → Proposals → + New proposal**: equipment and service lines with cost, margin % and price, validity and terms. Send for approval; once approved, **PDF for the customer**. Record the customer's answer (*Customer accepted* / *Customer rejected* with a reason). Proposals never change stock. |
+| Proposal / quotation | **Projects & orders → Proposals → + New proposal**: click **+ Add row** and choose the row's *Type* (*Equipment* or *Service*) with cost, margin % and price, validity and terms. Send for approval; once approved, **PDF for the customer**. Record the customer's answer (*Customer accepted* / *Customer rejected* with a reason). Proposals never change stock. |
 | Order | **Projects & orders → Orders**: from an accepted proposal (*Convert to order*) or standalone (phone order). A project is optional. The order page warns about short stock; **Sell** (receipt) or **Issue stock** to the job deducts it. |
 | Project | **Projects & orders → Projects**: groups proposals, orders, sales and stock issued, with costs and profit so far. |
 | Buy stock | **Buying → Purchases & receiving → New purchase** → *Save and confirm (adds to stock)*. Each line becomes a stock batch (FIFO) with its cost and expiry date. Record supplier payments on the same page. |
@@ -88,11 +90,13 @@ The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* 
 | Many products at once | **Products → + Several products**, or **⬆ Import from Excel** (template, check, then import). |
 | Serial numbers | Tick *Track serial numbers* on the product; enter them when buying, pick or scan them when selling. Set *Warranty* months (customer and supplier) on the product: the receipt prints *Warranty until …*. |
 | Check a serial / warranty | **Selling → Check serial / warranty**: scan the number to see the buyer, receipt, warranty left and history. Stocktakes can scan serial numbers; items not scanned become *Lost*. |
+| Materials used on a job | Open the order → **Issue stock** (no receipt; FIFO cost counts as the project's cost). Unused items: **Bring back** on the issue page. |
 | Damaged, expired or lost stock | **Stock → Adjust stock → − Deduct stock**. A reason is required. |
-| Physical count | **Stock → Stocktake** → start → enter counts → **Post**. |
+| Physical count | **Stock → Stocktake** → start → enter counts (scan serial numbers for serial-numbered products) → **Post**. |
 | Expenses | **Expenses**. To correct a wrong entry, use *Reverse* on it. Entries are never deleted. |
 | Daily report | **Money & reports → Daily report**: sales, payments, purchases, returns, stock and expenses for one day. |
 | Reports | **Reports**: one card per category (Sales, Purchases & suppliers, Inventory, Stock movements, Customers & credit, Money, Projects & orders, By branch), a search box and your pinned / most used reports at the top. Choose a report and dates. **Excel** downloads a .xlsx file. For a PDF, click **Print / PDF** and choose *Save as PDF*. |
+| Units of measure | **⚙ Admin → Business profile → Units of measure**: add, remove or set the default unit. Or choose **+ New unit…** in any unit list. |
 | Users and rights | **⚙ Admin → Users** and **⚙ Admin → Role permissions** (discounts, credit sales, price change at the POS, manual sales, see profit…). |
 | Branches and transfers | **⚙ Admin → Branches**, then **Stock → Transfers** to send stock between branches. |
 
@@ -116,7 +120,7 @@ Load three demo businesses full of realistic records from the last 90 days: **Se
 - **Remove:** `.venv\Scripts\python demo.py --remove` (Linux: `.venv/bin/python demo.py --remove`).
 - **Log in** as business + role, for example `selam.admin`, `selam.cashier`, `abay.store`, `abay.buyer`, `tena.pharma`, `tena.account`. The password of every demo login is **`demo123`**. Each business has `admin`, `manager`, `cashier`, `cashier2`, `cashdesk`, `store`, `buyer`, `account` and `viewer` (and `pharma` at Tena Pharmacy).
 
-Every demo business shows: cash, bank (TT No.) and mobile payments; discounts and price changes at the till; credit sales with part payments; manual sales; customer returns and cancelled sales; paid, part-paid, unpaid, draft and cancelled purchases; returns to suppliers; transfers received, short, cancelled and in transit; damaged, lost and expired stock; a posted and an open stocktake; price rises; rent, salaries and other expenses with one reversal; and low-stock items. Everything is recorded through the app's own stock and money rules, so the dashboard, stock, FIFO batches and reports all agree.
+Every demo business shows: cash, bank (TT No.) and mobile payments; discounts and price changes at the till; credit sales with part payments; manual sales; customer returns and cancelled sales; paid, part-paid, unpaid, draft and cancelled purchases; returns to suppliers; transfers received, short, cancelled and in transit; damaged, lost and expired stock; a posted and an open stocktake; price rises; rent, salaries and other expenses with one reversal; and low-stock items. Each also has a project with an accepted proposal turned into an order (partly sold and issued), proposals in every status and standalone orders, one short of stock. Everything is recorded through the app's own stock and money rules, so the dashboard, stock, FIFO batches and reports all agree.
 
 ## How the money and stock rules work
 
@@ -136,9 +140,12 @@ products.py    products and categories               inventory.py  stock, adjust
 purchases.py   purchase -> receive -> pay -> return  sales.py      POS, receipts, returns, cancel
 contacts.py    suppliers and customers               expenses.py   expenses
 reports.py     dashboard, reports, Excel export      admin.py      users, roles, settings, backup
+projects.py    projects, proposals, orders, issues   rules_orders.py  proposal / order / issue rules
+pdfout.py      proposal PDF (no extra package)       excelio.py    Excel / CSV import
 demo.py        demo businesses for showing the app (python demo.py / --remove)
 schema.sql     database tables                       templates/    one HTML file per screen
-static/        style.css, pos.js                     tests/        automated tests
+static/        style.css, pos.js, forms.js (field checks)   tests/  automated tests
+templates/_help.html  the in-app user manual (one <section> per Help topic)
 ```
 
 - **Run the tests:** `python -m unittest discover tests`
