@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% from 'projects/_status.html' import badge %}{% block title %}Projects{% endblock %}
+{% block content %}
+<div class="head"><h1>Projects</h1><div>{% if can('projects') %}<a class="btn" href="{{ url_for('projects.project_edit') }}">+ New project</a>{% endif %}</div></div>
+<p class="muted">A project (for example a network installation or a building maintenance job) groups its proposals, orders, sales and the stock issued to it, so you can see what it cost and earned. Projects are optional: orders and proposals can also be made without one.</p>
+<form class="filters">
+  <div class="grow"><label>Name, ref. no., customer or site</label><input name="q" value="{{ q }}"></div>
+  <div><label>Status</label><select name="status"><option value="">All</option>{% for s in statuses %}<option {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div style="flex:0"><button>Show</button></div></form>
+<div class="card tablewrap" style="padding:0"><table>
+<tr><th>Ref</th><th>Project</th><th>Customer</th><th>Site</th><th>Status</th><th>Start</th><th>End</th><th class="n">Proposals</th><th class="n">Orders</th></tr>
+{% for p in rows %}<tr><td><a href="{{ url_for('projects.project', prj_id=p.id) }}">{{ p.ref_no }}</a></td><td>{{ p.name }}</td><td>{{ p.customer or '' }}</td><td>{{ p.site }}</td>
+<td>{{ badge(p.status) }}</td><td>{{ p.start_date or '' }}</td><td>{{ p.end_date or '' }}</td><td class="n">{{ p.n_prop|num }}</td><td class="n">{{ p.n_ord|num }}</td></tr>
+{% else %}<tr><td colspan="9" class="muted">No projects yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

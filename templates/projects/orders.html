@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% from 'projects/_status.html' import badge %}{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="head"><h1>Orders</h1><div>{% if can('orders') %}<a class="btn" href="{{ url_for('projects.order_edit') }}">+ New order</a>{% endif %}</div></div>
+<form class="filters">
+  <div class="grow"><label>Ref. no., title, customer or project</label><input name="q" value="{{ q }}"></div>
+  <div><label>Type</label><select name="kind">{% for v, l in [('', 'All orders'), ('project', 'Project orders'), ('standalone', 'Standalone orders')] %}<option value="{{ v }}" {{ 'selected' if kind == v }}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label>Status</label><select name="status"><option value="">All</option>{% for s in ['Open', 'In progress', 'Completed', 'Closed', 'Cancelled'] %}<option {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div style="flex:0"><button>Show</button></div></form>
+<div class="card tablewrap" style="padding:0"><table>
+<tr><th>Ref</th><th>Title</th><th>Customer</th><th>Project</th><th>From proposal</th><th>Date</th><th>Status</th><th class="n">Total</th></tr>
+{% for o in rows %}<tr><td><a href="{{ url_for('projects.order', oid=o.id) }}">{{ o.ref_no }}</a></td><td>{{ o.title }}</td><td>{{ o.customer or '' }}</td><td>{{ o.project or '—' }}</td>
+<td>{% if o.proposal_id %}<a href="{{ url_for('projects.proposal', prop_id=o.proposal_id) }}">{{ o.proposal_no }}</a>{% endif %}</td><td>{{ o.date }}</td><td>{{ badge(o.shown) }}</td><td class="n">{{ o.total|money }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">No orders.</td></tr>{% endfor %}</table></div>
+{% endblock %}

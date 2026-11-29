@@ -135,9 +135,9 @@ def create_app(database=None, testing=False):
                                              'platform.db')
     core.init_platform(app.config['PLATFORM_DB'], app.config['DATABASE'], app.config['BACKUP_DIR'])
 
-    import admin, contacts, expenses, inventory, products, purchases, reports, sales
+    import admin, contacts, expenses, inventory, products, projects, purchases, reports, sales
     for bp in (auth, reports.dash, admin.bp, contacts.bp, expenses.bp, inventory.bp, products.bp,
-               purchases.bp, reports.bp, sales.bp):
+               projects.bp, purchases.bp, reports.bp, sales.bp):
         app.register_blueprint(bp)
 
     app.teardown_appcontext(close_db)

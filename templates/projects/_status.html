@@ -1,0 +1,2 @@
+{# Badge colour for proposal / order / project statuses #}
+{% macro badge(st) %}<span class="badge {{ 'ok' if st in ('Approved','Accepted','Completed','Active') else ('err' if st in ('Rejected','Cancelled') else ('warn' if st in ('Pending Approval','In progress','On hold','Closed') else '')) }}">{{ st }}</span>{% endmacro %}

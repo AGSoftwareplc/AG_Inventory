@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% block title %}{{ 'Edit ' ~ p.ref_no if p else 'New project' }}{% endblock %}
+{% block content %}
+{% set v = f or p or {} %}
+<h1>{{ 'Edit project ' ~ p.ref_no if p else 'New project' }}</h1>
+<form method="post" class="card">{{ csrf() }}
+<div class="grid">
+  <div class="wide"><label>Project name *</label><input name="name" required value="{{ v.name or '' }}" placeholder="e.g. Head office network installation"></div>
+  <div><label>Customer</label><select name="customer_id"><option value="">None</option>{% for c in customers %}<option value="{{ c.id }}" {{ 'selected' if (v.customer_id or '')|string == c.id|string }}>{{ c.name }}{{ ' · ' ~ c.phone if c.phone }}</option>{% endfor %}</select>
+    <div class="muted" style="font-size:.85rem"><a href="{{ url_for('contacts.customer_edit') }}" target="_blank">+ New customer</a> (then reload this page)</div></div>
+  <div><label>Site / location</label><input name="site" value="{{ v.site or '' }}"></div>
+  <div><label>Status</label><select name="status">{% for s in statuses %}<option {{ 'selected' if (v.status or 'Active') == s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div><label>Start date</label><input type="date" name="start_date" value="{{ v.start_date or (today if not p else '') }}"></div>
+  <div><label>End date</label><input type="date" name="end_date" value="{{ v.end_date or '' }}"></div>
+  <div class="wide"><label>Description</label><textarea name="description" rows="3">{{ v.description or '' }}</textarea></div>
+</div>
+<div class="actions"><button>Save project</button> <a class="btn light" href="{{ url_for('projects.project', prj_id=p.id) if p else url_for('projects.projects') }}">Cancel</a></div>
+</form>
+{% endblock %}

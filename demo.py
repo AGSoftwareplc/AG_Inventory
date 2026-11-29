@@ -21,6 +21,7 @@ from werkzeug.security import generate_password_hash
 
 import core
 import rules
+import rules_orders as ro
 from core import RuleError, rnd
 
 PASSWORD = 'demo123'
@@ -94,6 +95,8 @@ SUPERMARKET = {
                   ('Yonas Bekele', '+251 917 55 44 33', 'Megenagna', '')],
     'expenses': {'Salary': 38000, 'Electricity': 4200, 'Water': 900, 'Transportation': 1500, 'Maintenance': 2500},
     'cash_share': 0.62, 'price_change': 0.02,
+    'project': ('Hotel Lalibela kitchen restocking', 0, 'Hotel Lalibela, Bole',
+                [('Delivery to the hotel', 1, 800, 1500), ('Shelving and arranging the store room', 1, 500, 1200)]),
 }
 
 ELECTRONICS = {
@@ -138,6 +141,9 @@ ELECTRONICS = {
                   ('Selamawit Tadesse', '+251 914 14 24 34', 'Hawassa', '')],
     'expenses': {'Salary': 42000, 'Electricity': 3500, 'Water': 400, 'Transportation': 2500, 'Maintenance': 1800},
     'cash_share': 0.45, 'price_change': 0.12,
+    'project': ('Nile Tech computer lab setup', 3, 'Nile Tech Training Center, Arada',
+                [('Installation and network configuration', 1, 6000, 15000), ('Cabling labour (per point)', 12, 150, 400),
+                 ('Maintenance for 6 months', 1, 2000, 6000)]),
 }
 
 PHARMACY = {
@@ -184,6 +190,7 @@ PHARMACY = {
                   ('Getachew Wolde', '+251 913 35 35 35', 'Sidist Kilo', '')],
     'expenses': {'Salary': 36000, 'Electricity': 2200, 'Water': 500, 'Transportation': 900, 'Maintenance': 1200},
     'cash_share': 0.6, 'price_change': 0.01,
+    'project': ('Sarbet Clinic first-aid kits', 3, 'Sarbet Clinic', [('Assembling and labelling the kits', 10, 50, 150)]),
 }
 
 BUSINESSES = [SUPERMARKET, ELECTRONICS, PHARMACY]
@@ -251,7 +258,8 @@ def load(app, days=90, seed=2026, log=print):
 # ---------------------------------------------------------------- building one business
 STAMPS = [('stock_moves', 'at'), ('audit_log', 'at'), ('serial_events', 'at'), ('sales', 'created_at'),
           ('purchases', 'created_at'), ('purchase_returns', 'created_at'), ('stock_batches', 'created_at'),
-          ('price_changes', 'at'), ('serials', 'created_at')]
+          ('price_changes', 'at'), ('serials', 'created_at'), ('projects', 'created_at'), ('proposals', 'created_at'),
+          ('proposal_log', 'at'), ('orders', 'created_at'), ('stock_issues', 'created_at')]
 SALE_RETURN_REASONS = ['Customer changed mind', 'Wrong size or type', 'Faulty item', 'Bought twice by mistake']
 SUPPLIER_RETURN_REASONS = ['Damaged on arrival', 'Wrong item delivered', 'Short expiry date']
 
@@ -461,7 +469,10 @@ class Builder:
             self.recent.setdefault(bi, [])
         self.sales(i)
         self.collections(i)
+        if i == max(1, self.days - 6):
+            self.project_job()
         if last:
+            self.more_proposals()
             self.draft_purchase()
             if len(self.sellers) > 1:
                 self.stocktake(self.sellers[1], post=False)
@@ -897,6 +908,111 @@ class Builder:
             else:
                 keep.append((sid, bi, d))
         self.credit = keep
+
+    # ---- projects, proposals and orders (v1.3)
+    def job_items(self, n, serial=False):
+        """n products the main shop has plenty of (the dearest first), for proposal and order lines."""
+        out = [x for x in sorted(self.prods, key=lambda x: -x['base_price'])
+               if x['serial'] == serial and self.stock(0, x) >= (3 if serial else 6)]
+        return out[:n]
+
+    def lines(self, picks, services=()):
+        out = []
+        for x, q in picks:
+            cost = rnd(self.db.execute('SELECT avg_cost FROM product_stock WHERE product_id=? AND branch_id=?',
+                                       (x['id'], self.branches[0]['id'])).fetchone()['avg_cost'])
+            out.append({'kind': 'item', 'product_id': x['id'], 'qty': q, 'cost': cost, 'price': self.price(x)})
+        for desc, q, cost, price in services:
+            out.append({'kind': 'service', 'description': desc, 'qty': q, 'cost': cost * B, 'price': price * B})
+        return out
+
+    def proposal(self, user, customer, project, title, lines, steps):
+        """A proposal taken through steps [(status, reason, user suffix)]."""
+        br, day = self.branches[0], self.day.isoformat()
+        pid = self.do(br, user, ro.save_proposal, None, customer, project, title, day, ro.default_valid_until(day),
+                      core.setting('proposal_terms'), '', lines, user['id'])
+        for to, reason, who in steps:
+            self.tick(25)
+            u = self.user(who)
+            self.do(br, u, ro.set_status, pid, to, reason, u['id'])
+        return pid
+
+    def project_job(self):
+        """A project with an accepted proposal converted to an order, partly sold and issued, and a rejected one."""
+        name, ci, site, services = self.p['project']
+        br, mgr, cust = self.branches[0], self.user('manager'), self.customers[ci]
+        self.minute = 9 * 60
+        prj = self.do(br, mgr, ro.save_project, None, name, cust, site, 'Equipment, delivery and installation.',
+                      'Active', self.day.isoformat(), None, mgr['id'])
+        items = self.job_items(3)
+        picks = [(x, 4 if x['unit'] != 'kg' else 10) for x in items]
+        serial = self.job_items(1, serial=True)
+        picks += [(x, 2) for x in serial]
+        ok = [('Pending Approval', '', 'manager'), ('Approved', 'Margins checked', 'admin'),
+              ('Accepted', 'Customer confirmed by phone', 'manager')]
+        pa = self.proposal(mgr, cust, prj, name, self.lines(picks, services), ok)
+        self.tick(30)
+        oid = self.do(br, mgr, ro.convert_proposal, pa, mgr['id'], self.day.isoformat())
+        if not oid:
+            return
+        oid = oid[0]
+        lines = ro.order_lines(self.db, oid)
+        sell = {}
+        for l in lines:
+            if l['kind'] == 'service':
+                sell[l['id']] = (1 if l['qty'] == 1 else l['qty'] / 2, '')
+            elif l['serial_tracked']:
+                sns = self.in_stock_serials(0, {'id': l['product_id']}, 2)
+                sell[l['id']] = (len(sns), ', '.join(sns))
+            elif l is lines[0]:
+                sell[l['id']] = (l['qty'] / 2, '')
+        total = sum(rnd(q * next(x['price'] for x in lines if x['id'] == k)) for k, (q, _s) in sell.items())
+        self.tick(40)
+        self.do(br, mgr, ro.sell_order, oid, sell, int(total / 2 / (100 * B)) * 100 * B, 'Bank transfer',
+                self.ref('Bank transfer'), mgr['id'], self.day.isoformat())
+        store = self.user('store')
+        issue = {l['id']: (2, '') for l in lines[1:3] if l['kind'] == 'item' and not l['serial_tracked']}
+        self.tick(60)
+        iid = self.do(br, store, ro.issue_order, oid, issue, 'Taken to the site', store['id'], self.day.isoformat())
+        if iid:
+            line = self.db.execute('SELECT id FROM stock_issue_items WHERE issue_id=? ORDER BY id LIMIT 1',
+                                   (iid,)).fetchone()
+            self.tick(90)
+            self.do(br, store, ro.return_issue, line['id'], 1, 'Not used at the site', store['id'])
+        # a second offer for the same project that the customer turned down
+        self.minute = 15 * 60
+        self.proposal(mgr, cust, prj, name + ' (extra items)', self.lines([(x, 2) for x in items[:2]]),
+                      [('Pending Approval', '', 'manager'), ('Approved', '', 'admin'),
+                       ('Rejected', 'Customer said the price is too high; chose another supplier', 'manager')])
+        # an approved proposal without a project, waiting for the customer's answer
+        other = self.customers[(ci + 1) % len(self.customers)]
+        self.proposal(mgr, other, None, 'Supply offer', self.lines([(x, 3) for x in items[1:]]),
+                      [('Pending Approval', '', 'manager'), ('Approved', '', 'admin')])
+
+    def more_proposals(self):
+        """Last day: proposals in every other status, and standalone orders (one short of stock)."""
+        br, mgr, cashier = self.branches[0], self.user('manager'), self.user('cashier')
+        items = self.job_items(3)
+        self.minute = 10 * 60
+        c = self.customers
+        self.proposal(cashier, c[2 % len(c)], None, 'Quotation requested by phone', self.lines([(items[0], 2)]),
+                      [('Pending Approval', '', 'cashier')])
+        self.proposal(cashier, c[4 % len(c)], None, 'Price list for a regular customer',
+                      self.lines([(x, 1) for x in items]), [])
+        self.proposal(mgr, c[1], None, 'Offer for an event', self.lines([(items[1], 5)]),
+                      [('Pending Approval', '', 'manager'), ('Cancelled', 'Customer postponed the event', 'manager')])
+        # standalone orders: one taken by phone and delivered, one larger than the stock (shortage warning)
+        x = items[2]
+        oid = self.do(br, mgr, ro.save_order, None, c[1], None, 'Phone order', self.day.isoformat(),
+                      'Customer called; collects in the afternoon', self.lines([(x, 2)]), mgr['id'])
+        if oid:
+            line = ro.order_lines(self.db, oid)[0]
+            self.tick(120)
+            self.do(br, mgr, ro.sell_order, oid, {line['id']: (2, '')}, rnd(2 * line['price']), 'Cash', '', mgr['id'],
+                    self.day.isoformat())
+        big = math.ceil(self.stock(0, items[0])) + 5
+        self.do(br, mgr, ro.save_order, None, c[0], None, 'Large order, waiting for stock', self.day.isoformat(), '',
+                self.lines([(items[0], big)]), mgr['id'])
 
     # ---- the end: low stock to show, pinned reports
     def finish(self):

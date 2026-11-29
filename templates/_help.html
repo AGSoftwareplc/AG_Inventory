@@ -27,7 +27,7 @@
   <li><b>Add products:</b> use <b>Products → New product</b>, or <b>+ Several products</b> to type many at once. For goods already on the shelf, enter the <i>Opening stock</i> and <i>Purchase cost</i>.</li>
   <li><b>Start working:</b> sell with <b>Sell (POS)</b>, and buy with <b>Purchases &amp; receiving</b>.</li>
 </ol>
-<p><b>The menu on the left</b> is in the order of daily work. It shows only what your role is allowed to do. On a phone, tap ☰ to open it. Each area has its own colour: <b style="color:#13795b">Selling</b> green, <b style="color:#c2410c">Buying</b> orange, <b style="color:#1d63b8">Stock</b> blue, <b style="color:#6d3fc8">Money &amp; reports</b> purple and <b style="color:#475569">Administration</b> grey. Click a group title to fold it open or shut. Click <b>«</b> next to the blue <b>Sell (POS)</b> button to show icons only (point at an icon to see its name), and <b>»</b> to widen it again. The menu remembers your choice.</p>
+<p><b>The menu on the left</b> is in the order of daily work. It shows only what your role is allowed to do. On a phone, tap ☰ to open it. Each area has its own colour: <b style="color:#13795b">Selling</b> green, <b style="color:#0e7490">Projects &amp; orders</b> teal, <b style="color:#c2410c">Buying</b> orange, <b style="color:#1d63b8">Stock</b> blue, <b style="color:#6d3fc8">Money &amp; reports</b> purple and <b style="color:#475569">Administration</b> grey. Click a group title to fold it open or shut. Click <b>«</b> next to the blue <b>Sell (POS)</b> button to show icons only (point at an icon to see its name), and <b>»</b> to widen it again. The menu remembers your choice.</p>
 <p><b>The top bar</b> shows the business logo and name (set them in <b>⚙ Admin → Business profile &amp; backup</b>; until a logo is uploaded, the initials of the name are shown), the branch you are working in (📍), <b>⚙ Admin</b> for administrators, <b>? Help</b>, <b>Password</b> and <b>Log out</b>.</p>
 <p><b>Where to find things:</b></p>
 <table class="helpfind">
@@ -39,6 +39,8 @@
   <tr><td>Pay a supplier</td><td><b>Buying → Purchases &amp; receiving</b> → open the purchase → <i>Record payment to supplier</i></td></tr>
   <tr><td>Sale made on paper</td><td><b>Selling → Manual sale</b></td></tr>
   <tr><td>Damaged, expired or lost goods</td><td><b>Stock → Adjust stock → − Deduct stock</b></td></tr>
+  <tr><td>Quotation for a customer (with PDF)</td><td><b>Projects &amp; orders → Proposals</b> (see <i>Projects, proposals &amp; orders</i>)</td></tr>
+  <tr><td>Phone order or project order</td><td><b>Projects &amp; orders → Orders</b></td></tr>
   <tr><td>Many products from Excel</td><td><b>Stock → Products → ⬆ Import from Excel</b></td></tr>
   <tr><td>Everything that happened today</td><td><b>Money &amp; reports → Daily report</b></td></tr>
   <tr><td>Any other report</td><td><b>Money &amp; reports → Reports</b>, then type in <i>Find a report</i></td></tr>
@@ -110,6 +112,30 @@
 </ul>
 <h3>Seeing the returns</h3>
 <p>In <b>Reports</b>: <i>Returns</i> (under Sales) lists customer returns, and <i>Returns to suppliers</i> (under Purchases &amp; suppliers) lists supplier returns. The <b>Daily report</b> shows both for the day.</p>
+</section>
+
+<section id="help-projects" data-title="Projects, proposals &amp; orders">
+<h2>Projects, proposals &amp; orders</h2>
+<p>Use these for jobs such as a network installation or building maintenance, and for customer orders taken by phone. Everything is in the <b>Projects &amp; orders</b> menu.</p>
+<ul>
+  <li><b>Projects</b> (optional): <b>Projects → + New project</b>. A project groups its proposals, orders, sales and the stock issued to it. Its page shows what was quoted, ordered and sold, the cost of the goods (FIFO) and the profit so far.</li>
+  <li><b>Proposals (quotations):</b> <b>Proposals → + New proposal</b>. Choose the customer and, if you like, a project. Add <i>Equipment</i> lines (products from stock) and <i>Service</i> lines (installation, maintenance, labour, transport). For each line enter the quantity, the estimated unit cost and the selling price, or type a <i>Margin %</i> and the price is worked out (margin = profit ÷ price). Set <i>Valid until</i> and the terms. The totals show the estimated cost, profit and margin. A proposal never reserves or deducts stock.</li>
+  <li><b>Statuses</b> (all decided inside the shop; customers do not log in):
+    <ul><li><b>Draft</b>: being prepared, can be edited. <b>Send for approval</b> when ready.</li>
+        <li><b>Pending Approval</b>: a manager checks prices and margins, then <b>Approve</b> or <b>Reject</b>, or sends it back for changes.</li>
+        <li><b>Approved</b>: ready for the customer. Click <b>PDF for the customer</b> and send it by e-mail, Telegram / WhatsApp, or print it.</li>
+        <li><b>Accepted</b>: the customer said yes (by phone, e-mail, in person). Click <b>Customer accepted</b>.</li>
+        <li><b>Rejected</b>: refused inside the shop or by the customer. The <b>reason is required</b> and is kept.</li>
+        <li><b>Cancelled</b>: withdrawn, with a reason.</li></ul>
+    Every change is kept in the proposal's <b>History</b> with the date, the user and the reason (and in the report <i>Proposal status changes and decisions</i>). A rejected proposal can be offered again with <b>Copy as new draft</b>. The PDF says DRAFT or PENDING APPROVAL until the proposal is approved, and never shows your costs or margins.</li>
+  <li><b>Convert to order:</b> only an <b>Accepted</b> proposal can become an order (once). The order keeps the project, customer, lines and prices. The app checks the stock and warns about anything short. Nothing is deducted yet.</li>
+  <li><b>Standalone orders:</b> <b>Orders → + New order</b> for a phone call, a regular customer request or a simple equipment / service request. A project is optional.</li>
+  <li><b>The order page</b> shows for each line what was ordered, sold, issued and is left, the stock in the branch and what other open orders also need (allocated to them, not deducted). Short lines are shown in red with a warning.
+    <ul><li><b>Sell (deliver and invoice):</b> enter the quantities (and serial numbers) to deliver now and the amount paid. This makes a normal sale with a receipt at the order's prices, including service charges. Stock leaves now (FIFO). Part deliveries and part payments are fine.</li>
+        <li><b>Issue stock to the project / order:</b> for materials used on the job without a receipt (for example cables used at the site). Stock leaves now at its FIFO cost, which is counted as the project's cost. Unused items can be brought back from the issue page (<b>Bring back</b>).</li>
+        <li><b>Close</b> an order when the rest is not needed, or <b>Cancel</b> it when nothing was sold or issued. Both need a reason.</li></ul></li>
+  <li><b>Who can do what</b> (change in <b>⚙ Admin → Role permissions</b>): <i>Manage projects</i>, <i>Prepare proposals</i>, <i>Approve or reject proposals and record the customer's decision</i>, and <i>Create orders and issue stock</i>. Selling an order also needs <i>Sell at POS</i>. By default Managers have all of these, Sales Attendants can prepare proposals and Inventory Managers can work with orders.</li>
+</ul>
 </section>
 
 <section id="help-customers" data-title="Customers">
@@ -231,6 +257,7 @@
   <li><b>Stock movements:</b> movements, damaged / expired / lost, stock batches (FIFO) and expiry.</li>
   <li><b>Customers &amp; credit:</b> sales by payment status, customer payments with TT No., outstanding customer balances.</li>
   <li><b>Money:</b> profit summary, cost of goods sold by batch, payment collection, expenses.</li>
+  <li><b>Projects &amp; orders:</b> proposals by status with margins, proposal status changes and decisions (audit, with the reasons), orders and their progress, open orders short of stock, project costs and profit, stock issued to orders / projects.</li>
   <li><b>By branch</b> (when you work in more than one branch): sales and profit by branch, stock by branch, for your branches only.</li>
 </ul>
 <p><b>Pinned and most used:</b> click ☆ next to a report to pin it to the top of the Reports page (★ unpins). The reports you open most also appear there. Each user has their own list.</p>

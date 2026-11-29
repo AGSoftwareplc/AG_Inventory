@@ -179,13 +179,23 @@ def _sale(sid):
     return s, items
 
 
+def _services(sid):
+    """Service charges on a sale (installation, maintenance, ...), and the order it delivers, if any."""
+    db = get_db()
+    return (db.execute('SELECT * FROM sale_services WHERE sale_id=? ORDER BY id', (sid,)).fetchall(),
+            db.execute('SELECT o.id, o.ref_no FROM orders o JOIN sales s ON s.order_id=o.id WHERE s.id=?',
+                       (sid,)).fetchone())
+
+
 @bp.route('/<int:sid>/receipt')
 @requires('pos', 'sales_view')
 def receipt(sid):
     s, items = _sale(sid)
     if not s:
         return fail('Sale not found.', 'sales.index')
-    return render_template('sales/receipt.html', s=s, items=items, new=request.args.get('new'))
+    services, order = _services(sid)
+    return render_template('sales/receipt.html', s=s, items=items, new=request.args.get('new'), services=services,
+                           order=order)
 
 
 @bp.route('/')
@@ -246,7 +256,9 @@ def view(sid):
                          "b.expiry, b.ref_no FROM stock_moves m JOIN batch_moves bm ON bm.move_id=m.id JOIN stock_batches b "
                          "ON b.id=bm.batch_id WHERE m.ref_type='sale' AND m.ref_id=? AND m.move_type='sale' ORDER BY bm.id",
                          (sid,)).fetchall()
+    services, order = _services(sid)
     return render_template('sales/view.html', s=s, items=items, pays=pays, rets=rets, batches=batches,
+                           services=services, order=order,
                            balance=rules.sale_balance(s), methods=payment_methods(), today=today(),
                            pay_status=rules.payment_status(s['total'] - s['refunded'], s['paid']))
 

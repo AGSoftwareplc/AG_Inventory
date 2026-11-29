@@ -1,0 +1,53 @@
+{% extends 'base.html' %}{% from 'projects/_status.html' import badge %}{% block title %}Proposal {{ p.ref_no }}{% endblock %}
+{% block content %}
+{% set st = p.status %}
+<div class="head"><h1>Proposal {{ p.ref_no }} {{ badge(st) }}{% if p.valid_until < today and st in ('Draft','Pending Approval','Approved') %} <span class="badge err">past validity date</span>{% endif %}</h1>
+<div><a class="btn" href="{{ url_for('projects.proposal_pdf', prop_id=p.id) }}" target="_blank">PDF for the customer</a>
+<a class="btn light" href="{{ url_for('projects.proposal_pdf', prop_id=p.id, download=1) }}">Download PDF</a>
+<a class="btn light" href="{{ url_for('projects.proposals') }}">All proposals</a></div></div>
+{% if st in ('Draft', 'Pending Approval') %}<div class="flash warn">Not approved yet: the PDF is marked {{ st|upper }}. Share it with the customer after it is approved.</div>{% endif %}
+<div class="card grid">
+  <div class="wide"><label>Title</label><b>{{ p.title }}</b></div>
+  <div><label>Customer</label><a href="{{ url_for('contacts.customer', rid=p.customer_id) }}">{{ p.customer }}</a> {{ p.cphone or '' }}</div>
+  <div><label>Project</label>{% if p.project_id %}<a href="{{ url_for('projects.project', prj_id=p.project_id) }}">{{ p.project }}</a>{% else %}No project{% endif %}</div>
+  <div><label>Date · valid until</label>{{ p.date }} · {{ p.valid_until }}</div>
+  <div><label>Prepared by</label>{{ p.preparer }}</div>
+  {% if p.order_id %}<div><label>Order</label><a href="{{ url_for('projects.order', oid=p.order_id) }}">{{ p.order_no }}</a></div>{% endif %}
+  {% if p.reason and st in ('Rejected','Cancelled') %}<div class="wide"><label>{{ 'Reason for rejection' if st == 'Rejected' else 'Reason for cancelling' }}</label><b>{{ p.reason }}</b></div>{% endif %}
+  {% if p.notes %}<div class="wide"><label>Internal notes</label>{{ p.notes }}</div>{% endif %}
+</div>
+<div class="card tablewrap" style="padding:0"><table>
+<tr><th>Type</th><th>Description</th><th class="n">Qty</th><th class="n">Unit cost</th><th class="n">Unit price</th><th class="n">Margin</th><th class="n">Line total</th><th class="n">In stock now</th></tr>
+{% for i in items %}<tr><td>{{ 'Service' if i.kind == 'service' else 'Equipment' }}</td><td>{{ i.description }} {% if i.code %}<span class="muted">{{ i.code }}</span>{% endif %}</td>
+<td class="n">{{ i.qty|qty }} {{ i.unit }}</td><td class="n">{{ i.unit_cost|money }}</td><td class="n">{{ i.price|money }}</td>
+<td class="n">{% set m = margin(i.unit_cost, i.price) %}{{ (m ~ '%') if m is not none else '' }}</td><td class="n">{{ (i.qty*i.price)|money }}</td>
+<td class="n">{% if i.kind == 'item' %}<span style="{{ 'color:var(--err)' if i.stock < i.qty }}">{{ i.stock|qty }}</span>{% endif %}</td></tr>{% endfor %}
+<tr><td colspan="6" class="n">Equipment and materials</td><td class="n">{{ t.items_price|money }}</td><td></td></tr>
+<tr><td colspan="6" class="n">Services (installation, maintenance, …)</td><td class="n">{{ t.services_price|money }}</td><td></td></tr>
+<tr class="total"><td colspan="6" class="n">Total ({{ currency }})</td><td class="n">{{ t.total|money }}</td><td></td></tr>
+<tr><td colspan="6" class="n">Estimated cost · profit · margin</td><td class="n">{{ t.cost|money }} · {{ t.profit|signed }} · {{ t.margin }}%</td><td></td></tr>
+</table></div>
+<p class="muted">Stock is only shown for information: a proposal never reserves or deducts stock.</p>
+{% if p.terms %}<div class="card"><label>Terms and conditions (printed)</label><div style="white-space:pre-line">{{ p.terms }}</div></div>{% endif %}
+
+<div class="row noprint">
+{% if st == 'Draft' and can('proposals') %}<div class="card"><h2 style="margin-top:0">Draft</h2><div class="actions"><a class="btn light" href="{{ url_for('projects.proposal_edit', prop_id=p.id) }}">Edit</a></div></div>{% endif %}
+{% if steps %}
+<form method="post" class="card" action="{{ url_for('projects.proposal_status', prop_id=p.id) }}">{{ csrf() }}{{ once() }}
+<h2 style="margin-top:0">Decision</h2>
+<p class="muted">{% if st == 'Approved' %}Record the customer's answer (received by phone, e-mail, messaging or in person).{% elif st == 'Pending Approval' %}Check the prices and margins, then approve or reject.{% else %}Change the status.{% endif %} Every change is kept in the history below.</p>
+<label>Reason / note <span class="muted">(required to reject or cancel)</span></label><input name="reason" value="{{ kept('reason') }}" placeholder="e.g. customer found a cheaper offer">
+<div class="actions">{% for to, label, needs in steps %}<button name="to" value="{{ to }}" class="{{ 'danger' if to in ('Rejected','Cancelled') else ('light' if to == 'Draft' else '') }}">{{ label }}</button>{% endfor %}</div></form>
+{% endif %}
+{% if st == 'Accepted' and not p.order_id and can('orders') %}
+<form method="post" class="card" action="{{ url_for('projects.proposal_convert', prop_id=p.id) }}">{{ csrf() }}{{ once() }}<h2 style="margin-top:0">Convert to order</h2>
+<p class="muted">Makes an order with these lines{{ ' for project ' ~ p.project if p.project }}. The app checks the stock and warns about anything short. No stock is deducted until you sell or issue the items.</p>
+<div class="actions"><button>Convert to order</button></div></form>{% endif %}
+{% if can('proposals') %}<form method="post" class="card" action="{{ url_for('projects.proposal_copy', prop_id=p.id) }}">{{ csrf() }}{{ once() }}<h2 style="margin-top:0">Copy</h2>
+<p class="muted">A new draft with the same customer, project and lines, for example to offer again after a rejection.</p><div class="actions"><button class="light">Copy as new draft</button></div></form>{% endif %}
+</div>
+
+<h2>History (audit)</h2>
+<div class="card tablewrap" style="padding:0"><table><tr><th>When</th><th>From</th><th>To</th><th>Reason / note</th><th>By</th></tr>
+{% for l in log %}<tr><td>{{ l.at }}</td><td>{{ l.from_status }}</td><td>{{ 'Converted to order' if l.from_status == l.to_status == 'Accepted' else l.to_status }}</td><td>{{ l.reason }}</td><td>{{ l.full_name or l.username }}</td></tr>{% endfor %}</table></div>
+{% endblock %}
