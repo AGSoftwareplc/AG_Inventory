@@ -30,7 +30,7 @@ For products with serial numbers, type or scan one serial number per item (one p
   <td class="n"><input name="cost" inputmode="decimal" style="width:120px;text-align:right" oninput="calc()"></td>
   <td class="n lt"></td>
   <td><input type="date" name="expiry" style="width:150px"></td>
-  <td><textarea name="serials" rows="1" class="serials" style="min-width:170px" placeholder="—"></textarea></td>
+  <td><textarea name="serials" rows="1" class="serials" style="min-width:170px" placeholder="—" oninput="calc()"></textarea><div class="sncount muted" style="font-size:.8rem"></div></td>
   <td><button type="button" class="x" onclick="this.closest('tr').remove();calc()">×</button></td></tr></template>
 {% endblock %}
 {% block scripts %}<script>
@@ -60,6 +60,13 @@ function calc() {
     var q = tr.querySelector('[name=qty]'); if (!q) return;
     var t = num(q.value) * num(tr.querySelector('[name=cost]').value);
     tr.querySelector('.lt').textContent = fmt(t); sum += t;
+    // serial-numbered products: how many serial numbers are entered against the quantity
+    var box = tr.querySelector('[name=serials]'), out = tr.querySelector('.sncount'), o = tr.querySelector('select').selectedOptions[0];
+    if (o && o.dataset.ser === '1') {
+      var n = box.value.split(/[\n,;]+/).filter(function (x) { return x.trim(); }).length, want = num(q.value);
+      out.textContent = n + ' of ' + want + ' serial numbers entered';
+      out.style.color = want && n === want ? 'var(--ok, #067647)' : (n > want ? 'var(--err, #b42318)' : '');
+    } else out.textContent = '';
   });
   document.getElementById('tot').value = fmt(sum - num(document.getElementById('disc').value));
 }

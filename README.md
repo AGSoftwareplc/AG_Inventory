@@ -79,7 +79,8 @@ The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* 
 | Buy stock | **Buying → Purchases & receiving → New purchase** → *Save and confirm (adds to stock)*. Each line becomes a stock batch (FIFO) with its cost and expiry date. Record supplier payments on the same page. |
 | Return to supplier | Open the purchase → *Return to supplier* box → **Record return**. It gets its own number (PR-…); stock and the amount owed both go down. |
 | Many products at once | **Products → + Several products**, or **⬆ Import from Excel** (template, check, then import). |
-| Serial numbers | Tick *Track serial numbers* on the product; enter them when buying, pick or scan them when selling. |
+| Serial numbers | Tick *Track serial numbers* on the product; enter them when buying, pick or scan them when selling. Set *Warranty* months (customer and supplier) on the product: the receipt prints *Warranty until …*. |
+| Check a serial / warranty | **Selling → Check serial / warranty**: scan the number to see the buyer, receipt, warranty left and history. Stocktakes can scan serial numbers; items not scanned become *Lost*. |
 | Damaged, expired or lost stock | **Stock → Adjust stock → − Remove stock**. A reason is required. |
 | Physical count | **Stock → Stocktake** → start → enter counts → **Post**. |
 | Expenses | **Expenses**. To correct a wrong entry, use *Reverse* on it. Entries are never deleted. |

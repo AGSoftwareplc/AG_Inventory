@@ -11,7 +11,7 @@
   <div class="tile"><div class="k">Stock value</div><div class="v">{{ (p.stock * p.avg_cost)|money }}</div></div>{% endif %}
 </div>
 <div class="card"><p><b>Category:</b> {{ p.cat or '-' }} · <b>Unit:</b> {{ p.unit }} · <b>Barcode:</b> {{ p.barcode or '-' }} · <b>Status:</b> {{ 'Active' if p.active else 'Inactive' }}
-{% if p.serial_tracked %} · <b>Serial numbers in stock:</b> {{ in_stock_sn }} of {{ p.stock|qty }}{% endif %}</p>{% if p.description %}<p>{{ p.description }}</p>{% endif %}</div>
+{% if p.serial_tracked %} · <b>Serial numbers in stock:</b> {{ in_stock_sn }} of {{ p.stock|qty }}{% endif %}{% if p.warranty_months %} · <b>Warranty:</b> {{ p.warranty_months }} months{% endif %}{% if p.supplier_warranty_months %} · <b>Supplier warranty:</b> {{ p.supplier_warranty_months }} months{% endif %}</p>{% if p.description %}<p>{{ p.description }}</p>{% endif %}</div>
 
 <h2>Batches in stock (FIFO order: sold first at the top)</h2>
 <div class="card tablewrap" style="padding:0"><table>
@@ -51,11 +51,12 @@
 <label>Serial numbers (one per line, or separated by commas)</label><textarea name="serials" rows="3" class="serials"></textarea>
 <div class="actions"><button>Register</button></div></form>{% endif %}
 <div class="card tablewrap" style="padding:0"><table>
-<tr><th>Serial number</th><th>Status</th><th>Sale</th><th>Registered</th></tr>
+<tr><th>Serial number</th><th>Status</th><th>Sale</th><th>Customer</th><th>Warranty until</th><th>Supplier warranty until</th><th>Registered</th></tr>
 {% for r in serials %}<tr><td class="serials"><a href="{{ url_for('products.serial', sn=r.serial) }}">{{ r.serial }}</a></td>
 <td><span class="badge {{ 'ok' if r.status == 'In stock' else ('warn' if r.status in ('Sold', 'In transit') else 'err') }}">{{ r.status }}</span></td>
-<td>{% if r.sale_id %}<a href="{{ url_for('sales.view', sid=r.sale_id) }}">{{ r.receipt_no }}</a>{% endif %}</td><td>{{ r.created_at }}</td></tr>
-{% else %}<tr><td colspan="4" class="muted">No serial numbers registered yet.</td></tr>{% endfor %}
+<td>{% if r.sale_id %}<a href="{{ url_for('sales.view', sid=r.sale_id) }}">{{ r.receipt_no }}</a>{% endif %}</td><td>{{ r.customer or '' }}</td>
+<td>{% if r.status == 'Sold' and r.warranty_end %}<span class="{{ 'vneg' if r.warranty_end < today else '' }}">{{ r.warranty_end }}</span>{% endif %}</td><td>{{ r.supplier_warranty_end or '' }}</td><td>{{ r.created_at }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No serial numbers registered yet.</td></tr>{% endfor %}
 </table></div>
 {% elif tab == 'moves' %}
 <div class="card tablewrap" style="padding:0"><table>

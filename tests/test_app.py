@@ -1142,6 +1142,73 @@ class ShopTest(unittest.TestCase):
         self.post(f"/products/{p['id']}/serials", {'serials': 'SN10'}, once=False)  # no unnumbered stock left
         self.assertIsNone(self.one("SELECT * FROM serials WHERE serial='SN10'"))
 
+    def test_serial_warranty_check_and_stocktake(self):  # serial numbers: warranty, check screen, search, count
+        p = self.product('LT', price='1000')
+        self.post(f"/products/{p['id']}/edit", {'code': 'LT', 'name': 'Laptop', 'unit': 'pcs', 'price': '1000',
+                                                'min_stock': '0', 'active': '1', 'serial_tracked': '1',
+                                                'warranty_months': '12', 'supplier_warranty_months': '6'})
+        self.assertEqual(self.one('SELECT warranty_months, supplier_warranty_months FROM products WHERE id=?',
+                                  p['id'])['warranty_months'], 12)
+        self.post(f"/products/{p['id']}/edit", {'code': 'LT', 'name': 'Laptop', 'unit': 'pcs', 'price': '1000',
+                                                'min_stock': '0', 'active': '1', 'serial_tracked': '1',
+                                                'warranty_months': 'abc'})  # refused
+        self.assertEqual(self.one('SELECT warranty_months FROM products WHERE id=?', p['id'])['warranty_months'], 12)
+        pur = self.purchase(p['id'], '4', '700', serials='A1\nA2\nA3\nA4')
+        self.assertEqual(self.one("SELECT supplier_warranty_until FROM serials WHERE serial='A1'")[0], '2027-05-23')
+        self.post('/customers/new', {'name': 'Almaz', 'phone': '0922'}, once=False)
+        cust = self.one("SELECT id FROM customers WHERE name='Almaz'")['id']
+        self.post('/sales/pos', {'items': f'[{{"id": {p["id"]}, "qty": 1, "serials": ["A1"]}}]', 'tendered': '1000',
+                                 'method': 'Cash', 'customer_id': cust})
+        sale = self.one('SELECT * FROM sales')
+        until = self.one("SELECT date(?, '+12 months')", sale['date'])[0]
+        self.assertEqual(self.one("SELECT warranty_until FROM serials WHERE serial='A1'")[0], until)
+        self.assertIn(f'Warranty until {until}', self.c.get(f"/sales/{sale['id']}/receipt").data.decode())
+        # check a serial number: sale, customer and both warranties
+        page = self.c.get('/products/serial?sn=a1').data.decode()
+        self.assertIn('Almaz', page)
+        self.assertIn(sale['receipt_no'], page)
+        self.assertIn(f'Under warranty until {until}', page)
+        self.assertIn('Under warranty until 2027-05-23', page)
+        self.assertIn('not registered', self.c.get('/products/serial?sn=NOPE', follow_redirects=True).data.decode())
+        # a cashier can check serial numbers too
+        self.login('cashier', 'cashier123')
+        self.assertEqual(self.c.get('/products/serial/A1').status_code, 200)
+        self.login('admin', 'admin123')
+        # searching a serial number opens the item, its sale and its purchase
+        self.assertIn('/products/serial/A1', self.c.get('/products/?q=A1').headers['Location'])
+        self.assertIn(f"/sales/{sale['id']}", self.c.get('/sales/?q=A1').headers['Location'])
+        self.assertIn(f"/purchases/{pur['id']}", self.c.get('/purchases/?q=A2').headers['Location'])
+        # the customer's devices
+        self.assertIn('A1', self.c.get(f'/customers/{cust}').data.decode())
+        # a return ends the customer warranty of that item
+        item = self.one('SELECT id FROM sale_items')['id']
+        self.post(f"/sales/{sale['id']}/return", {'item_id': item, 'qty': '1', 'reason': 'changed mind', 'serials': 'A1'})
+        self.assertIsNone(self.one("SELECT warranty_until FROM serials WHERE serial='A1'")[0])
+        # reports
+        for r in ('serials', 'warranty', 'supplier_warranty', 'serial_gap'):
+            self.assertEqual(self.c.get(f'/reports/?r={r}').status_code, 200, r)
+        self.assertIn('A3', self.c.get('/reports/?r=supplier_warranty').data.decode())
+        # stock count: scan the items on the shelf; the ones not scanned are missing and become Lost
+        self.post('/inventory/stocktakes', {'notes': 'laptops'}, once=False)
+        st = self.one('SELECT id FROM stocktakes')['id']
+        self.post(f'/inventory/stocktakes/{st}', {'scanned': 'A1\nA2\nA2\nZZZ', 'save': '1'}, once=False)
+        self.assertEqual(self.one('SELECT counted_qty FROM stocktake_items WHERE product_id=?', p['id'])[0], 2)
+        page = self.c.get(f'/inventory/stocktakes/{st}').data.decode()
+        self.assertIn('Missing: A3, A4', page)
+        self.post(f'/inventory/stocktakes/{st}', {'scanned': 'A1\nA2\nZZZ', 'post': '1'}, once=False)
+        self.assertEqual(self.one('SELECT status FROM stocktakes')['status'], 'Open')  # unknown ZZZ: check first
+        self.post(f'/inventory/stocktakes/{st}', {'scanned': 'A1\nA2', 'post': '1'}, once=False)
+        self.assertEqual(self.one('SELECT status FROM stocktakes')['status'], 'Posted')
+        self.assertEqual(self.stock(p['id'])['stock'], 2)
+        self.assertEqual([r[0] for r in self.db().execute("SELECT serial FROM serials WHERE status='Lost' ORDER BY serial")],
+                         ['A3', 'A4'])
+        self.assertIn('Missing at stock count', self.c.get('/products/serial/A3').data.decode())
+        # counting fewer than the numbered items without scanning is refused
+        self.post('/inventory/stocktakes', {'notes': 'again'}, once=False)
+        st2 = self.one('SELECT MAX(id) FROM stocktakes')[0]
+        self.post(f'/inventory/stocktakes/{st2}', {f"c_{p['id']}": '1', 'post': '1'}, once=False)
+        self.assertEqual(self.one('SELECT status FROM stocktakes WHERE id=?', st2)['status'], 'Open')
+
     def test_flexible_selling_price(self):  # U-AC-022, U-AC-023
         p = self.stocked_product()  # price 150, cost 100 / 120
         self.login('cashier', 'cashier123')

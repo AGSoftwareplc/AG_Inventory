@@ -22,6 +22,7 @@
     ('sales.index', 'Sales history', can('sales_view'), ep.startswith('sales.') and ep not in ('sales.pos', 'sales.manual'), '', '🧾'),
     ('sales.manual', 'Manual sale', can('manual_sales'), ep == 'sales.manual', '', '✍️'),
     ('contacts.customers', 'Customers', can('customers') or can('sales_view'), 'customer' in ep, '', '👥'),
+    ('products.serial', 'Check serial / warranty', can('pos') or can('sales_view') or can('products') or can('inventory'), ep == 'products.serial', '', '🔎'),
   ]),
   ('Buying', 'buying', [
     ('purchases.index', 'Purchases & receiving', can('purchases') or can('receive'), ep.startswith('purchases.'), '', '📦'),
@@ -29,7 +30,7 @@
   ]),
   ('Stock', 'stock', [
     ('inventory.index', 'Stock levels', can('inventory'), ep == 'inventory.index', '', '📋'),
-    ('products.index', 'Products', can('products') or can('inventory'), ep.startswith('products.'), '', '🏷️'),
+    ('products.index', 'Products', can('products') or can('inventory'), ep.startswith('products.') and ep != 'products.serial', '', '🏷️'),
     ('inventory.adjust', 'Adjust stock', can('adjust'), ep == 'inventory.adjust', '', '🛠️'),
     ('inventory.stocktakes', 'Stocktake', can('adjust'), ep.startswith('inventory.stocktake'), '', '🔢'),
     ('inventory.transfers', 'Transfers', can('adjust') and g.branches|length > 1, ep.startswith('inventory.transfer'), '', '🚚'),

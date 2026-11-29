@@ -383,9 +383,12 @@ class Builder:
                 while bc is None or bc in barcodes:
                     bc = '621' + ''.join(str(self.rng.randint(0, 9)) for _ in range(10))
                 barcodes.add(bc)
+                # serial-numbered items (phones, laptops) carry 6 months warranty to the customer, 12 from the supplier
                 pid = db.execute('INSERT INTO products(code, name, category_id, unit, barcode, price, min_stock, '
-                                 'serial_tracked, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
-                                 (code, name, cid, unit, bc, price * B, mn, 1 if 's' in flags else 0, start)).lastrowid
+                                 'serial_tracked, warranty_months, supplier_warranty_months, created_at) '
+                                 'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                                 (code, name, cid, unit, bc, price * B, mn, 1 if 's' in flags else 0,
+                                  6 if 's' in flags else 0, 12 if 's' in flags else 0, start)).lastrowid
                 self.prods.append({'id': pid, 'code': code, 'name': name, 'unit': unit, 'cost': cost * B,
                                    'base_price': price * B, 'min': mn, 'shelf': shelf, 'serial': 's' in flags,
                                    'low': 'l' in flags, 'hub': 'h' in flags, 'cat': cid, 'ci': ci,
@@ -775,6 +778,12 @@ class Builder:
                 self.customer_return(bi, i)
             elif r < 0.016:
                 self.cancel_today(bi, i)
+        if i == self.days and not self.db.execute("SELECT 1 FROM sales WHERE status='Cancelled'").fetchone():
+            # the random draws gave no cancelled sale: cancel one of today's, so every demo shows one
+            for bi in self.sellers:
+                self.cancel_today(bi, i)
+                if self.db.execute("SELECT 1 FROM sales WHERE status='Cancelled'").fetchone():
+                    break
         if manual_day:
             for bi in self.sellers:
                 self.minute = 19 * 60 + 30

@@ -47,6 +47,13 @@ All sections are built (sections 3 and 7 first, the rest in the next update).
   per item. A serial can't be sold twice. Returns, cancellations, supplier returns, stock adjustments and
   transfers move the serial numbers too. Each serial number has a history page (purchased, sold, returned,
   current status). Stock already on hand can be given serial numbers on the product page.
+- Added 2026-11-29 (serial numbers and warranty): products have *Warranty to the customer* and *Warranty from
+  the supplier* in months. Each item keeps its customer warranty end (sale date + months, printed on the
+  receipt, cleared when returned) and supplier warranty end (purchase date + months). *Check serial / warranty*
+  shows an item's status, buyer, receipt, both warranties and history; serial numbers can be searched in the
+  Products, Sales and Purchases lists; a customer's page lists their devices. Stocktakes scan serial numbers:
+  the count is the number scanned, unexpected numbers block posting, missing items become Lost. New reports:
+  items not yet numbered, under customer warranty, under supplier warranty. (AC-032)
 
 **5. Flexible selling price**
 - New permission "Change the selling price during a sale" (administrators always; give it to other roles in

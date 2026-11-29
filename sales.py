@@ -147,10 +147,12 @@ def _sale(sid):
                    "(SELECT group_concat(reference, ', ') FROM sale_payments sp WHERE sp.sale_id=s.id AND reference<>'') AS refs "
                    'FROM sales s LEFT JOIN customers c ON c.id=s.customer_id LEFT JOIN users u ON u.id=s.user_id '
                    'LEFT JOIN users e ON e.id=s.entered_by WHERE s.id=?', (sid,)).fetchone()
-    items = db.execute("SELECT i.*, p.name, p.code, p.unit, p.serial_tracked, pu.username AS price_user, (SELECT "
-                       "group_concat(serial, ', ') FROM serials sr WHERE sr.sale_item_id=i.id) AS serials FROM sale_items i "
-                       'JOIN products p ON p.id=i.product_id LEFT JOIN users pu ON pu.id=i.price_by WHERE sale_id=? '
-                       'ORDER BY i.id', (sid,)).fetchall()
+    items = db.execute("SELECT i.*, p.name, p.code, p.unit, p.serial_tracked, p.warranty_months, pu.username AS price_user, "
+                       "(SELECT group_concat(serial, ', ') FROM serials sr WHERE sr.sale_item_id=i.id) AS serials, "
+                       "COALESCE((SELECT max(warranty_until) FROM serials sr WHERE sr.sale_item_id=i.id), CASE WHEN "
+                       "p.warranty_months>0 THEN date(sa.date, '+' || p.warranty_months || ' months') END) AS warranty_end "
+                       'FROM sale_items i JOIN sales sa ON sa.id=i.sale_id JOIN products p ON p.id=i.product_id '
+                       'LEFT JOIN users pu ON pu.id=i.price_by WHERE sale_id=? ORDER BY i.id', (sid,)).fetchall()
     return s, items
 
 
@@ -170,6 +172,9 @@ def index():
     status = request.args.get('status', '')
     q = request.args.get('q', '').strip()
     source = request.args.get('source', '')
+    sn = rules.find_serial(get_db(), q) if q else None
+    if sn and sn['sale_id']:  # a serial number that is sold: open its sale
+        return redirect(url_for('sales.view', sid=sn['sale_id']))
     sql = ("SELECT s.*, c.name AS customer, u.username, (SELECT group_concat(reference, ', ') FROM sale_payments sp "
            "WHERE sp.sale_id=s.id AND reference<>'') AS refs FROM sales s LEFT JOIN customers c ON "
            'c.id=s.customer_id LEFT JOIN users u ON u.id=s.user_id WHERE s.branch_id=? AND s.date BETWEEN ? AND ?')
@@ -190,8 +195,11 @@ def index():
         args.append(status)
     if q:
         sql += (' AND (s.receipt_no LIKE ? OR c.name LIKE ? OR c.phone LIKE ? OR EXISTS (SELECT 1 FROM '
-                'sale_payments sp WHERE sp.sale_id=s.id AND sp.reference LIKE ?))')
-        args += [f'%{q}%'] * 4
+                'sale_payments sp WHERE sp.sale_id=s.id AND sp.reference LIKE ?) OR EXISTS (SELECT 1 FROM serials sr '
+                'JOIN sale_items si ON si.id=sr.sale_item_id WHERE si.sale_id=s.id AND sr.serial=?) OR EXISTS (SELECT 1 '
+                'FROM serial_events e JOIN serials sr ON sr.id=e.serial_id WHERE e.ref_type=\'sale\' AND e.ref_id=s.id '
+                'AND sr.serial=?))')
+        args += [f'%{q}%'] * 4 + [q, q]
     rows = get_db().execute(sql + ' ORDER BY s.id DESC LIMIT 2000', args).fetchall()
     done = [r for r in rows if r['status'] == 'Completed']
     totals = {'n': len(done), 'total': sum(r['total'] - r['refunded'] for r in done)}

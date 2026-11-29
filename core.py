@@ -275,6 +275,12 @@ MIGRATIONS = [
     ('sales', 'no_stock', 'INTEGER NOT NULL DEFAULT 0'),   # 1 = stock was already taken out before recording
     ('sales', 'notes', "TEXT NOT NULL DEFAULT ''"),
     ('returns', 'return_id', 'INTEGER'),            # purchase return document (purchase_returns)
+    # warranty (months, 0 = none): to the customer from the sale date, from the supplier from the purchase date
+    ('products', 'warranty_months', 'INTEGER NOT NULL DEFAULT 0'),
+    ('products', 'supplier_warranty_months', 'INTEGER NOT NULL DEFAULT 0'),
+    ('serials', 'warranty_until', 'TEXT'),           # customer warranty end, set when the item is sold
+    ('serials', 'supplier_warranty_until', 'TEXT'),  # supplier warranty end, set when the item is purchased
+    ('stocktake_items', 'serials', "TEXT NOT NULL DEFAULT ''"),  # serial numbers scanned at the count
 ]
 DEFAULT_PASSWORD = '123456'   # what "Reset to default password" sets; the user must change it at next login
 

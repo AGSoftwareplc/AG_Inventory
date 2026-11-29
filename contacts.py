@@ -117,5 +117,8 @@ def customer(rid):
                       'LEFT JOIN users u ON u.id=sp.user_id WHERE s.customer_id=? ORDER BY sp.id DESC LIMIT 200',
                       (rid,)).fetchall()
     import rules
-    return render_template('contacts/customer.html', r=r, hist=hist, owes=owes, pays=pays,
+    # devices (serial-numbered items) this customer bought and still has, with their warranty
+    devices = [dict(d, w=rules.warranty_state(d['warranty_end'])) for d in db.execute(
+        rules.SERIAL_SQL + " WHERE sa.customer_id=? AND sr.status='Sold' ORDER BY sa.date DESC, sr.serial", (rid,))]
+    return render_template('contacts/customer.html', r=r, hist=hist, owes=owes, pays=pays, devices=devices,
                            pay_status=rules.payment_status)

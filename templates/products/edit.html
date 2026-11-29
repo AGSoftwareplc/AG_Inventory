@@ -20,6 +20,9 @@
   <div><label>Minimum stock level</label><input name="min_stock" inputmode="decimal" value="{{ f.min_stock if f.min_stock is defined else (p.min_stock|qty if p else '0') }}"></div>
   <div class="wide"><label>Description</label><textarea name="description" rows="2">{{ val('description') }}</textarea></div>
   <div class="wide"><label><input type="checkbox" name="serial_tracked" value="1" {{ 'checked' if (f.serial_tracked if f.get('code') is not none else (p and p.serial_tracked)) }}> Track serial numbers <span class="muted">(each item has its own serial number, e.g. phones, laptops: needed when buying and selling)</span></label></div>
+  <div><label>Warranty to the customer (months)</label><input name="warranty_months" inputmode="numeric" value="{{ val('warranty_months', '') if val('warranty_months', '')|string != '0' else '' }}" placeholder="none"></div>
+  <div><label>Warranty from the supplier (months)</label><input name="supplier_warranty_months" inputmode="numeric" value="{{ val('supplier_warranty_months', '') if val('supplier_warranty_months', '')|string != '0' else '' }}" placeholder="none"></div>
+  <div class="wide muted" style="font-size:.85rem">Warranty: counted from the sale date for the customer (printed on the receipt) and from the purchase date for the supplier. Leave empty for no warranty.</div>
   {% if p %}<div><label><input type="checkbox" name="active" value="1" {{ 'checked' if p.active }}> Active (can be sold and purchased)</label></div>{% endif %}
 </div>
 <div class="actions"><button>Save product</button> <a class="btn light" href="{{ url_for('products.index') }}">Cancel</a></div>

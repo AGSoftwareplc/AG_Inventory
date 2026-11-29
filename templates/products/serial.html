@@ -1,14 +1,20 @@
-{% extends 'base.html' %}{% block title %}Serial {{ r.serial }}{% endblock %}
+{% extends 'base.html' %}{% block title %}{{ 'Serial ' ~ r.serial if r else 'Check a serial number' }}{% endblock %}
 {% block content %}
-<div class="head"><h1>Serial number <span class="serials">{{ r.serial }}</span></h1><a class="btn light" href="{{ url_for('products.view', pid=r.product_id, tab='serials') }}">Back to {{ r.name }}</a></div>
+<div class="head"><h1>{% if r %}Serial number <span class="serials">{{ r.serial }}</span>{% else %}Check a serial number{% endif %}</h1>
+{% if r and (can('products') or can('inventory')) %}<a class="btn light" href="{{ url_for('products.view', pid=r.product_id, tab='serials') }}">Back to {{ r.name }}</a>{% endif %}</div>
+<form class="filters noprint" action="{{ url_for('products.serial') }}"><div class="grow"><label>Scan or type a serial number</label><input name="sn" value="{{ '' if r else sn }}" autofocus class="serials"></div><div style="flex:0"><button>Check</button></div></form>
+{% if r %}
 <div class="card grid">
-  <div><label>Product</label><a href="{{ url_for('products.view', pid=r.product_id) }}">{{ r.name }}</a> ({{ r.code }})</div>
-  <div><label>Current status</label><span class="badge {{ 'ok' if r.status == 'In stock' else ('warn' if r.status in ('Sold', 'In transit') else 'err') }}">{{ r.status }}</span></div>
-  <div><label>Branch</label>{{ r.branch }}</div>
-  {% if r.purchase_id %}<div><label>Purchase</label><a href="{{ url_for('purchases.view', pur_id=r.purchase_id) }}">open purchase</a>{% if r.batch_id %} · batch <a href="{{ url_for('inventory.batch', bid=r.batch_id) }}">#{{ r.batch_id }}</a>{% endif %}</div>{% endif %}
-  {% if r.sale_id %}<div><label>Sale</label><a href="{{ url_for('sales.view', sid=r.sale_id) }}">open sale</a></div>{% endif %}
+  <div><label>Product</label>{% if can('products') or can('inventory') %}<a href="{{ url_for('products.view', pid=r.product_id) }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %} ({{ r.code }})</div>
+  <div><label>Where it is now</label><span class="badge {{ 'ok' if r.status == 'In stock' else ('warn' if r.status in ('Sold', 'In transit') else 'err') }}">{{ r.status }}</span>{% if r.status in ('In stock', 'In transit') %} · {{ r.branch }}{% endif %}</div>
+  {% if r.sale_id %}<div><label>Sold</label>{{ r.sale_date }} on <a href="{{ url_for('sales.view', sid=r.sale_id) }}">{{ r.receipt_no }}</a>{% if r.sale_price is not none %} · {{ r.sale_price|money }}{% endif %}</div>
+  <div><label>Customer</label>{% if r.customer_id %}<a href="{{ url_for('contacts.customer', rid=r.customer_id) }}">{{ r.customer }}</a>{% if r.customer_phone %} · {{ r.customer_phone }}{% endif %}{% else %}<span class="muted">Walk-in customer</span>{% endif %}</div>{% endif %}
+  {% if r.status == 'Sold' %}<div><label>Customer warranty</label>{% if cust[1] %}<span class="badge {{ cust[1] }}">{{ cust[0] }}</span>{% else %}<span class="muted">{{ cust[0] }}</span>{% endif %}</div>{% endif %}
+  {% if r.purchase_id %}<div><label>Bought from</label>{{ r.supplier }} · {{ r.purchase_date }} on <a href="{{ url_for('purchases.view', pur_id=r.purchase_id) }}">{{ r.purchase_ref }}</a>{% if r.batch_id %} · batch <a href="{{ url_for('inventory.batch', bid=r.batch_id) }}">#{{ r.batch_id }}</a>{% endif %}</div>{% endif %}
+  <div><label>Supplier warranty</label>{% if sup[1] %}<span class="badge {{ sup[1] }}">{{ sup[0] }}</span>{% else %}<span class="muted">{{ sup[0] }}</span>{% endif %}</div>
 </div>
 <h2>History</h2>
 <div class="card tablewrap" style="padding:0"><table><tr><th>Date</th><th>What happened</th><th>Reference</th><th>Branch</th><th>User</th></tr>
 {% for e in events %}<tr><td>{{ e.at }}</td><td>{{ e.event }}</td><td>{{ e.ref_no }}</td><td>{{ e.branch or '' }}</td><td>{{ e.username or '' }}</td></tr>{% endfor %}</table></div>
+{% else %}<p class="muted">Use this when a customer brings a device back: you see who bought it, on which receipt, whether it is still under warranty, the supplier it came from and everything that happened to it.</p>{% endif %}
 {% endblock %}

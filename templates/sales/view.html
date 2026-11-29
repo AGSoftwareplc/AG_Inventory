@@ -16,7 +16,7 @@
 </div>
 <div class="card tablewrap" style="padding:0"><table>
 <tr><th>Product</th><th class="n">Qty</th><th class="n">Default price</th><th class="n">Price sold</th><th class="n">Difference</th><th class="n">Total</th><th class="n">Returned</th>{% if can('reports') %}<th class="n">Unit cost</th>{% endif %}</tr>
-{% for i in items %}{% set dp = i.default_price if i.default_price is not none else i.price %}<tr><td>{{ i.name }} <span class="muted">{{ i.code }}</span>{% if i.serials %}<div class="muted serials">S/N: {{ i.serials }}</div>{% endif %}</td><td class="n">{{ i.qty|qty }} {{ i.unit }}</td>
+{% for i in items %}{% set dp = i.default_price if i.default_price is not none else i.price %}<tr><td>{{ i.name }} <span class="muted">{{ i.code }}</span>{% if i.serials %}<div class="muted serials">S/N: {% for x in i.serials.split(', ') %}<a href="{{ url_for('products.serial', sn=x) }}">{{ x }}</a>{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}{% if i.warranty_end %}<div class="muted">Warranty until {{ i.warranty_end }}</div>{% endif %}</td><td class="n">{{ i.qty|qty }} {{ i.unit }}</td>
 <td class="n">{{ dp|money }}</td><td class="n">{{ i.price|money }}</td>
 <td class="n">{% if i.price != dp %}{{ ((i.price - dp) * i.qty)|signed }}<div class="muted" style="font-size:.8rem">changed by {{ i.price_user or '?' }}</div>{% else %}<span class="muted">none</span>{% endif %}</td>
 <td class="n">{{ (i.qty*i.price)|money }}</td><td class="n">{{ i.returned_qty|qty if i.returned_qty }}</td>{% if can('reports') %}<td class="n">{{ i.cost|money }}</td>{% endif %}</tr>{% endfor %}
