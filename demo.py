@@ -778,6 +778,12 @@ class Builder:
                 self.customer_return(bi, i)
             elif r < 0.016:
                 self.cancel_today(bi, i)
+        if i == self.days and not self.db.execute("SELECT 1 FROM sales WHERE status='Cancelled'").fetchone():
+            # the random draws gave no cancelled sale: cancel one of today's, so every demo shows one
+            for bi in self.sellers:
+                self.cancel_today(bi, i)
+                if self.db.execute("SELECT 1 FROM sales WHERE status='Cancelled'").fetchone():
+                    break
         if manual_day:
             for bi in self.sellers:
                 self.minute = 19 * 60 + 30
