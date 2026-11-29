@@ -31,7 +31,7 @@ sudo apt install python3 python3-venv   # if Python is not installed yet
 
 Keep the window open while the shop is working. The window shows the address that other devices on the Wi-Fi should use, for example `http://192.168.1.10:5000`. The first time, Windows may ask whether to allow Python through the firewall. Choose **Allow** for private networks.
 
-**Starter logins** (three Sales Attendants for the counter staff):
+**Starter logins** (one sample user for every role, plus three Sales Attendants for the counter staff):
 
 | Role | Username | Password |
 |---|---|---|
@@ -40,6 +40,26 @@ Keep the window open while the shop is working. The window shows the address tha
 | Sales Attendant | `cashier2` | `sales222` |
 | Sales Attendant | `cashier3` | `sales333` |
 | Inventory Manager | `storekeeper` | `store123` |
+| Manager | `manager` | `manager123` |
+| Cashier | `cashdesk` | `cashdesk123` |
+| Purchaser | `purchaser` | `buyer123` |
+| Accountant | `accountant` | `account123` |
+| Viewer (auditor) | `viewer` | `viewer123` |
+| Pharmacist | `pharmacist` | `pharma123` |
+
+**What each role does** (defaults; the administrator can change them in **⚙ Admin → Role permissions**):
+
+| Role | Can do |
+|---|---|
+| Administrator | Everything, plus Users, Settings, Branches and Backup |
+| Manager | Runs a branch: everything except Users, Settings and Backup, in the branches ticked for them |
+| Sales Attendant | Sells at the POS, sells on credit, takes payments, manages customers, sees stock |
+| Cashier | Takes payments and partial payments at the POS and sees sales history; cannot change products or prices |
+| Inventory Manager | Products, purchases, receiving, stock adjustments, stocktakes and transfers |
+| Purchaser | Creates and receives purchases and supplier returns, manages suppliers; does not sell |
+| Accountant | Reports (with profit), daily report, Excel export, payments and expenses |
+| Viewer (auditor) | Sees stock, sales and reports; cannot change anything |
+| Pharmacist | Sells, handles customer returns, manages products and receives stock (batches and expiry) |
 
 **Change these passwords right away.** Each user sees a warning until they do. Then go to **⚙ Admin → Business profile & backup** to enter the business name, address, phone and logo.
 

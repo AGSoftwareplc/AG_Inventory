@@ -6,11 +6,24 @@
   <li><b>Starter logins</b> for each role:
     <ul><li>Administrator: <code>admin</code> / <code>admin123</code></li>
         <li>Sales Attendants: <code>cashier</code> / <code>cashier123</code>, <code>cashier2</code> / <code>sales222</code>, <code>cashier3</code> / <code>sales333</code></li>
-        <li>Inventory Manager: <code>storekeeper</code> / <code>store123</code></li></ul>
+        <li>Inventory Manager: <code>storekeeper</code> / <code>store123</code></li>
+        <li>Manager: <code>manager</code> / <code>manager123</code>, Cashier: <code>cashdesk</code> / <code>cashdesk123</code>, Purchaser: <code>purchaser</code> / <code>buyer123</code></li>
+        <li>Accountant: <code>accountant</code> / <code>account123</code>, Viewer: <code>viewer</code> / <code>viewer123</code>, Pharmacist: <code>pharmacist</code> / <code>pharma123</code></li></ul>
+    These sample users show what each role can do. Deactivate the ones you don't need in <b>⚙ Admin → Users</b>.
     A red warning shows on the dashboard until these passwords are changed. Each person should change their password straight away: click <b>Password</b> at the top right, type the current password, then the new one twice (at least 6 characters). The administrator can rename these users or add more in <b>⚙ Admin → Users</b>.</li>
   <li><b>Set up the business:</b> click <b>⚙ Admin</b> at the top, then <b>Business profile &amp; backup</b>. Enter the business name, address, phone, email, TIN, logo, currency, payment methods and units of measure. The logo and details appear in the top bar, on receipts and on printed reports.</li>
   <li><b>Branches</b> (if you have more than one shop): add them in <b>⚙ Admin → Branches</b>. See <i>Branches and transfers</i>.</li>
-  <li><b>Add your staff:</b> in <b>⚙ Admin → Users</b>, give each person a role and tick the branches they work in. A Sales Attendant sells. An Inventory Manager buys, receives, counts and transfers stock.</li>
+  <li><b>Add your staff:</b> in <b>⚙ Admin → Users</b>, give each person a role and tick the branches they work in. The roles are:
+    <ul><li><b>Administrator:</b> everything, plus Users, Settings, Branches and Backup.</li>
+        <li><b>Manager:</b> runs a branch. Can do everything except Users, Settings and Backup, in the branches ticked for them.</li>
+        <li><b>Sales Attendant:</b> sells at the POS, sells on credit, takes payments and manages customers.</li>
+        <li><b>Cashier:</b> takes payments and partial payments and sees sales history. Cannot change products or prices.</li>
+        <li><b>Inventory Manager:</b> products, purchases, receiving, stock adjustments, stocktakes and transfers.</li>
+        <li><b>Purchaser:</b> creates and receives purchases and supplier returns, and manages suppliers. Does not sell.</li>
+        <li><b>Accountant:</b> reports with profit, the daily report, Excel export, payments and expenses.</li>
+        <li><b>Viewer (auditor):</b> sees stock, sales and reports but cannot change anything.</li>
+        <li><b>Pharmacist:</b> sells, handles customer returns, manages products and receives stock with batches and expiry dates.</li></ul>
+    These are the starting permissions. Change them in <b>⚙ Admin → Role permissions</b>.</li>
   <li><b>Add products:</b> use <b>Products → New product</b>, or <b>+ Several products</b> to type many at once. For goods already on the shelf, enter the <i>Opening stock</i> and <i>Purchase cost</i>.</li>
   <li><b>Start working:</b> sell with <b>Sell (POS)</b>, and buy with <b>Purchases &amp; receiving</b>.</li>
 </ol>
@@ -242,7 +255,7 @@
 <p>Open it with the <b>⚙ Admin</b> button at the top of every page, or with <i>Users, settings &amp; backup</i> at the bottom of the side menu. The tabs at the top of the page switch between the sections below.</p>
 <ul>
   <li><b>Users:</b> create one login per person and tick the branches they work in (an administrator works in all). To stop someone logging in, untick <i>Active</i>. To set a new password, type it and save. If someone forgot their password, open the user and click <b>Reset to default password</b>: the password becomes <code>123456</code>, and the person must choose a new one when they log in. Usernames must be unique across all businesses.</li>
-  <li><b>Role permissions:</b> tick what Sales Attendants and Inventory Managers may do, for example give discounts, sell on credit (unpaid or partly paid sales), cancel sales or see profit.</li>
+  <li><b>Role permissions:</b> tick what each role (Manager, Sales Attendant, Cashier, Inventory Manager, Purchaser, Accountant, Viewer, Pharmacist) may do, for example give discounts, sell on credit (unpaid or partly paid sales), cancel sales or see profit.</li>
   <li><b>Business profile:</b> name, address, phone, email, TIN, logo (PNG or JPG, up to 1 MB), currency, payment methods, units of measure and receipt footer.</li>
   <li><b>Backup:</b> each business is backed up separately. A copy of the data is made automatically every day. Click <b>Make and download a backup now</b> and keep copies on a USB stick.</li>
   <li><b>Restore:</b> choose a backup file and click <b>Restore backup</b>. Everyone then logs in again.</li>
