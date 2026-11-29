@@ -721,6 +721,50 @@ class ShopTest(unittest.TestCase):
                                                  'min_stock': '0'}, once=False)
         self.assertEqual(self.one("SELECT unit FROM products WHERE code='RICE'")['unit'], 'sack')
 
+    def test_units_are_a_managed_list(self):
+        # the Business profile list is cleaned: no blanks, no repeats in another case
+        self.post('/admin/settings', {'shop_name': 'S', 'currency': 'ETB', 'payment_methods': 'Cash',
+                                      'units': 'pcs, kg,,KG ,box'}, once=False)
+        self.assertEqual(self.one("SELECT value FROM settings WHERE key='units'")['value'], 'pcs,kg,box')
+        p = self.product(code='RICE')
+        edit = {'code': 'RICE', 'name': 'Rice', 'price': '10', 'min_stock': '0'}
+        # a unit added with "+ New unit…" joins the list; the same unit in another case uses the list's spelling
+        self.post(f"/products/{p['id']}/edit", dict(edit, unit='Sack'), once=False)
+        self.assertEqual(self.one("SELECT value FROM settings WHERE key='units'")['value'], 'pcs,kg,box,Sack')
+        self.post(f"/products/{p['id']}/edit", dict(edit, unit='KG'), once=False)
+        self.assertEqual(self.one("SELECT unit FROM products WHERE code='RICE'")['unit'], 'kg')
+        r = self.post(f"/products/{p['id']}/edit", dict(edit, unit='a,b'), once=False, follow_redirects=True)
+        self.assertIn(b'one short word', r.data)
+        self.assertEqual(self.one("SELECT unit FROM products WHERE code='RICE'")['unit'], 'kg')
+        self.assertIn('data-units', self.c.get('/products/new').data.decode())
+
+    def test_units_migration(self):
+        # units typed before the managed list (products, proposal and order lines) join it once
+        con = self.db()
+        con.execute("UPDATE settings SET value='pcs,kg' WHERE key='units'")
+        con.execute("DELETE FROM settings WHERE key='units_list_v14'")
+        con.execute("INSERT INTO products(code, name, unit, price) VALUES ('B1', 'Broom', 'bundle', 100)")
+        con.execute("INSERT INTO products(code, name, unit, price) VALUES ('B2', 'Bag', 'PCS', 100)")
+        con.commit()
+        con.close()
+        core.init_db(self.dbfile, seed_starters=False)
+        self.assertEqual(self.one("SELECT value FROM settings WHERE key='units'")['value'], 'pcs,kg,bundle,hour,day,job')
+        con = self.db()
+        con.execute("UPDATE settings SET value='pcs' WHERE key='units'")
+        con.commit()
+        con.close()
+        core.init_db(self.dbfile, seed_starters=False)  # only once: a list the admin changed later stays
+        self.assertEqual(self.one("SELECT value FROM settings WHERE key='units'")['value'], 'pcs')
+
+    def test_field_checks_script(self):
+        # every page loads the shared field checks (red outline + message before a form is sent)
+        html = self.c.get('/purchases/new').data.decode()
+        self.assertIn('static/forms.js', html)
+        self.assertIn('name="pid" data-need', html)
+        js = self.c.get('/static/forms.js').data.decode()
+        for rule in ("'Required'", "'Enter a number'", "'Must be more than 0'", "'Cannot be below 0'", 'data-need'):
+            self.assertIn(rule, js)
+
     def test_reset_password_to_default(self):
         cashier = self.one("SELECT id FROM users WHERE username='cashier'")['id']
         r = self.post(f'/admin/users/{cashier}/reset-password', {}, once=False, follow_redirects=True)

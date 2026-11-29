@@ -59,7 +59,7 @@ def _form_values(f, is_new):
     v = {
         'code': f.get('code', '').strip(), 'name': f.get('name', '').strip(),
         'category_id': int(f['category_id']) if f.get('category_id') else None,
-        'description': f.get('description', '').strip(), 'unit': f.get('unit', 'pcs').strip() or 'pcs',
+        'description': f.get('description', '').strip(), 'unit': core.unit_value(f.get('unit')) or core.units()[0],
         'barcode': f.get('barcode', '').strip() or None,
         'price': parse_money(f.get('price'), 'Selling price'),
         'min_stock': parse_qty(f.get('min_stock') or '0', 'Minimum stock', allow_zero=True),
@@ -77,6 +77,7 @@ def _form_values(f, is_new):
 
 def _create(db, v):
     """Insert one new product (inside tx) with its opening stock; returns the new id."""
+    core.remember_unit(db, v['unit'])
     pid = db.execute('INSERT INTO products(code, name, category_id, description, unit, barcode, '
                      'price, avg_cost, min_stock, serial_tracked, warranty_months, supplier_warranty_months) '
                      'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
@@ -163,6 +164,7 @@ def edit(pid=None):
                 if p is None:
                     pid = _create(db, v)
                 else:
+                    core.remember_unit(db, v['unit'])
                     db.execute('UPDATE products SET code=?, name=?, category_id=?, description=?, '
                                'unit=?, barcode=?, price=?, min_stock=?, active=?, serial_tracked=?, '
                                'warranty_months=?, supplier_warranty_months=? WHERE id=?',
@@ -437,8 +439,6 @@ def _save_rows(kind, checked):
                         cats[r['category'].lower()] = cid
                 v = _form_values({**r, 'category_id': cid}, True)
                 v['category_id'] = cid
-                if not v['unit']:
-                    v['unit'] = 'pcs'
                 _create(db, v)
             n += 1
         audit('import', f'{kind}: {n} saved', db)

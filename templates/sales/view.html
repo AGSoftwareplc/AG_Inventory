@@ -32,7 +32,7 @@
 {% if done %}<div class="row">
 {% if balance > 0 and can('payments') %}
 <form method="post" class="card" action="{{ url_for('sales.pay', sid=s.id) }}">{{ csrf() }}{{ once() }}<h2 style="margin-top:0">Receive payment</h2>
-<div class="grid"><div><label>Amount <span class="muted">(part payment is fine)</span></label><input name="amount" inputmode="decimal" value="{{ balance|money_input }}" required></div>
+<div class="grid"><div><label>Amount <span class="muted">(part payment is fine)</span></label><input name="amount" inputmode="decimal" data-positive value="{{ balance|money_input }}" required></div>
 <div><label>Method</label><select name="method">{% for m in methods %}<option>{{ m }}</option>{% endfor %}</select></div>
 <div><label>TT No. / reference</label><input name="reference" maxlength="60"></div>
 <div><label>Date</label><input type="date" name="date" value="{{ today }}"></div></div>

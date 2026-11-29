@@ -79,6 +79,22 @@ class ProjectTest(Helpers):
         self.assertIsNone(self.new_proposal()['project_id'])
 
     # AC-035: internal statuses, reason for rejection, history of every change
+    def test_line_units_from_the_list(self):
+        data = {'customer_id': self.cust, 'project_id': '', 'title': 'Units', 'date': '2026-11-29',
+                'valid_until': '2099-12-31', 'terms': '', 'notes': ''}
+        data.update(self.lines([('item', self.p['id'], '', '2', '4000', '5000'),
+                                ('service', '', 'Site survey', '3', '0', '500')]))
+        data['unit'] = ['PCS', 'trip']
+        self.post('/proposals/new', data)
+        prop = self.one('SELECT * FROM proposals ORDER BY id DESC')
+        units = [r['unit'] for r in self.db().execute('SELECT unit FROM proposal_items WHERE proposal_id=? ORDER BY id',
+                                                      (prop['id'],))]
+        self.assertEqual(units, ['pcs', 'trip'])  # the list's spelling; a new unit joins the list
+        self.assertIn('trip', self.one("SELECT value FROM settings WHERE key='units'")['value'].split(','))
+        page = self.c.get('/proposals/new').data.decode()
+        self.assertIn('<select name="unit" data-units', page)
+        self.assertIn('<option>hour</option>', page)
+
     def test_status_flow_and_audit(self):
         prop = self.new_proposal(submit=True)
         self.assertEqual(prop['status'], 'Pending Approval')

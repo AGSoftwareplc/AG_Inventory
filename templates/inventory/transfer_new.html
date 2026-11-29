@@ -18,9 +18,9 @@
 <p class="muted">The stock leaves this branch now at its average cost. It shows as "In transit" until the other branch receives it.</p>
 </form>
 <template id="tpl"><tr>
-  <td><select name="pid" style="min-width:240px"><option value="">Choose product…</option>
+  <td><select name="pid" data-need style="min-width:240px"><option value="">Choose product…</option>
   {% for p in products %}<option value="{{ p.id }}">{{ p.name }} ({{ p.code }}), in stock {{ p.stock|qty }} {{ p.unit }}</option>{% endfor %}</select></td>
-  <td class="n"><input name="qty" inputmode="decimal" style="width:110px;text-align:right"></td>
+  <td class="n"><input name="qty" inputmode="decimal" data-need style="width:110px;text-align:right"></td>
   <td><textarea name="serials" rows="1" class="serials" placeholder="only for serial-numbered products"></textarea></td>
   <td><button type="button" class="x" onclick="this.closest('tr').remove()">×</button></td></tr></template>
 {% endif %}

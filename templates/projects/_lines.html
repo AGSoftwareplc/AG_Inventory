@@ -16,11 +16,11 @@
 </div>
 <template id="tpl"><tr>
   <td><select name="kind" onchange="kindChanged(this)" style="width:auto"><option value="item">Equipment</option><option value="service">Service</option></select></td>
-  <td><select name="pid" onchange="pick(this)" style="min-width:170px;max-width:220px"><option value="">Choose product…</option>
+  <td><select name="pid" data-need onchange="pick(this)" style="min-width:170px;max-width:220px"><option value="">Choose product…</option>
   {% for p in products %}<option value="{{ p.id }}" data-cost="{{ p.avg_cost|money_input }}" data-price="{{ p.price|money_input }}" data-unit="{{ p.unit }}" data-stock="{{ p.stock|qty }}">{{ p.name }} ({{ p.code }}){{ ' · serial no.' if p.serial_tracked }}</option>{% endfor %}</select></td>
   <td><input name="desc" style="min-width:150px"></td>
-  <td class="n"><input name="qty" inputmode="decimal" style="width:70px;text-align:right" oninput="calc()"></td>
-  <td><input name="unit" style="width:70px"></td>
+  <td class="n"><input name="qty" inputmode="decimal" data-need style="width:70px;text-align:right" oninput="calc()"></td>
+  <td><select name="unit" data-units style="width:85px"><option value="">-</option>{% for u in units() %}<option>{{ u }}</option>{% endfor %}</select></td>
   <td class="n"><input name="cost" inputmode="decimal" style="width:95px;text-align:right" oninput="calc()"></td>
   <td class="n"><input class="mg" inputmode="decimal" style="width:60px;text-align:right" oninput="fromMargin(this)"></td>
   <td class="n"><input name="price" inputmode="decimal" style="width:95px;text-align:right" oninput="calc()"></td>
@@ -34,15 +34,21 @@ function kindChanged(sel) {
   var tr = sel.closest('tr'), svc = sel.value === 'service', p = tr.querySelector('[name=pid]');
   p.style.visibility = svc ? 'hidden' : 'visible'; if (svc) p.value = '';
   tr.querySelector('[name=desc]').placeholder = svc ? 'e.g. Installation and configuration' : '(product name)';
-  tr.querySelector('[name=desc]').required = svc; calc();
+  var d = tr.querySelector('[name=desc]'); if (svc) d.setAttribute('data-need', ''); else d.removeAttribute('data-need'); calc();
 }
 function pick(sel) {
   var tr = sel.closest('tr'), o = sel.selectedOptions[0];
   if (!o || !o.value) { calc(); return; }
   tr.querySelector('[name=cost]').value = o.dataset.cost || '';
   if (!tr.querySelector('[name=price]').value) tr.querySelector('[name=price]').value = o.dataset.price || '';
-  tr.querySelector('[name=unit]').value = o.dataset.unit || '';
+  setUnit(tr.querySelector('[name=unit]'), o.dataset.unit || '');
   calc();
+}
+function setUnit(sel, u) {  // a unit that is no longer in the business's list is kept on old lines
+  if (u && !Array.prototype.some.call(sel.options, function (o) { return o.value === u; })) {
+    var o = document.createElement('option'); o.value = o.textContent = u; sel.insertBefore(o, sel.options[1] || null);
+  }
+  sel.value = u;
 }
 function fromMargin(el) {
   var tr = el.closest('tr'), m = num(el.value), c = num(tr.querySelector('[name=cost]').value);
@@ -72,7 +78,10 @@ function addLine(l) {
   var row = document.getElementById('tpl').content.firstElementChild.cloneNode(true);
   document.getElementById('lines').appendChild(row);
   var names = ['kind', 'pid', 'desc', 'unit', 'qty', 'cost', 'price'];
-  names.forEach(function (n, i) { if (l[i] !== undefined && l[i] !== null) row.querySelector('[name=' + n + ']').value = l[i]; });
+  names.forEach(function (n, i) {
+    if (l[i] === undefined || l[i] === null) return;
+    if (n === 'unit') setUnit(row.querySelector('[name=unit]'), l[i]); else row.querySelector('[name=' + n + ']').value = l[i];
+  });
   kindChanged(row.querySelector('[name=kind]'));
   return row;
 }

@@ -5,7 +5,7 @@
 <form method="post" class="card" style="flex:2 1 420px">{{ csrf() }}{{ once() }}<h2 style="margin-top:0">Record expense</h2>
 <div class="grid">
   <div><label>Category *</label><select name="category_id" required><option value="">Choose…</option>{% for c in cats %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
-  <div><label>Amount ({{ currency }}) *</label><input name="amount" inputmode="decimal" required></div>
+  <div><label>Amount ({{ currency }}) *</label><input name="amount" inputmode="decimal" data-positive required></div>
   <div><label>Date</label><input type="date" name="date" value="{{ today }}"></div>
   <div><label>Payment method</label><select name="method">{% for m in methods %}<option>{{ m }}</option>{% endfor %}</select></div>
   <div class="wide"><label>Description</label><input name="description"></div>

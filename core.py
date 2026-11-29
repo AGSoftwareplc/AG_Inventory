@@ -67,7 +67,7 @@ DEFAULT_SETTINGS = {
     'logo_file': '',
     'currency': 'ETB',
     'payment_methods': 'Cash,Bank transfer,Mobile banking',
-    'units': 'pcs,kg,g,litre,ml,metre,box,pack,dozen,carton,bag,bottle',
+    'units': 'pcs,kg,g,litre,ml,metre,box,pack,dozen,carton,bag,bottle,set,roll,hour,day,job',
     'receipt_footer': 'Thank you for shopping with us!',
     'allow_negative': '0',
     'proposal_days': '30',   # a new proposal is valid for this many days
@@ -218,6 +218,16 @@ def init_db(path, seed_starters=True, backup_dir=None):
         for role, perms in PROJECT_PERMS_V13.items():
             con.executemany('INSERT OR IGNORE INTO role_permissions VALUES (?, ?)', [(role, p) for p in perms])
         con.execute("INSERT INTO settings(key, value) VALUES ('project_perms_added', '1')")
+    if not con.execute("SELECT 1 FROM settings WHERE key='units_list_v14'").fetchone():
+        # units became a managed list: units typed before (products, proposal and order lines) join it,
+        # and the service units used on proposals are offered too
+        row = con.execute("SELECT value FROM settings WHERE key='units'").fetchone()
+        have = split_units(row['value'] if row else DEFAULT_SETTINGS['units'])
+        used = [r[0] for r in con.execute("SELECT unit FROM products UNION ALL SELECT unit FROM proposal_items "
+                                          "UNION ALL SELECT unit FROM order_items")]
+        merged = split_units(','.join(have + used + ['hour', 'day', 'job']))
+        con.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('units', ?)", (','.join(merged),))
+        con.execute("INSERT INTO settings(key, value) VALUES ('units_list_v14', '1')")
     open_batches(con, path, backup_dir)
     if seed_starters:
         seed_users(con)
@@ -481,12 +491,43 @@ def setting(key):
     return g.settings.get(key, DEFAULT_SETTINGS.get(key, ''))
 
 
+def split_units(text):
+    """A comma separated list of units, cleaned: no blanks, no repeats (case is ignored), order kept."""
+    out, seen = [], set()
+    for u in str(text or '').split(','):
+        u = ' '.join(u.split())[:20]
+        if u and u.lower() not in seen:
+            seen.add(u.lower())
+            out.append(u)
+    return out
+
+
 def units(current=None):
-    """Units of measure offered on product forms (Admin -> Business profile), plus a product's own unit."""
-    out = [u.strip() for u in setting('units').split(',') if u.strip()] or ['pcs']
-    if current and current not in out:
+    """Units of measure offered in the unit lists (Admin -> Business profile), plus a record's own unit."""
+    out = split_units(setting('units')) or ['pcs']
+    if current and current.lower() not in {u.lower() for u in out}:
         out.append(current)
     return out
+
+
+def unit_value(text):
+    """The unit typed or chosen on a form, checked, and spelled as in the business's list if it is there."""
+    u = ' '.join(str(text or '').split())
+    if ',' in u or len(u) > 20:
+        raise RuleError('A unit of measure is one short word (up to 20 letters, no commas).')
+    for x in units():
+        if x.lower() == u.lower():
+            return x
+    return u
+
+
+def remember_unit(db, u):
+    """A new unit (added with "+ New unit…" on a form, or found in an Excel import) joins the list."""
+    if not u or u.lower() in {x.lower() for x in units()}:
+        return
+    db.execute("UPDATE settings SET value=? WHERE key='units'", (','.join(units() + [u]),))
+    g.pop('settings', None)
+    audit('unit_add', u, db)
 
 
 def payment_methods():

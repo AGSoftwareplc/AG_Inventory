@@ -35,6 +35,7 @@ SUPERMARKET = {
     'address': 'Bole Road, near Edna Mall, Addis Ababa', 'phone': '+251 911 23 45 67',
     'email': 'info@selam-market.et', 'tin': '0012345678',
     'footer': 'Thank you for shopping at Selam! Open every day 8:00 to 20:00.',
+    'units': 'pcs,kg,g,litre,ml,box,pack,dozen,carton,bag,bottle,sack,crate',
     # (code, name, address, phone, kind, sales per day, rent birr): kind shop / hub / shop+hub
     'branches': [('BOLE', 'Bole main shop', 'Bole Road, Addis Ababa', '+251 911 23 45 67', 'shop', 34, 45000),
                  ('PIAS', 'Piassa shop', 'Churchill Avenue, Piassa', '+251 911 76 54 32', 'shop', 22, 30000),
@@ -104,6 +105,7 @@ ELECTRONICS = {
     'address': 'Merkato, Anwar Mosque area, Addis Ababa', 'phone': '+251 911 50 60 70',
     'email': 'sales@abay-electronics.et', 'tin': '0023456789',
     'footer': 'Phones and laptops: 6 months warranty with this receipt and the serial number.',
+    'units': 'pcs,set,box,pack,metre,roll,hour,day,job',
     'branches': [('MERK', 'Merkato shop', 'Merkato, Addis Ababa', '+251 911 50 60 70', 'shop+hub', 9, 60000),
                  ('HAWA', 'Hawassa shop', 'Piassa, Hawassa', '+251 462 20 30 40', 'shop', 6, 28000)],
     'categories': {
@@ -151,6 +153,7 @@ PHARMACY = {
     'address': 'Arat Kilo, near Menelik Hospital, Addis Ababa', 'phone': '+251 911 80 70 60',
     'email': 'tena.pharmacy@example.et', 'tin': '0034567890',
     'footer': 'Get well soon. Keep medicines out of the reach of children.',
+    'units': 'pcs,box,strip,bottle,tube,sachet,pack,vial,kg',
     'branches': [('ARAT', 'Arat Kilo pharmacy', 'Arat Kilo, Addis Ababa', '+251 911 80 70 60', 'shop+hub', 26, 35000),
                  ('SARB', 'Sarbet pharmacy', 'Sarbet, Addis Ababa', '+251 911 60 50 40', 'shop', 16, 26000)],
     'categories': {
@@ -352,7 +355,7 @@ class Builder:
     def setup(self):
         p, db, start = self.p, self.db, self.start.isoformat() + ' 08:00:00'
         for k, v in (('shop_address', p['address']), ('shop_phone', p['phone']), ('shop_email', p['email']),
-                     ('shop_tin', p['tin']), ('receipt_footer', p['footer'])):
+                     ('shop_tin', p['tin']), ('receipt_footer', p['footer']), ('units', p['units'])):
             db.execute('UPDATE settings SET value=? WHERE key=?', (v, k))
         db.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('demo_data', '1')")
         g.pop('settings', None)

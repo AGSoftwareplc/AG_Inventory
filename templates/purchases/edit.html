@@ -24,9 +24,9 @@
 For products with serial numbers, type or scan one serial number per item (one per line, or separated by commas).</p>
 </form>
 <template id="tpl"><tr>
-  <td><select name="pid" onchange="pick(this)" style="min-width:220px"><option value="">Choose product…</option>
+  <td><select name="pid" data-need onchange="pick(this)" style="min-width:220px"><option value="">Choose product…</option>
   {% for p in products %}<option value="{{ p.id }}" data-cost="{{ p.avg_cost|money_input }}" data-ser="{{ p.serial_tracked }}">{{ p.name }} ({{ p.code }}, {{ p.unit }}){{ ' · serial no.' if p.serial_tracked }}</option>{% endfor %}</select></td>
-  <td class="n"><input name="qty" inputmode="decimal" style="width:100px;text-align:right" oninput="calc()"></td>
+  <td class="n"><input name="qty" inputmode="decimal" data-need style="width:100px;text-align:right" oninput="calc()"></td>
   <td class="n"><input name="cost" inputmode="decimal" style="width:120px;text-align:right" oninput="calc()"></td>
   <td class="n lt"></td>
   <td><input type="date" name="expiry" style="width:150px"></td>

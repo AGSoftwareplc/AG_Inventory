@@ -29,9 +29,9 @@
 <div class="actions"><button>Save manual sale</button> <a class="btn light" href="{{ url_for('sales.index') }}">Cancel</a></div>
 </form>
 <template id="tpl"><tr>
-  <td><select name="pid" onchange="pick(this)" style="min-width:220px"><option value="">Choose product…</option>
+  <td><select name="pid" data-need onchange="pick(this)" style="min-width:220px"><option value="">Choose product…</option>
   {% for p in products %}<option value="{{ p.id }}" data-price="{{ p.price|money_input }}" data-ser="{{ p.serial_tracked }}">{{ p.name }} ({{ p.code }}), in stock {{ p.stock|qty }} {{ p.unit }}</option>{% endfor %}</select></td>
-  <td class="n"><input name="qty" inputmode="decimal" style="width:90px;text-align:right" oninput="calc()"></td>
+  <td class="n"><input name="qty" inputmode="decimal" data-need style="width:90px;text-align:right" oninput="calc()"></td>
   <td class="n"><input name="price" inputmode="decimal" style="width:110px;text-align:right" oninput="calc()"></td>
   <td class="n lt"></td>
   <td><textarea name="serials" rows="1" class="serials" style="min-width:170px;visibility:hidden"></textarea></td>

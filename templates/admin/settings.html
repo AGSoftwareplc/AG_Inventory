@@ -18,7 +18,12 @@
 <div class="grid">
 <div><label>Currency</label><input name="currency" value="{{ setting('currency') }}"></div>
 <div class="wide"><label>Payment methods (comma separated)</label><input name="payment_methods" value="{{ setting('payment_methods') }}"></div>
-<div class="wide"><label>Units of measure for products (comma separated, first one is the default)</label><input name="units" value="{{ setting('units') }}"></div>
+<div class="wide"><label>Units of measure <span class="muted">(the lists on products, proposals and orders; the first one is the default for a new product)</span></label>
+  <input type="hidden" name="units" id="units" value="{{ units()|join(',') }}">
+  <div class="unitlist" id="unitlist"></div>
+  <div class="unitadd"><input id="newunit" placeholder="New unit, e.g. sack" maxlength="20" autocomplete="off">
+    <button type="button" class="light small" onclick="addUnit()">+ Add unit</button></div>
+  <div class="muted" style="font-size:.85rem">Removing a unit takes it off the lists only: products that use it keep it.</div></div>
 <div class="wide"><label>Receipt footer</label><input name="receipt_footer" value="{{ setting('receipt_footer') }}"></div>
 <div class="wide"><label><input type="checkbox" name="allow_negative" value="1" {{ 'checked' if setting('allow_negative') == '1' }}> Allow selling below zero stock (not recommended)</label></div>
 </div><div class="actions"><button>Save</button></div></form>
@@ -32,4 +37,36 @@
 <h2 style="margin-top:0">Restore</h2><p>Choose a backup file (<code>.db</code>). Everyone will need to log in again.</p>
 <input type="file" name="file" accept=".db" required><div class="actions"><button class="danger">Restore backup</button></div></form>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var box = document.getElementById('unitlist'), hid = document.getElementById('units'), inp = document.getElementById('newunit');
+  var list = hid.value ? hid.value.split(',') : [];
+  function draw() {
+    hid.value = list.join(',');
+    box.innerHTML = '';
+    list.forEach(function (u, i) {
+      var c = document.createElement('span'); c.className = 'badge unitchip' + (i === 0 ? ' ok' : '');
+      c.textContent = u + (i === 0 ? ' (default)' : '');
+      if (i > 0) { var up = document.createElement('a'); up.href = '#'; up.title = 'Make default'; up.textContent = ' ★';
+        up.onclick = function (e) { e.preventDefault(); list.splice(i, 1); list.unshift(u); draw(); }; c.appendChild(up); }
+      var x = document.createElement('a'); x.href = '#'; x.title = 'Remove'; x.textContent = ' ×';
+      x.onclick = function (e) { e.preventDefault(); if (list.length > 1) { list.splice(i, 1); draw(); } };
+      c.appendChild(x); box.appendChild(c);
+    });
+  }
+  window.addUnit = function () {
+    var u = inp.value.replace(/\s+/g, ' ').trim();
+    var bad = !u ? 'Type the unit first' : (u.indexOf(',') >= 0 ? 'No commas' :
+      (list.some(function (x) { return x.toLowerCase() === u.toLowerCase(); }) ? 'Already in the list' : ''));
+    inp.classList.toggle('invalid', !!bad);
+    var m = inp.parentNode.querySelector('.ferr'); if (m) m.remove();
+    if (bad) { m = document.createElement('div'); m.className = 'ferr'; m.textContent = bad; inp.parentNode.appendChild(m); return; }
+    list.push(u); inp.value = ''; draw(); inp.focus();
+  };
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addUnit(); } });
+  draw();
+})();
+</script>
 {% endblock %}
