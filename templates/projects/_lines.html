@@ -3,8 +3,8 @@
 <div class="card tablewrap">
 <table id="lines"><tr><th>Type</th><th>Product (equipment / material)</th><th>Description <span class="muted">(printed)</span></th><th class="n">Qty</th><th>Unit</th>
 <th class="n">Unit cost <span class="muted">(est.)</span></th><th class="n">Margin %</th><th class="n">Unit price ({{ currency }})</th><th class="n">Line total</th><th class="n">In stock</th><th></th></tr></table>
-<div class="actions"><button type="button" class="light small" onclick="addLine(['item'])">+ Equipment / material</button>
-<button type="button" class="light small" onclick="addLine(['service'])">+ Service charge (installation, maintenance, …)</button></div>
+<div class="actions"><button type="button" class="light small" onclick="addLine(['item']).querySelector('[name=kind]').focus()">+ Add row</button>
+<span class="muted">In each row choose <b>Equipment</b> (a product from stock) or <b>Service</b> (installation, maintenance, labour, …).</span></div>
 <div class="grid" style="margin-top:1rem">
   <div><label>Equipment and materials</label><b id="t_items">0.00</b></div>
   <div><label>Services</label><b id="t_services">0.00</b></div>
@@ -86,6 +86,6 @@ function addLine(l) {
   return row;
 }
 var existing = {{ lines|tojson }};
-if (existing.length) existing.forEach(addLine); else { addLine(['item']); addLine(['item']); addLine(['service']); }
+if (existing.length) existing.forEach(addLine); else { addLine(['item']); addLine(['item']); addLine(['item']); }
 calc();
 </script>
