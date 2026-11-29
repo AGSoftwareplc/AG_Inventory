@@ -35,12 +35,22 @@ PERMS = {
     'reports': 'View reports, profit and dashboard figures',
 }
 ADMIN = 'Administrator'
-ROLES = [ADMIN, 'Sales Attendant', 'Inventory Manager']
+ROLES = [ADMIN, 'Manager', 'Sales Attendant', 'Cashier', 'Inventory Manager', 'Purchaser', 'Accountant',
+         'Viewer', 'Pharmacist']
 DEFAULT_ROLE_PERMS = {
     'Sales Attendant': ['pos', 'sales_view', 'customers', 'inventory', 'payments', 'credit'],
     'Inventory Manager': ['products', 'inventory', 'adjust', 'purchases', 'receive',
                           'suppliers', 'sales_view'],
+    # roles added in v1.2 (existing shops get these defaults once; see init_db)
+    'Manager': list(PERMS),  # everything in their branches, but not Users, Settings or Backup
+    'Cashier': ['pos', 'sales_view', 'customers', 'inventory', 'payments', 'credit'],
+    'Purchaser': ['purchases', 'receive', 'suppliers', 'inventory'],
+    'Accountant': ['reports', 'sales_view', 'inventory', 'payments', 'expenses'],
+    'Viewer': ['reports', 'sales_view', 'inventory'],
+    'Pharmacist': ['pos', 'sales_view', 'customers', 'inventory', 'payments', 'credit', 'returns',
+                   'products', 'receive'],
 }
+NEW_ROLES_V12 = ('Manager', 'Cashier', 'Purchaser', 'Accountant', 'Viewer', 'Pharmacist')
 DEFAULT_SETTINGS = {
     'shop_name': 'My Shop',
     'shop_address': '',
@@ -183,6 +193,13 @@ def init_db(path, seed_starters=True, backup_dir=None):
         # selling on credit became its own permission: roles that could sell keep that right
         con.execute("INSERT OR IGNORE INTO role_permissions SELECT role, 'credit' FROM role_permissions WHERE perm='pos'")
         con.execute("INSERT INTO settings(key, value) VALUES ('credit_perm_added', '1')")
+    if not con.execute("SELECT 1 FROM settings WHERE key='roles_v12_added'").fetchone():
+        # v1.2 roles: give them their default permissions once (a role the admin already set is left alone)
+        for role in NEW_ROLES_V12:
+            if not con.execute('SELECT 1 FROM role_permissions WHERE role=?', (role,)).fetchone():
+                con.executemany('INSERT INTO role_permissions VALUES (?, ?)',
+                                [(role, p) for p in DEFAULT_ROLE_PERMS[role]])
+        con.execute("INSERT INTO settings(key, value) VALUES ('roles_v12_added', '1')")
     open_batches(con, path, backup_dir)
     if seed_starters:
         seed_users(con)
@@ -202,6 +219,12 @@ STARTER_USERS = [
     ('storekeeper', 'Store keeper', 'Inventory Manager', 'store123'),
     ('cashier2', 'Cashier 2', 'Sales Attendant', 'sales222'),
     ('cashier3', 'Cashier 3', 'Sales Attendant', 'sales333'),
+    ('manager', 'Branch manager', 'Manager', 'manager123'),
+    ('cashdesk', 'Cash desk', 'Cashier', 'cashdesk123'),
+    ('purchaser', 'Purchaser', 'Purchaser', 'buyer123'),
+    ('accountant', 'Accountant', 'Accountant', 'account123'),
+    ('viewer', 'Auditor', 'Viewer', 'viewer123'),
+    ('pharmacist', 'Pharmacist', 'Pharmacist', 'pharma123'),
 ]
 
 

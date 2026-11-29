@@ -414,7 +414,9 @@ class ShopTest(unittest.TestCase):
         con.close()
         self.assertEqual(users, {'admin': 'Administrator', 'cashier': 'Sales Attendant',
                                  'storekeeper': 'Inventory Manager', 'cashier2': 'Sales Attendant',
-                                 'cashier3': 'Sales Attendant'})
+                                 'cashier3': 'Sales Attendant', 'manager': 'Manager', 'cashdesk': 'Cashier',
+                                 'purchaser': 'Purchaser', 'accountant': 'Accountant', 'viewer': 'Viewer',
+                                 'pharmacist': 'Pharmacist'})
         self.login('cashier', 'cashier123')
         self.assertIn(b'starter password for "cashier"', self.c.get('/').data)
         self.assertEqual(self.c.get('/sales/pos').status_code, 200)
@@ -430,6 +432,46 @@ class ShopTest(unittest.TestCase):
         self.assertIsNone(self.one("SELECT 1 FROM users WHERE username='cashier'"))
         self.login('cashier3', 'sales333')
         self.assertEqual(self.c.get('/sales/pos').status_code, 200)
+
+    def test_v12_roles_and_sample_users(self):
+        # (username, password, page, expected status)
+        checks = [('manager', 'manager123', '/sales/pos', 200), ('manager', 'manager123', '/purchases/', 200),
+                  ('manager', 'manager123', '/admin/users', 403),
+                  ('cashdesk', 'cashdesk123', '/sales/pos', 200), ('cashdesk', 'cashdesk123', '/purchases/', 403),
+                  ('purchaser', 'buyer123', '/purchases/', 200), ('purchaser', 'buyer123', '/sales/pos', 403),
+                  ('accountant', 'account123', '/reports/daily', 200), ('accountant', 'account123', '/sales/pos', 403),
+                  ('viewer', 'viewer123', '/reports/daily', 200), ('viewer', 'viewer123', '/purchases/', 403),
+                  ('viewer', 'viewer123', '/sales/pos', 403),
+                  ('pharmacist', 'pharma123', '/sales/pos', 200), ('pharmacist', 'pharma123', '/admin/users', 403)]
+        for user, pw, page, code in checks:
+            self.login(user, pw)
+            self.assertEqual(self.c.get(page).status_code, code, f'{user} {page}')
+
+    def test_v12_roles_added_to_existing_shop(self):
+        """An older shop gets the new roles' default permissions and sample users once, and keeps its own settings."""
+        con = self.db()
+        con.execute("DELETE FROM role_permissions WHERE role IN ('Manager','Cashier','Purchaser','Accountant','Viewer')")
+        con.execute("DELETE FROM role_permissions WHERE role='Sales Attendant' AND perm='credit'")
+        con.execute("DELETE FROM settings WHERE key='roles_v12_added'")
+        con.execute("DELETE FROM user_branches WHERE user_id IN (SELECT id FROM users WHERE role NOT IN "
+                    "('Administrator','Sales Attendant','Inventory Manager'))")
+        con.execute("DELETE FROM users WHERE role NOT IN ('Administrator','Sales Attendant','Inventory Manager')")
+        con.execute("UPDATE settings SET value='5' WHERE key='seeded_role_users'")
+        con.execute("DELETE FROM role_permissions WHERE role='Pharmacist' AND perm<>'pos'")  # set by the admin: left alone
+        con.close()
+        create_app(self.dbfile, testing=True)
+        self.assertIsNotNone(self.one("SELECT 1 FROM role_permissions WHERE role='Accountant' AND perm='reports'"))
+        self.assertIsNone(self.one("SELECT 1 FROM role_permissions WHERE role='Pharmacist' AND perm='products'"))
+        self.assertIsNone(self.one("SELECT 1 FROM role_permissions WHERE role='Sales Attendant' AND perm='credit'"))
+        self.assertEqual(self.one("SELECT role FROM users WHERE username='viewer'")[0], 'Viewer')
+        self.login('manager', 'manager123')
+        self.assertEqual(self.c.get('/purchases/').status_code, 200)
+        # restarting again changes nothing
+        con = self.db()
+        con.execute("DELETE FROM role_permissions WHERE role='Viewer'")
+        con.close()
+        create_app(self.dbfile, testing=True)
+        self.assertIsNone(self.one("SELECT 1 FROM role_permissions WHERE role='Viewer'"))
 
     def test_new_starter_users_added_to_existing_shop(self):
         """A shop seeded with the first 3 starter users (v1.1) gets the extra cashiers once."""
