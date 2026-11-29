@@ -160,7 +160,8 @@ def create_app(database=None, testing=False):
                 app.logger.warning('Daily backup failed: %s', e)
 
     app.jinja_env.filters.update(money=fmt_money, qty=fmt_qty, num=core.fmt_num, money_input=money_input, signed=core.fmt_signed)
-    app.jinja_env.globals.update(csrf=csrf_field, once=once_field, can=can, setting=setting, kept=core.kept)
+    app.jinja_env.globals.update(csrf=csrf_field, once=once_field, can=can, setting=setting, kept=core.kept,
+                            units=core.units)
 
     @app.context_processor
     def ctx():

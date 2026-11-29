@@ -1,16 +1,16 @@
 {% extends 'base.html' %}{% block title %}New products (several){% endblock %}
 {% macro row(r={}, err=none) %}<tbody class="prow{{ ' err' if err }}"><tr>
   <td class="no muted"></td>
-  <td><input name="code" value="{{ r.code }}" style="width:85px"></td>
-  <td><input name="name" value="{{ r.name }}" style="min-width:150px"></td>
+  <td><input name="code" data-need value="{{ r.code }}" style="width:85px"></td>
+  <td><input name="name" data-need value="{{ r.name }}" style="min-width:150px"></td>
   <td><select name="category_id"><option value="">(none)</option>
     {% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if r.category_id|string == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></td>
-  <td><select name="unit" style="width:90px">{% for u in units %}<option {{ 'selected' if u == r.unit }}>{{ u }}</option>{% endfor %}</select></td>
+  <td><select name="unit" data-units style="width:90px">{% for u in units %}<option {{ 'selected' if u == r.unit }}>{{ u }}</option>{% endfor %}</select></td>
   <td><input name="barcode" value="{{ r.barcode }}" style="width:105px"></td>
-  <td><input name="price" inputmode="decimal" value="{{ r.price }}" class="num"></td>
+  <td><input name="price" inputmode="decimal" data-need value="{{ r.price }}" class="num"></td>
   <td><input name="cost" inputmode="decimal" value="{{ r.cost }}" class="num"></td>
   <td><input name="opening" inputmode="decimal" value="{{ r.opening }}" class="num"></td>
-  <td><input name="min_stock" inputmode="decimal" value="{{ r.min_stock or '0' }}" class="num"></td>
+  <td><input name="min_stock" inputmode="decimal" value="{{ r.min_stock if r.min_stock and r.min_stock != '0' else '' }}" placeholder="0" class="num"></td>
   <td><button type="button" class="x" title="Remove row" onclick="removeRow(this)">×</button></td>
 </tr>{% if err %}<tr class="rowerr"><td></td><td colspan="10">⚠ {{ err }}</td></tr>{% endif %}</tbody>{% endmacro %}
 {% block content %}

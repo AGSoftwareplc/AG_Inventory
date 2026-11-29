@@ -33,6 +33,8 @@ def _form_lines():
         row = {k: cols[k][i].strip() for k in cols}
         if not (row['pid'] or row['desc'] or row['qty']):
             continue  # an empty row
+        row['unit'] = core.unit_value(row['unit'])
+        core.remember_unit(get_db(), row['unit'])
         out.append({'kind': row['kind'], 'product_id': int(row['pid']) if row['pid'].isdigit() else None,
                     'description': row['desc'], 'unit': row['unit'],
                     'qty': parse_qty(row['qty'], 'Quantity'), 'cost': parse_money(row['cost'], 'Cost'),

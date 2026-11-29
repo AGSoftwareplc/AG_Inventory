@@ -334,3 +334,11 @@ button.pin, button.pin:hover { background: none; border: 0; padding: 0 .2rem; co
 button.pin.on, button.pin:hover { color: #eda100; }
 .small { font-size: .82rem; }
 .rmine .rlist li { border-top: 0; }
+/* field checks before saving (static/forms.js): a wrong field gets a red outline and a short message under it */
+input.invalid, select.invalid, textarea.invalid { border-color: var(--err); outline: 2px solid var(--err); outline-offset: 0;
+  background: var(--err-bg); }
+input.invalid:focus, select.invalid:focus, textarea.invalid:focus { outline: 2px solid var(--err); border-color: var(--err); }
+.ferr { color: var(--err); font-size: .78rem; font-weight: 600; margin-top: .2rem; line-height: 1.2; text-align: left; white-space: normal; }
+.unitlist { display: flex; flex-wrap: wrap; gap: .35rem; margin: .3rem 0 .5rem; }
+.unitchip a { color: inherit; font-weight: 700; } .unitchip a:hover { text-decoration: none; color: var(--err); }
+.unitadd { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; } .unitadd input { max-width: 220px; }

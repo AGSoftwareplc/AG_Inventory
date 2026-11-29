@@ -1,0 +1,151 @@
+/* Checks typed values before a form is sent: a wrong field gets a red outline and a short message under it.
+   The server still checks everything; this only saves a round trip.
+   Rules come from the HTML itself:
+     required                      must be filled in (a list: something chosen)
+     inputmode="decimal"           a number, not negative (commas allowed: 1,250.50)
+     inputmode="numeric"           a whole number, not negative
+     name="qty" or data-positive   more than 0
+     data-allow-negative           a decimal that may be below 0
+     data-need                     required only when its table row is used (product lines, bulk rows)
+     type=email / date, min, max, pattern, maxlength: the browser's own checks
+   A button with formnovalidate (or a form with data-novalidate) sends without checking.
+   Unit lists (select[data-units]) end with "+ New unit…", which asks for a unit and adds it to every unit list
+   on the page; the server adds it to the business's list when the record is saved. */
+(function () {
+  var NUM = /^[\d,]*\.?\d*$/;  // the server ignores the commas
+
+  function visible(el) {
+    if (el.type === 'hidden' || el.disabled) return false;
+    if (!el.offsetWidth && !el.offsetHeight && !el.getClientRects().length) return false;
+    return getComputedStyle(el).visibility !== 'hidden';
+  }
+  function filled(el) { return String(el.value || '').trim() !== ''; }
+  function rowUsed(el) {
+    var tr = el.closest('tr');
+    if (!tr) return true;
+    return Array.prototype.some.call(tr.querySelectorAll('input, textarea, select[data-need]'), function (x) {
+      return visible(x) && x.type !== 'checkbox' && x.type !== 'radio' && x.type !== 'button' && filled(x);
+    });
+  }
+  function problem(el) {
+    var v = String(el.value || '').trim(), mode = el.getAttribute('inputmode');
+    var need = el.required || (el.hasAttribute('data-need') && rowUsed(el));
+    if (el.type === 'checkbox' || el.type === 'radio') return el.checkValidity() ? '' : (el.validationMessage || 'Required');
+    if (!v) return need ? (el.tagName === 'SELECT' ? 'Choose one' : 'Required') : '';
+    if (mode === 'decimal' || mode === 'numeric') {
+      var neg = v.charAt(0) === '-', body = neg ? v.slice(1) : v;
+      if (!NUM.test(body) || !/\d/.test(body)) return mode === 'numeric' ? 'Enter a whole number' : 'Enter a number';
+      if (mode === 'numeric' && body.indexOf('.') >= 0) return 'Enter a whole number';
+      var n = parseFloat(body.replace(/,/g, '')) * (neg ? -1 : 1);
+      if (n < 0 && !el.hasAttribute('data-allow-negative')) return 'Cannot be below 0';
+      if ((el.name === 'qty' || el.hasAttribute('data-positive')) && n <= 0) return 'Must be more than 0';
+      if (el.dataset.max !== undefined && n > parseFloat(el.dataset.max)) return 'At most ' + el.dataset.max;
+      return '';
+    }
+    if (!el.checkValidity()) return el.validationMessage || 'Check this value';
+    return '';
+  }
+  function show(el, msg) {
+    var box = el.nextElementSibling && el.nextElementSibling.classList.contains('ferr') ? el.nextElementSibling : null;
+    el.classList.toggle('invalid', !!msg);
+    if (msg) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+    if (msg && !box) { box = document.createElement('div'); box.className = 'ferr'; el.insertAdjacentElement('afterend', box); }
+    if (box) { if (msg) box.textContent = msg; else box.remove(); }
+  }
+  function fields(form) {
+    return Array.prototype.filter.call(form.elements, function (el) {
+      return /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && el.type !== 'submit' && el.type !== 'button' && visible(el);
+    });
+  }
+  function check(form) {
+    var first = null;
+    fields(form).forEach(function (el) {
+      var msg = problem(el);
+      show(el, msg);
+      if (msg && !first) first = el;
+    });
+    return first;
+  }
+  // our own messages replace the browser's bubbles
+  function prepare(root) {
+    (root.querySelectorAll ? root : document).querySelectorAll('form').forEach(function (f) { f.noValidate = true; });
+  }
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (form.hasAttribute('data-novalidate') || (e.submitter && e.submitter.formNoValidate)) return;
+    var first = check(form);
+    if (first) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      first.scrollIntoView({block: 'center', behavior: 'smooth'});
+      try { first.focus({preventScroll: true}); } catch (err) { first.focus(); }
+    }
+  }, true);
+  // once a field was marked, it is checked again while typing so the red goes as soon as it is right
+  function recheck(e) {
+    var el = e.target;
+    if (!el.form || !/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
+    if (el.classList.contains('invalid')) show(el, problem(el));
+    var tr = el.closest('tr');  // a row's other fields may now be needed, or no longer needed
+    if (tr) tr.querySelectorAll('.invalid').forEach(function (x) { if (x !== el) show(x, visible(x) ? problem(x) : ''); });
+  }
+  document.addEventListener('input', recheck);
+  document.addEventListener('change', recheck);
+  document.addEventListener('focusout', function (e) {
+    var el = e.target;
+    if (el.form && /^(INPUT|TEXTAREA)$/.test(el.tagName) && filled(el)) show(el, problem(el));
+  });
+
+  // ---- unit lists with "+ New unit…"
+  var NEW = '__new_unit__';
+  function addNewOption(sel) {
+    if (sel.querySelector('option[value="' + NEW + '"]')) return;
+    var o = document.createElement('option'); o.value = NEW; o.textContent = '+ New unit…';
+    sel.appendChild(o);
+    sel.dataset.last = sel.value;
+  }
+  function unitLists(root) {
+    (root.querySelectorAll ? root : document).querySelectorAll('select[data-units]').forEach(addNewOption);
+  }
+  document.addEventListener('focusin', function (e) {
+    if (e.target.matches && e.target.matches('select[data-units]')) e.target.dataset.last = e.target.value;
+  });
+  document.addEventListener('change', function (e) {
+    var sel = e.target;
+    if (!sel.matches || !sel.matches('select[data-units]')) return;
+    if (sel.value !== NEW) { sel.dataset.last = sel.value; return; }
+    var u = (window.prompt('New unit of measure (one short word, e.g. sack, roll, hour):') || '').replace(/\s+/g, ' ').trim();
+    if (!u) { sel.value = sel.dataset.last || ''; return; }
+    if (u.indexOf(',') >= 0 || u.length > 20) {
+      alert('A unit is one short word: up to 20 letters, no commas.');
+      sel.value = sel.dataset.last || ''; return;
+    }
+    document.querySelectorAll('select[data-units], template').forEach(function (s) {
+      var lists = s.tagName === 'TEMPLATE' ? s.content.querySelectorAll('select[data-units]') : [s];
+      Array.prototype.forEach.call(lists, function (l) {
+        var have = Array.prototype.some.call(l.options, function (o) { return o.value.toLowerCase() === u.toLowerCase(); });
+        if (have) return;
+        var o = document.createElement('option'); o.value = u; o.textContent = u;
+        var nw = l.querySelector('option[value="' + NEW + '"]');
+        l.insertBefore(o, nw);
+      });
+    });
+    Array.prototype.forEach.call(sel.options, function (o) { if (o.value.toLowerCase() === u.toLowerCase()) sel.value = o.value; });
+    sel.dataset.last = sel.value;
+    sel.dispatchEvent(new Event('input', {bubbles: true}));
+  });
+
+  function init() { prepare(document); unitLists(document); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  // rows and forms added later by page scripts (product lines, bulk rows) get the same treatment
+  new MutationObserver(function (list) {
+    list.forEach(function (m) {
+      m.addedNodes.forEach(function (n) {
+        if (n.nodeType !== 1) return;
+        if (n.tagName === 'FORM') n.noValidate = true; else prepare(n);
+        if (n.matches('select[data-units]')) addNewOption(n); else unitLists(n);
+      });
+    });
+  }).observe(document.documentElement, {childList: true, subtree: true});
+  window.formCheck = check;
+})();
