@@ -5,15 +5,15 @@
 <form method="post" id="pf">{{ csrf() }}{{ once() }}
 <div class="card grid">
   <div><label>Supplier *</label><select name="supplier_id" required><option value="">Choose…</option>
-    {% for s in sups %}<option value="{{ s.id }}" {{ 'selected' if pur and pur.supplier_id == s.id }}>{{ s.name }}</option>{% endfor %}</select></div>
-  <div><label>Purchase date</label><input type="date" name="date" value="{{ pur.date if pur else today }}"></div>
-  <div class="wide"><label>Notes</label><input name="notes" value="{{ pur.notes if pur else '' }}"></div>
+    {% for s in sups %}<option value="{{ s.id }}" {{ 'selected' if (f.supplier_id|int == s.id if f else (pur and pur.supplier_id == s.id)) }}>{{ s.name }}</option>{% endfor %}</select></div>
+  <div><label>Purchase date</label><input type="date" name="date" value="{{ f.date if f else (pur.date if pur else today) }}"></div>
+  <div class="wide"><label>Notes</label><input name="notes" value="{{ f.notes if f else (pur.notes if pur else '') }}"></div>
 </div>
 <div class="card tablewrap">
 <table id="lines"><tr><th>Product</th><th class="n">Quantity</th><th class="n">Unit cost ({{ currency }})</th><th class="n">Line total</th><th>Expiry date <span class="muted">(optional)</span></th><th>Serial numbers <span class="muted">(only for serial-numbered products)</span></th><th></th></tr></table>
 <div class="actions"><button type="button" class="light small" onclick="addLine()">+ Add line</button></div>
 <div class="grid" style="margin-top:1rem;max-width:520px;margin-left:auto">
-  <div><label>Discount ({{ currency }})</label><input name="discount" id="disc" inputmode="decimal" value="{{ pur.discount|money_input if pur else '' }}"></div>
+  <div><label>Discount ({{ currency }})</label><input name="discount" id="disc" inputmode="decimal" value="{{ f.discount if f else (pur.discount|money_input if pur else '') }}"></div>
   <div><label>Total</label><input id="tot" disabled></div>
 </div>
 </div>

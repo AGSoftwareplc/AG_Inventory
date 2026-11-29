@@ -7,8 +7,8 @@
 <form method="post">{{ csrf() }}{{ once() }}
 <div class="card grid">
   <div><label>Send to *</label><select name="to_branch" required>{% if dests|length > 1 %}<option value="">Choose…</option>{% endif %}
-    {% for b in dests %}<option value="{{ b.id }}">{{ b.name }} ({{ b.code }})</option>{% endfor %}</select></div>
-  <div class="wide"><label>Notes</label><input name="notes" placeholder="e.g. driver, vehicle, reason"></div>
+    {% for b in dests %}<option value="{{ b.id }}" {{ 'selected' if f.get('to_branch') == b.id|string }}>{{ b.name }} ({{ b.code }})</option>{% endfor %}</select></div>
+  <div class="wide"><label>Notes</label><input name="notes" placeholder="e.g. driver, vehicle, reason" value="{{ f.get('notes', '') }}"></div>
 </div>
 <div class="card tablewrap">
 <table id="lines"><tr><th>Product</th><th class="n">Quantity</th><th>Serial numbers <span class="muted">(serial-numbered products)</span></th><th></th></tr></table>
@@ -26,9 +26,13 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}<script>
-function addLine() {
+var typed = {{ lines|tojson }};
+function addLine(l) {
   var tpl = document.getElementById('tpl'); if (!tpl) return;
-  document.getElementById('lines').appendChild(tpl.content.firstElementChild.cloneNode(true));
+  var row = tpl.content.firstElementChild.cloneNode(true);
+  document.getElementById('lines').appendChild(row);
+  if (l) { row.querySelector('[name=pid]').value = l[0]; row.querySelector('[name=qty]').value = l[1];
+    row.querySelector('[name=serials]').value = l[2]; }
 }
-addLine(); addLine(); addLine();
+if (typed.length) typed.forEach(addLine); else { addLine(); addLine(); addLine(); }
 </script>{% endblock %}

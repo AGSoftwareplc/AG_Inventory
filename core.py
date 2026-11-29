@@ -631,6 +631,33 @@ def date_range():
 
 
 # ---------------------------------------------------------------- auth
+def keep_form(target):
+    """Saving a form failed and the user is sent back to the page `target` (a URL): remember what was typed
+    (serial numbers and all), so that page shows it again instead of empty boxes. Read back with kept()."""
+    data = {k: (v if len(v) > 1 else v[0]) for k, v in request.form.lists() if k not in ('csrf_token', 'once')}
+    data['_for'] = target.split('?')[0]
+    session['kept'] = data
+    return redirect(target)
+
+
+def drop_kept():
+    """Typed values are only for the page the user is sent back to: forget them anywhere else."""
+    k = session.get('kept')
+    if k and request.method == 'GET' and k.get('_for') != request.path and not request.path.startswith('/static'):
+        session.pop('kept', None)
+
+
+def kept(name=None, default=''):
+    """What the user typed in a form that failed (see keep_form); empty once it has been shown."""
+    if '_kept' not in g:
+        k = session.get('kept') or {}
+        g._kept = session.pop('kept') if k.get('_for') == request.path else {}
+    if name is None:
+        return g._kept
+    v = g._kept.get(name, default)
+    return v if v is not None else default
+
+
 def can(perm):
     u = g.get('user')
     if not u:
@@ -759,4 +786,7 @@ def claim_once(db):
 
 def fail(err, endpoint=None, **kw):
     flash(str(err), 'error')
-    return redirect(url_for(endpoint, **kw) if endpoint else (request.referrer or url_for('dash.index')))
+    target = url_for(endpoint, **kw) if endpoint else (request.referrer or url_for('dash.index'))
+    if request.method == 'POST':  # a form that failed: show what was typed again
+        return keep_form(target)
+    return redirect(target)

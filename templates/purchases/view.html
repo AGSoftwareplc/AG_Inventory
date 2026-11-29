@@ -20,9 +20,9 @@
 <tr><td>{{ i.name }} <span class="muted">{{ i.code }}</span></td><td class="n">{{ i.qty|qty }} {{ i.unit }}</td><td class="n">{{ i.unit_cost|money }}</td>
 <td class="n">{{ i.net_cost|money }}</td><td class="n">{{ (i.qty*i.unit_cost)|money }}</td><td class="n">{{ i.received_qty|qty }}</td><td class="n">{{ i.returned_qty|qty }}</td>
 {% if st == 'Draft' %}<td>{{ i.expiry or '' }}</td>{% endif %}
-{% if st in ('Confirmed','Partially Received') and can('receive') %}<td class="n">{% if left > 0.0005 %}<input name="r_{{ i.id }}" inputmode="decimal" value="{{ left|qty }}" style="width:100px;text-align:right">{% else %}✓{% endif %}</td>
-<td>{% if left > 0.0005 %}<input type="date" name="x_{{ i.id }}" style="width:150px">{% endif %}</td>
-<td>{% if left > 0.0005 %}<textarea name="s_{{ i.id }}" rows="1" class="serials" placeholder="only for serial-numbered products">{{ i.serials }}</textarea>{% endif %}</td>{% endif %}</tr>
+{% if st in ('Confirmed','Partially Received') and can('receive') %}<td class="n">{% if left > 0.0005 %}<input name="r_{{ i.id }}" inputmode="decimal" value="{{ kept('r_' ~ i.id, left|qty) }}" style="width:100px;text-align:right">{% else %}✓{% endif %}</td>
+<td>{% if left > 0.0005 %}<input type="date" name="x_{{ i.id }}" style="width:150px" value="{{ kept('x_' ~ i.id) }}">{% endif %}</td>
+<td>{% if left > 0.0005 %}<textarea name="s_{{ i.id }}" rows="1" class="serials" placeholder="only for serial-numbered products">{{ kept('s_' ~ i.id, i.serials) }}</textarea>{% endif %}</td>{% endif %}</tr>
 {% if serials.get(i.id) %}<tr><td colspan="9" class="muted serials">Serial numbers: {% for r in serials[i.id] %}{{ r.serial }}{% if r.status != 'In stock' %} ({{ r.status|lower }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}</td></tr>
 {% elif st == 'Draft' and i.serials %}<tr><td colspan="9" class="muted serials">Serial numbers: {{ i.serials|replace('\n', ', ') }}</td></tr>{% endif %}
 {% endfor %}
@@ -59,9 +59,9 @@
 <p class="muted">A return is its own transaction (number PR-…) linked to this purchase. Enter the quantity to send back on each line; at most what was received, not yet returned and still in stock from this purchase.</p>
 <div class="tablewrap"><table><tr><th>Product</th><th class="n">Can return</th><th class="n">Return qty</th><th>Reason *</th><th>Serial numbers</th></tr>
 {% for i in items if i.received_qty - i.returned_qty > 0.0005 %}<tr><td>{{ i.name }}</td><td class="n">{{ (i.received_qty - i.returned_qty)|qty }} {{ i.unit }}</td>
-<td class="n"><input name="q_{{ i.id }}" inputmode="decimal" style="width:90px;text-align:right"></td>
-<td><input name="why_{{ i.id }}" placeholder="e.g. damaged, wrong item"></td>
-<td>{% if serials.get(i.id) %}<textarea name="sn_{{ i.id }}" rows="1" class="serials" placeholder="serial no. of each item"></textarea>{% endif %}</td></tr>
+<td class="n"><input name="q_{{ i.id }}" inputmode="decimal" style="width:90px;text-align:right" value="{{ kept('q_' ~ i.id) }}"></td>
+<td><input name="why_{{ i.id }}" placeholder="e.g. damaged, wrong item" value="{{ kept('why_' ~ i.id) }}"></td>
+<td>{% if serials.get(i.id) %}<textarea name="sn_{{ i.id }}" rows="1" class="serials" placeholder="serial no. of each item">{{ kept('sn_' ~ i.id) }}</textarea>{% endif %}</td></tr>
 {% else %}<tr><td colspan="5" class="muted">Everything received has already been returned.</td></tr>{% endfor %}</table></div>
 <div class="grid"><div><label>Date</label><input type="date" name="date" value="{{ today }}"></div><div class="wide"><label>Notes</label><input name="notes"></div></div>
 <div class="actions"><button class="light">Record return</button></div></form>

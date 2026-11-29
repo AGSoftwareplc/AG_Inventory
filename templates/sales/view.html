@@ -36,10 +36,10 @@
 <div><label>Date</label><input type="date" name="date" value="{{ today }}"></div></div>
 <div class="actions"><button>Save payment</button></div></form>{% endif %}
 {% if can('returns') %}
-<form method="post" class="card" action="{{ url_for('sales.ret', sid=s.id) }}">{{ csrf() }}{{ once() }}<h2 style="margin-top:0">Customer return <a href="#" class="muted noprint" style="font-size:.85rem;font-weight:400" onclick="openHelp('returns');return false">? How to</a></h2>
-<div class="grid"><div class="wide"><label>Item</label><select name="item_id">{% for i in items if i.qty - i.returned_qty > 0.0005 %}<option value="{{ i.id }}">{{ i.name }} (up to {{ (i.qty - i.returned_qty)|qty }})</option>{% endfor %}</select></div>
-<div><label>Quantity</label><input name="qty" inputmode="decimal" required></div><div><label>Reason *</label><input name="reason" required></div>
-{% if items|selectattr('serials')|list %}<div class="wide"><label>Serial numbers of the returned items <span class="muted">(serial-numbered products)</span></label><input name="serials" class="serials"></div>{% endif %}</div>
+<form method="post" class="card" action="{{ url_for('sales.ret', sid=s.id) }}">{{ csrf() }}{{ once() }}<input type="hidden" name="_form" value="return">{% set k = kept() if kept('_form') == 'return' else {} %}<h2 style="margin-top:0">Customer return <a href="#" class="muted noprint" style="font-size:.85rem;font-weight:400" onclick="openHelp('returns');return false">? How to</a></h2>
+<div class="grid"><div class="wide"><label>Item</label><select name="item_id">{% for i in items if i.qty - i.returned_qty > 0.0005 %}<option value="{{ i.id }}" {{ 'selected' if k.get('item_id') == i.id|string }}>{{ i.name }} (up to {{ (i.qty - i.returned_qty)|qty }})</option>{% endfor %}</select></div>
+<div><label>Quantity</label><input name="qty" inputmode="decimal" value="{{ k.get('qty', '') }}" required></div><div><label>Reason *</label><input name="reason" value="{{ k.get('reason', '') }}" required></div>
+{% if items|selectattr('serials')|list %}<div class="wide"><label>Serial numbers of the returned items <span class="muted">(serial-numbered products)</span></label><input name="serials" class="serials" value="{{ k.get('serials', '') }}"></div>{% endif %}</div>
 <div class="actions"><button class="light">Record return</button></div></form>{% endif %}
 {% if can('sales_cancel') and not s.refunded %}
 <form method="post" class="card" action="{{ url_for('sales.cancel', sid=s.id) }}" onsubmit="return confirm('Cancel this whole sale and put all items back in stock?')">{{ csrf() }}{{ once() }}<h2 style="margin-top:0">Cancel sale</h2>
