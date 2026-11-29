@@ -18,11 +18,15 @@ The requirements are in *Shop Inventory Management SRS v1.1*. [docs/ACCEPTANCE.m
 2. Copy the `AG_Inventory` folder to the shop PC, for example `C:\AG_Inventory`.
 3. Double-click **`install.bat`** and wait until it says *Installation finished*.
 
+**Windows Server, or a PC that should run the app in the background from boot:** follow [docs/WINDOWS_SERVER.md](docs/WINDOWS_SERVER.md). One script sets up the service, the firewall and daily backups.
+
 ### Linux
 ```sh
 sudo apt install python3 python3-venv   # if Python is not installed yet
 ./install.sh
 ```
+
+**Ubuntu server, running the app as a service from boot (port 4080, next to other apps):** follow [deploy/ubuntu/README.md](deploy/ubuntu/README.md).
 
 ## Start
 
@@ -100,7 +104,7 @@ The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* 
 - **Manual restore:** stop the app, replace `data/shop.db` with the backup file, then start the app again.
 - A backup covers the business you are logged in to. Each business has its own data file in `data/` (`shop.db` for the first one, `biz-2.db` and so on), plus `platform.db` with the list of businesses.
 
-**Upgrading to a new version:** stop the app, replace the program files but keep `data/` and `backups/`, then run `install.bat` again. The database is updated automatically.
+**Upgrading to a new version:** stop the app, replace the program files but keep `data/` and `backups/`, then run `install.bat` again. The database is updated automatically. Stop every running copy of the app first (see *Updating a shop PC* in [docs/WINDOWS_SERVER.md](docs/WINDOWS_SERVER.md#updating-a-shop-pc-that-runs-startbat)); a server set up with the scripts updates with one command ([Windows Server](docs/WINDOWS_SERVER.md#step-8-update-to-a-new-version), [Ubuntu](deploy/ubuntu/README.md#update-to-a-new-version)). After updating, change the passwords of any new sample logins in **⚙ Admin → Users**.
 
 To move the system to another PC, copy the whole folder, including `data/`, and run `install.bat` there.
 
