@@ -33,6 +33,10 @@ PERMS = {
     'suppliers': 'Manage suppliers',
     'expenses': 'Manage expenses',
     'reports': 'View reports, profit and dashboard figures',
+    'projects': 'Manage projects',
+    'proposals': 'Prepare proposals (quotations) and send them for approval',
+    'proposal_approve': 'Approve or reject proposals and record the customer\'s decision',
+    'orders': 'Create orders, convert accepted proposals and issue stock to orders / projects',
 }
 ADMIN = 'Administrator'
 ROLES = [ADMIN, 'Manager', 'Sales Attendant', 'Cashier', 'Inventory Manager', 'Purchaser', 'Accountant',
@@ -50,6 +54,9 @@ DEFAULT_ROLE_PERMS = {
     'Pharmacist': ['pos', 'sales_view', 'customers', 'inventory', 'payments', 'credit', 'returns',
                    'products', 'receive'],
 }
+# v1.3 projects, proposals and orders: who gets the new permissions by default (once, in existing shops too)
+PROJECT_PERMS_V13 = {'Manager': ['projects', 'proposals', 'proposal_approve', 'orders'],
+                     'Sales Attendant': ['proposals'], 'Inventory Manager': ['orders']}
 NEW_ROLES_V12 = ('Manager', 'Cashier', 'Purchaser', 'Accountant', 'Viewer', 'Pharmacist')
 DEFAULT_SETTINGS = {
     'shop_name': 'My Shop',
@@ -63,6 +70,10 @@ DEFAULT_SETTINGS = {
     'units': 'pcs,kg,g,litre,ml,metre,box,pack,dozen,carton,bag,bottle',
     'receipt_footer': 'Thank you for shopping with us!',
     'allow_negative': '0',
+    'proposal_days': '30',   # a new proposal is valid for this many days
+    'proposal_terms': 'Prices are in the currency shown and valid until the date above.\n'
+                      'Delivery and installation as agreed after written acceptance.\n'
+                      'Payment: 50% advance, the balance on completion.',
     'last_backup': '',
 }
 EXPENSE_CATEGORIES = ['Rent', 'Electricity', 'Water', 'Transportation', 'Salary',
@@ -106,10 +117,13 @@ def products_select(con, branch_sql):
 
 
 BRANCH_TABLES = ('sales', 'purchases', 'expenses', 'returns', 'stock_moves', 'stocktakes', 'stock_batches',
-                 'purchase_returns')
+                 'purchase_returns', 'projects', 'proposals', 'orders', 'stock_issues')
 BRANCH_CHILDREN = (('sale_items', 'sale_id', 'sales'), ('sale_payments', 'sale_id', 'sales'),
                    ('purchase_items', 'purchase_id', 'purchases'), ('purchase_payments', 'purchase_id', 'purchases'),
-                   ('stocktake_items', 'stocktake_id', 'stocktakes'), ('batch_moves', 'move_id', 'stock_moves'))
+                   ('stocktake_items', 'stocktake_id', 'stocktakes'), ('batch_moves', 'move_id', 'stock_moves'),
+                   ('sale_services', 'sale_id', 'sales'), ('proposal_items', 'proposal_id', 'proposals'),
+                   ('proposal_log', 'proposal_id', 'proposals'), ('order_items', 'order_id', 'orders'),
+                   ('stock_issue_items', 'issue_id', 'stock_issues'))
 
 
 def report_db(branch):
@@ -200,6 +214,10 @@ def init_db(path, seed_starters=True, backup_dir=None):
                 con.executemany('INSERT INTO role_permissions VALUES (?, ?)',
                                 [(role, p) for p in DEFAULT_ROLE_PERMS[role]])
         con.execute("INSERT INTO settings(key, value) VALUES ('roles_v12_added', '1')")
+    if not con.execute("SELECT 1 FROM settings WHERE key='project_perms_added'").fetchone():
+        for role, perms in PROJECT_PERMS_V13.items():
+            con.executemany('INSERT OR IGNORE INTO role_permissions VALUES (?, ?)', [(role, p) for p in perms])
+        con.execute("INSERT INTO settings(key, value) VALUES ('project_perms_added', '1')")
     open_batches(con, path, backup_dir)
     if seed_starters:
         seed_users(con)
@@ -281,6 +299,9 @@ MIGRATIONS = [
     ('serials', 'warranty_until', 'TEXT'),           # customer warranty end, set when the item is sold
     ('serials', 'supplier_warranty_until', 'TEXT'),  # supplier warranty end, set when the item is purchased
     ('stocktake_items', 'serials', "TEXT NOT NULL DEFAULT ''"),  # serial numbers scanned at the count
+    # v1.3 projects, proposals and orders: which order (line) a sale delivers
+    ('sales', 'order_id', 'INTEGER'),
+    ('sale_items', 'order_item_id', 'INTEGER'),
 ]
 DEFAULT_PASSWORD = '123456'   # what "Reset to default password" sets; the user must change it at next login
 

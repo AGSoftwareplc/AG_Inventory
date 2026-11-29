@@ -65,7 +65,7 @@ Keep the window open while the shop is working. The window shows the address tha
 
 ## Daily use
 
-The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* first, then *Selling*, *Buying*, *Stock*, *Money & reports* and *Administration*. Each user sees only what their role allows. **Help** (top right, or the **F1** key) opens the user manual at the topic for the current page. The full manual can be printed from */manual*. Amount and quantity boxes add thousands commas by themselves while you type (12500 → 12,500).
+The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* first, then *Selling*, *Projects & orders*, *Buying*, *Stock*, *Money & reports* and *Administration*. Each user sees only what their role allows. **Help** (top right, or the **F1** key) opens the user manual at the topic for the current page. The full manual can be printed from */manual*. Amount and quantity boxes add thousands commas by themselves while you type (12500 → 12,500).
 
 
 | Task | Where |
@@ -76,6 +76,9 @@ The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* 
 | Cancel a whole sale | Same sale page → *Cancel sale* (managers only). |
 | Credit sale payment | Open the sale → *Receive a payment*. Part payments are fine; add the TT No. for bank or mobile payments. |
 | Sale made on paper | **Selling → Manual sale**. Choose whether stock is deducted now or was already taken out. Receipt numbers start with M. |
+| Proposal / quotation | **Projects & orders → Proposals → + New proposal**: equipment and service lines with cost, margin % and price, validity and terms. Send for approval; once approved, **PDF for the customer**. Record the customer's answer (*Customer accepted* / *Customer rejected* with a reason). Proposals never change stock. |
+| Order | **Projects & orders → Orders**: from an accepted proposal (*Convert to order*) or standalone (phone order). A project is optional. The order page warns about short stock; **Sell** (receipt) or **Issue stock** to the job deducts it. |
+| Project | **Projects & orders → Projects**: groups proposals, orders, sales and stock issued, with costs and profit so far. |
 | Buy stock | **Buying → Purchases & receiving → New purchase** → *Save and confirm (adds to stock)*. Each line becomes a stock batch (FIFO) with its cost and expiry date. Record supplier payments on the same page. |
 | Return to supplier | Open the purchase → *Return to supplier* box → **Record return**. It gets its own number (PR-…); stock and the amount owed both go down. |
 | Many products at once | **Products → + Several products**, or **⬆ Import from Excel** (template, check, then import). |
@@ -85,7 +88,7 @@ The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* 
 | Physical count | **Stock → Stocktake** → start → enter counts → **Post**. |
 | Expenses | **Expenses**. To correct a wrong entry, use *Reverse* on it. Entries are never deleted. |
 | Daily report | **Money & reports → Daily report**: sales, payments, purchases, returns, stock and expenses for one day. |
-| Reports | **Reports**: one card per category (Sales, Purchases & suppliers, Inventory, Stock movements, Customers & credit, Money, By branch), a search box and your pinned / most used reports at the top. Choose a report and dates. **Excel** downloads a .xlsx file. For a PDF, click **Print / PDF** and choose *Save as PDF*. |
+| Reports | **Reports**: one card per category (Sales, Purchases & suppliers, Inventory, Stock movements, Customers & credit, Money, Projects & orders, By branch), a search box and your pinned / most used reports at the top. Choose a report and dates. **Excel** downloads a .xlsx file. For a PDF, click **Print / PDF** and choose *Save as PDF*. |
 | Users and rights | **⚙ Admin → Users** and **⚙ Admin → Role permissions** (discounts, credit sales, price change at the POS, manual sales, see profit…). |
 | Branches and transfers | **⚙ Admin → Branches**, then **Stock → Transfers** to send stock between branches. |
 

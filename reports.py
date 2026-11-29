@@ -666,6 +666,82 @@ def r_serial_gap(db, s, e, f):
 
 
 # The Reports page shows one card per category. (key, icon, title, hint, [(report key, title, function)])
+# ---------------------------------------------------------------- projects, proposals and orders (v1.3)
+def r_proposals(db, s, e, f):
+    import rules_orders as ro
+    rows = []
+    for r in db.execute('SELECT x.*, c.name AS customer, pj.name AS project, o.ref_no AS order_no FROM proposals x '
+                        'LEFT JOIN customers c ON c.id=x.customer_id LEFT JOIN projects pj ON pj.id=x.project_id '
+                        'LEFT JOIN orders o ON o.id=x.order_id WHERE x.date BETWEEN ? AND ? ORDER BY x.id', (s, e)):
+        t = ro.totals(db.execute('SELECT * FROM proposal_items WHERE proposal_id=?', (r['id'],)).fetchall())
+        rows.append(dict(r, total=t['total'], cost=t['cost'], profit=t['profit'], margin_pct=t['margin']))
+    return [('Date', 'date', T), ('Proposal', 'ref_no', T), ('Title', 'title', T), ('Customer', 'customer', T),
+            ('Project', 'project', T), ('Status', 'status', T), ('Valid until', 'valid_until', T),
+            ('Total', 'total', M), ('Estimated cost', 'cost', M), ('Estimated profit', 'profit', S),
+            ('Margin %', 'margin_pct', N), ('Order', 'order_no', T), ('Reason (rejected / cancelled)', 'reason', T)], rows
+
+
+def r_proposal_log(db, s, e, f):
+    rows = [dict(r, to_status='Converted to order' if r['from_status'] == r['to_status'] == 'Accepted' else r['to_status'])
+            for r in db.execute('SELECT l.at, x.ref_no, x.title, l.from_status, l.to_status, l.reason, u.username FROM '
+                                'proposal_log l JOIN proposals x ON x.id=l.proposal_id LEFT JOIN users u ON u.id=l.user_id '
+                                'WHERE date(l.at) BETWEEN ? AND ? ORDER BY l.id', (s, e))]
+    return [('Date/time', 'at', T), ('Proposal', 'ref_no', T), ('Title', 'title', T), ('From', 'from_status', T),
+            ('To', 'to_status', T), ('Reason / note', 'reason', T), ('By', 'username', T)], rows
+
+
+def r_orders(db, s, e, f):
+    import rules_orders as ro
+    rows = []
+    for o in db.execute('SELECT o.*, c.name AS customer, pj.name AS project, x.ref_no AS proposal_no FROM orders o '
+                        'LEFT JOIN customers c ON c.id=o.customer_id LEFT JOIN projects pj ON pj.id=o.project_id '
+                        'LEFT JOIN proposals x ON x.id=o.proposal_id WHERE o.date BETWEEN ? AND ? ORDER BY o.id', (s, e)):
+        lines = ro.order_lines(db, o['id'])
+        sold = db.execute("SELECT COALESCE(SUM(total-refunded),0) FROM sales WHERE order_id=? AND status='Completed'",
+                          (o['id'],)).fetchone()[0]
+        rows.append(dict(o, kind='Project' if o['project_id'] else 'Standalone', shown=ro.state(db, o, lines),
+                         value=sum(core.rnd(l['qty'] * l['price']) for l in lines), sold=sold,
+                         cost=sum(l['actual_cost'] for l in lines)))
+    return [('Date', 'date', T), ('Order', 'ref_no', T), ('Type', 'kind', T), ('Title', 'title', T),
+            ('Customer', 'customer', T), ('Project', 'project', T), ('From proposal', 'proposal_no', T),
+            ('Status', 'shown', T), ('Order value', 'value', M), ('Sold so far', 'sold', M),
+            ('Cost of stock sold / issued', 'cost', M)], rows
+
+
+def r_order_shortages(db, s, e, f):
+    import rules_orders as ro
+    rows = []
+    for o in db.execute("SELECT * FROM orders WHERE status='Open' ORDER BY id").fetchall():
+        for l in ro.order_lines(db, o['id']):
+            if l['kind'] == 'item' and l['left'] > 0.0005 and (l['short'] > 0.0005 or l['short_free'] > 0.0005):
+                rows.append({'ref_no': o['ref_no'], 'date': o['date'], 'name': l['description'], 'left': l['left'],
+                             'in_stock': l['stock'], 'other_need': l['other'], 'short': l['short'], 'short_all': l['short_free']})
+    return [('Order', 'ref_no', T), ('Order date', 'date', T), ('Product', 'name', T), ('Still needed', 'left', Q),
+            ('In stock', 'in_stock', Q), ('Needed by other open orders', 'other_need', Q), ('Short now', 'short', Q),
+            ('Short if other orders go first', 'short_all', Q)], rows
+
+
+def r_project_costs(db, s, e, f):
+    import rules_orders as ro
+    rows = [dict(p, **ro.project_summary(db, p['id'])) for p in db.execute(
+        'SELECT p.*, c.name AS customer FROM projects p LEFT JOIN customers c ON c.id=p.customer_id ORDER BY p.id')]
+    return [('Project', 'ref_no', T), ('Name', 'name', T), ('Customer', 'customer', T), ('Status', 'status', T),
+            ('Accepted proposals', 'quoted', M), ('Ordered', 'ordered', M), ('Sold (net)', 'revenue', M),
+            ('Cost of items sold', 'sold_cost', M), ('Cost of stock issued', 'issued_cost', M),
+            ('Gross profit', 'profit', S)], rows
+
+
+def r_stock_issues(db, s, e, f):
+    rows = db.execute('SELECT i.date, i.ref_no, o.ref_no AS order_no, pj.name AS project, p.code, p.name, ii.qty, '
+                      'ii.returned_qty, ii.cost AS unit_cost, (ii.qty - ii.returned_qty) * ii.cost AS value, u.username '
+                      'FROM stock_issue_items ii JOIN stock_issues i ON i.id=ii.issue_id JOIN products p ON p.id=ii.product_id '
+                      'LEFT JOIN orders o ON o.id=i.order_id LEFT JOIN projects pj ON pj.id=i.project_id '
+                      'LEFT JOIN users u ON u.id=i.user_id WHERE i.date BETWEEN ? AND ? ORDER BY ii.id', (s, e)).fetchall()
+    return [('Date', 'date', T), ('Issue', 'ref_no', T), ('Order', 'order_no', T), ('Project', 'project', T),
+            ('Code', 'code', T), ('Product', 'name', T), ('Issued', 'qty', Q), ('Back in stock', 'returned_qty', Q),
+            ('Unit cost', 'unit_cost', M), ('Cost', 'value', M), ('By', 'username', T)], rows
+
+
 CATEGORIES = [
     ('sales', '🧾', 'Sales', 'What was sold, by whom and at what price',
      [('sales_period', 'Sales by day / week / month', r_sales_period),
@@ -708,6 +784,13 @@ CATEGORIES = [
       ('collections', 'Payment collection', r_collections),
       ('expenses', 'Expenses by category', r_expenses),
       ('expense_list', 'Expense list', r_expense_list)]),
+    ('projects', '🏗️', 'Projects & orders', 'Proposals, decisions, orders, shortages and project costs',
+     [('proposals', 'Proposals by status (with margins)', r_proposals),
+      ('proposal_log', 'Proposal status changes and decisions (audit)', r_proposal_log),
+      ('orders', 'Orders and their progress', r_orders),
+      ('order_shortages', 'Open orders short of stock', r_order_shortages),
+      ('project_costs', 'Project costs and profit (all time)', r_project_costs),
+      ('stock_issues', 'Stock issued to orders / projects', r_stock_issues)]),
     ('branch', '📍', 'By branch', 'Your branches side by side',
      [('branch_sales', 'Sales and profit by branch', r_branch_sales),
       ('branch_stock', 'Stock by branch', r_branch_stock)]),
@@ -722,7 +805,8 @@ ALL_TITLES = [(k, t) for k, (t, _f) in ALL.items()] + [DAILY]
 
 def totals(cols, rows):
     """Sum money/qty columns, except balances and per-unit values."""
-    skip = {'balance', 'avg_cost', 'price', 'unit_cost', 'min_stock', 'system_qty', 'counted_qty', 'batch'}
+    skip = {'balance', 'avg_cost', 'price', 'unit_cost', 'min_stock', 'system_qty', 'counted_qty', 'batch',
+            'margin_pct', 'in_stock', 'other_need'}
     out = {}
     for _l, k, kind in cols:
         if kind in (M, S, Q, N) and k not in skip:
@@ -934,7 +1018,7 @@ def daily_blocks(db, s, e, fl):
         f"SELECT p.code||' - '||p.name AS grp, {q(('purchase', 'opening', 'transfer_in'))} AS received, "
         f"{q(('sale',), -1)} AS sold, {q(('sale_return', 'sale_cancel'))} AS cust_ret, "
         f"{q(('purchase_return',), -1)} AS sup_ret, {q(('damaged', 'expired', 'lost'), -1)} AS written_off, "
-        f"{q(('correction', 'stocktake', 'transfer_out', 'transfer_cancel'))} AS adjusted, p.stock FROM stock_moves m "
+        f"{q(('correction', 'stocktake', 'transfer_out', 'transfer_cancel', 'project_issue', 'issue_return'))} AS adjusted, p.stock FROM stock_moves m "
         "JOIN products p ON p.id=m.product_id WHERE date(m.at) BETWEEN ? AND ? AND m.move_type<>'batch_open' "
         'GROUP BY p.id ORDER BY p.name', (s, e))]
     inv_cols = [('Product', 'grp', T), ('Received', 'received', Q), ('Sold', 'sold', Q),
@@ -952,7 +1036,7 @@ def daily_blocks(db, s, e, fl):
         {'item': 'Damaged, expired and lost', 'q': tot.get('written_off', 0), 'v': db.execute(
             "SELECT COALESCE(SUM(-qty*unit_cost),0) FROM stock_moves WHERE move_type IN ('damaged','expired','lost') "
             'AND date(at) BETWEEN ? AND ?', (s, e)).fetchone()[0]},
-        {'item': 'Stock adjustments, stocktakes and transfers (+/−)', 'q': tot.get('adjusted', 0), 'v': None},
+        {'item': 'Stock adjustments, stocktakes, transfers and stock issued to orders (+/−)', 'q': tot.get('adjusted', 0), 'v': None},
         {'item': 'Remaining stock now (all products)', 'q': stock_now['q'], 'v': stock_now['v']}], {}))
     out.append(('Inventory', 'Stock movement by product', inv_cols, inv, {k: v for k, v in tot.items() if k != 'stock'}))
 

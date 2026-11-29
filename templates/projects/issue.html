@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% block title %}Stock issue {{ i.ref_no }}{% endblock %}
+{% block content %}
+<div class="head"><h1>Stock issue {{ i.ref_no }}</h1>
+<div><button class="light" onclick="window.print()">Print</button> {% if i.order_id %}<a class="btn light" href="{{ url_for('projects.order', oid=i.order_id) }}">Order {{ i.order_no }}</a>{% endif %}</div></div>
+<div class="card grid">
+  <div><label>Date</label>{{ i.date }}</div><div><label>Issued by</label>{{ i.full_name }}</div>
+  <div><label>Order</label>{{ i.order_no or '—' }}</div><div><label>Project</label>{% if i.project_id %}<a href="{{ url_for('projects.project', prj_id=i.project_id) }}">{{ i.project }}</a>{% else %}—{% endif %}</div>
+  {% if i.notes %}<div class="wide"><label>Notes</label>{{ i.notes }}</div>{% endif %}
+</div>
+<div class="card tablewrap" style="padding:0"><table><tr><th>Product</th><th class="n">Issued</th><th class="n">Back in stock</th>{% if can('reports') %}<th class="n">Unit cost (FIFO)</th><th class="n">Cost</th>{% endif %}<th>Serial numbers (still out)</th></tr>
+{% for r in items %}<tr><td>{{ r.name }} <span class="muted">{{ r.code }}</span></td><td class="n">{{ r.qty|qty }} {{ r.unit }}</td><td class="n">{{ r.returned_qty|qty if r.returned_qty }}</td>
+{% if can('reports') %}<td class="n">{{ r.cost|money }}</td><td class="n">{{ ((r.qty - r.returned_qty) * r.cost)|money }}</td>{% endif %}<td class="serials">{{ r.serials or '' }}</td></tr>{% endfor %}</table></div>
+{% if can('orders') and items|selectattr('qty')|list %}
+<form method="post" class="card noprint" id="backform" style="max-width:640px">{{ csrf() }}{{ once() }}
+<h2 style="margin-top:0">Bring unused items back into stock</h2>
+<div class="grid"><div class="wide"><label>Item</label><select name="line" onchange="document.getElementById('backform').action=this.value">
+{% for r in items if r.qty - r.returned_qty > 0.0005 %}<option value="{{ url_for('projects.issue_return', lid=r.id) }}">{{ r.name }} (up to {{ (r.qty - r.returned_qty)|qty }})</option>{% endfor %}</select></div>
+<div><label>Quantity</label><input name="qty" inputmode="decimal" required></div>
+<div><label>Reason *</label><input name="reason" required placeholder="e.g. not used on site"></div>
+<div class="wide"><label>Serial numbers <span class="muted">(serial-numbered products)</span></label><textarea name="serials" rows="1" class="serials"></textarea></div></div>
+<div class="actions"><button class="light">Bring back</button></div></form>
+<script>(function () { var f = document.getElementById('backform'), s = f.querySelector('[name=line]'); if (s.value) f.action = s.value; else f.remove(); })();</script>{% endif %}
+{% endblock %}

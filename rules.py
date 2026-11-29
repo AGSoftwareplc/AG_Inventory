@@ -14,6 +14,7 @@ MOVE_LABELS = {
     'stocktake': 'Stocktake correction', 'opening': 'Opening stock',
     'transfer_out': 'Transfer sent', 'transfer_in': 'Transfer received',
     'transfer_cancel': 'Transfer cancelled', 'batch_open': 'Opening batch (FIFO start)',
+    'project_issue': 'Issued to order / project', 'issue_return': 'Back from order / project',
 }
 
 
@@ -600,7 +601,7 @@ def payment_status(total, paid):
 # ---------------------------------------------------------------- sales
 def create_sale(db, lines, discount, tendered, method, customer_id, uid, date,
                 allow_discount=False, allow_credit=True, reference='', allow_price=False,
-                manual=False, seller_id=None, deduct=True, notes=''):
+                manual=False, seller_id=None, deduct=True, notes='', services=None, order_id=None):
     """lines = [(product_id, qty)] or [(product_id, qty, price_cents_or_None, serials)].
     Default prices and costs come from the database, not the browser. A different price is only taken
     from users allowed to change prices; the default price is kept beside it so the difference is known.
@@ -609,8 +610,11 @@ def create_sale(db, lines, discount, tendered, method, customer_id, uid, date,
     The cost of each line is the cost of the FIFO batches it was taken from.
 
     manual = a sale made outside the app, recorded later: seller_id is the actual seller, uid the user who
-    records it. deduct=False when the stock was already taken out (no second deduction)."""
-    if not lines:
+    records it. deduct=False when the stock was already taken out (no second deduction).
+    services = [(description, qty, unit price cents, order_item_id)]: service charges (installation, ...) billed
+    on the sale; money only, no stock. order_id = the order this sale delivers (see rules_orders.py)."""
+    services = [sv for sv in (services or []) if sv[1] > EPS]
+    if not lines and not services:
         raise RuleError('The cart is empty.')
     merged = {}
     for line in lines:
@@ -653,6 +657,10 @@ def create_sale(db, lines, discount, tendered, method, customer_id, uid, date,
             _whole(p, q)
         subtotal += rnd(q * price)
         items.append((p, q, price, changed, sers))
+    for desc, q, price, _oi in services:
+        if price < 0:
+            raise RuleError('A service charge cannot be negative.')
+        subtotal += rnd(q * price)
     if discount > subtotal:
         raise RuleError('Discount cannot be larger than the subtotal.')
     total = subtotal - discount
@@ -665,10 +673,14 @@ def create_sale(db, lines, discount, tendered, method, customer_id, uid, date,
     change = max(0, tendered - total)
     receipt = next_no(db, 'M' if manual else 'S', 'sales', 'receipt_no')
     sid = db.execute('INSERT INTO sales(receipt_no, customer_id, date, subtotal, discount, total, paid, tendered, '
-                     'change_due, method, user_id, branch_id, manual, entered_by, no_stock, notes) '
-                     'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                     'change_due, method, user_id, branch_id, manual, entered_by, no_stock, notes, order_id) '
+                     'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                      (receipt, customer_id, date, subtotal, discount, total, paid, tendered, change, method,
-                      seller, branch_id(), 1 if manual else 0, uid, 0 if deduct else 1, (notes or '').strip())).lastrowid
+                      seller, branch_id(), 1 if manual else 0, uid, 0 if deduct else 1, (notes or '').strip(),
+                      order_id)).lastrowid
+    for desc, q, price, oi in services:
+        db.execute('INSERT INTO sale_services(sale_id, order_item_id, description, qty, price) VALUES (?,?,?,?,?)',
+                   (sid, oi, desc, q, price))
     for p, q, price, changed, sers in items:
         iid = db.execute('INSERT INTO sale_items(sale_id, product_id, qty, price, cost, default_price, price_by) '
                          'VALUES (?,?,?,?,0,?,?)', (sid, p['id'], q, price, p['price'],

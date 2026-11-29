@@ -44,6 +44,7 @@ body.app .top { grid-column: 1 / -1; }
 /* one colour per menu group, so each area is easy to recognise */
 .side .g-selling { --gc: #13795b; --gbg: #e3f4ec; } .side .g-buying { --gc: #c2410c; --gbg: #fdebe0; }
 .side .g-stock { --gc: #1d63b8; --gbg: #e1ecf7; } .side .g-money { --gc: #6d3fc8; --gbg: #eee7fb; }
+.side .g-projects { --gc: #0e7490; --gbg: #e0f2f5; }
 .side .g-admin { --gc: #475569; --gbg: #e9edf2; } .side .g-main, .side .g-help { --gc: var(--brand); --gbg: #e1ecf7; }
 .side .gtitle { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--gc);
   padding: .35rem .6rem .15rem; cursor: pointer; list-style: none; display: flex; align-items: center; gap: .45rem;

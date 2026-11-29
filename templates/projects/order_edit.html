@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% block title %}{{ 'Edit ' ~ o.ref_no if o else 'New order' }}{% endblock %}
+{% block content %}
+{% set v = f or o or d %}
+<h1>{{ 'Edit order ' ~ o.ref_no if o else 'New order' }}</h1>
+<p class="muted">For a phone order, a simple request or a regular customer order. A project is optional. Orders from a proposal are made with <b>Convert to order</b> on the accepted proposal.</p>
+<form method="post">{{ csrf() }}{{ once() }}
+<div class="card grid">
+  <div class="wide"><label>Title</label><input name="title" value="{{ v.title or '' }}" placeholder="e.g. 5 laptops for Nile Tech (phone order)"></div>
+  <div><label>Customer</label><select name="customer_id"><option value="">Walk-in / not registered</option>{% for c in customers %}<option value="{{ c.id }}" {{ 'selected' if (v.customer_id or '')|string == c.id|string }}>{{ c.name }}{{ ' · ' ~ c.phone if c.phone }}</option>{% endfor %}</select></div>
+  <div><label>Project <span class="muted">(optional)</span></label><select name="project_id"><option value="">No project (standalone order)</option>{% for x in projects %}<option value="{{ x.id }}" {{ 'selected' if (v.project_id or '')|string == x.id|string }}>{{ x.name }} ({{ x.ref_no }})</option>{% endfor %}</select></div>
+  <div><label>Order date</label><input type="date" name="date" value="{{ v.date or d.date }}"></div>
+  <div class="wide"><label>Notes</label><input name="notes" value="{{ v.notes or '' }}"></div>
+</div>
+{% include 'projects/_lines.html' %}
+<div class="actions"><button>Save order</button>
+<a class="btn light" href="{{ url_for('projects.order', oid=o.id) if o else url_for('projects.orders') }}">Cancel</a></div>
+<p class="muted">Saving an order does not change stock. The app checks the stock and warns about anything short. Stock leaves only when you <b>sell</b> the order (receipt) or <b>issue</b> it to the job.</p>
+</form>
+{% endblock %}

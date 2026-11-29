@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% block title %}{{ 'Edit ' ~ p.ref_no if p else 'New proposal' }}{% endblock %}
+{% block content %}
+{% set v = f or p or d %}
+<h1>{{ 'Edit draft proposal ' ~ p.ref_no if p else 'New proposal' }}</h1>
+{% if not customers %}<div class="flash warn">Add the customer first: <a href="{{ url_for('contacts.customer_edit') }}">New customer</a></div>{% endif %}
+<form method="post">{{ csrf() }}{{ once() }}
+<div class="card grid">
+  <div class="wide"><label>Title *</label><input name="title" required value="{{ v.title or '' }}" placeholder="e.g. Office network installation, 3 floors"></div>
+  <div><label>Customer *</label><select name="customer_id" required><option value="">Choose…</option>{% for c in customers %}<option value="{{ c.id }}" {{ 'selected' if (v.customer_id or '')|string == c.id|string }}>{{ c.name }}{{ ' · ' ~ c.phone if c.phone }}</option>{% endfor %}</select>
+    <div class="muted" style="font-size:.85rem"><a href="{{ url_for('contacts.customer_edit') }}" target="_blank">+ New customer</a> (then reload this page)</div></div>
+  <div><label>Project <span class="muted">(optional)</span></label><select name="project_id"><option value="">No project</option>{% for x in projects %}<option value="{{ x.id }}" {{ 'selected' if (v.project_id or '')|string == x.id|string }}>{{ x.name }} ({{ x.ref_no }})</option>{% endfor %}</select></div>
+  <div><label>Proposal date</label><input type="date" name="date" value="{{ v.date or d.date }}"></div>
+  <div><label>Valid until</label><input type="date" name="valid_until" value="{{ v.valid_until or d.valid_until }}"></div>
+</div>
+{% include 'projects/_lines.html' %}
+<div class="card grid">
+  <div class="wide"><label>Terms and conditions <span class="muted">(printed on the PDF)</span></label><textarea name="terms" rows="4">{{ v.terms if v.terms is not none else d.terms }}</textarea></div>
+  <div class="wide"><label>Internal notes <span class="muted">(not printed)</span></label><input name="notes" value="{{ v.notes or '' }}"></div>
+</div>
+<div class="actions"><button name="save" value="1" class="light">Save as draft</button>
+<button name="submit" value="1">Save and send for approval</button>
+<a class="btn light" href="{{ url_for('projects.proposal', prop_id=p.id) if p else url_for('projects.proposals') }}">Cancel</a></div>
+<p class="muted">A proposal never changes stock. After it is approved, share the PDF with the customer (e-mail, Telegram, WhatsApp or printed) and record their answer here.</p>
+</form>
+{% endblock %}

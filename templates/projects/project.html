@@ -1,0 +1,37 @@
+{% extends 'base.html' %}{% from 'projects/_status.html' import badge %}{% block title %}Project {{ p.ref_no }}{% endblock %}
+{% block content %}
+<div class="head"><h1>{{ p.name }} <span class="muted" style="font-size:1rem">{{ p.ref_no }}</span> {{ badge(p.status) }}</h1>
+<div>{% if can('projects') %}<a class="btn light" href="{{ url_for('projects.project_edit', prj_id=p.id) }}">Edit</a> {% endif %}
+{% if p.status in ('Active', 'On hold') %}{% if can('proposals') %}<a class="btn light" href="{{ url_for('projects.proposal_edit', project=p.id) }}">+ Proposal</a> {% endif %}
+{% if can('orders') %}<a class="btn light" href="{{ url_for('projects.order_edit', project=p.id) }}">+ Order</a> {% endif %}{% endif %}
+<a class="btn light" href="{{ url_for('projects.projects') }}">All projects</a></div></div>
+<div class="card grid">
+  <div><label>Customer</label>{% if p.customer_id %}<a href="{{ url_for('contacts.customer', rid=p.customer_id) }}">{{ p.customer }}</a> {{ p.phone }}{% else %}—{% endif %}</div>
+  <div><label>Site</label>{{ p.site or '—' }}</div><div><label>Start / end</label>{{ p.start_date or '?' }} → {{ p.end_date or '?' }}</div>
+  <div><label>Created by</label>{{ p.username }} · {{ p.created_at }}</div>
+  {% if p.description %}<div class="wide"><label>Description</label>{{ p.description }}</div>{% endif %}
+</div>
+<h2>Money so far</h2>
+<div class="card grid">
+  <div><label>Accepted proposals</label><b>{{ sm.quoted|money }}</b></div>
+  <div><label>Ordered</label><b>{{ sm.ordered|money }}</b></div>
+  <div><label>Sold (net of returns) · {{ sm.sales|num }} sale{{ 's' if sm.sales != 1 }}</label><b>{{ sm.revenue|money }}</b></div>
+  {% if can('reports') %}<div><label>Cost of items sold (FIFO)</label>{{ sm.sold_cost|money }}</div>
+  <div><label>Cost of stock issued to the project</label>{{ sm.issued_cost|money }}</div>
+  <div><label>Gross profit (sold − all costs)</label><b>{{ sm.profit|signed }}</b></div>{% endif %}
+</div>
+<h2>Proposals</h2>
+<div class="card tablewrap" style="padding:0"><table><tr><th>Ref</th><th>Title</th><th>Date</th><th>Valid until</th><th>Status</th><th class="n">Total</th></tr>
+{% for x in props %}<tr><td><a href="{{ url_for('projects.proposal', prop_id=x.id) }}">{{ x.ref_no }}</a></td><td>{{ x.title }}</td><td>{{ x.date }}</td><td>{{ x.valid_until }}</td><td>{{ badge(x.status) }}</td><td class="n">{{ x.total|money }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">No proposals.</td></tr>{% endfor %}</table></div>
+<h2>Orders</h2>
+<div class="card tablewrap" style="padding:0"><table><tr><th>Ref</th><th>Title</th><th>Date</th><th>Status</th><th class="n">Total</th></tr>
+{% for o in orders %}<tr><td><a href="{{ url_for('projects.order', oid=o.id) }}">{{ o.ref_no }}</a></td><td>{{ o.title }}</td><td>{{ o.date }}</td><td>{{ badge(o.shown) }}</td><td class="n">{{ o.total|money }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">No orders.</td></tr>{% endfor %}</table></div>
+{% if sales %}<h2>Sales for this project</h2>
+<div class="card tablewrap" style="padding:0"><table><tr><th>Receipt</th><th>Order</th><th>Date</th><th>Status</th><th class="n">Total</th><th class="n">Returns</th><th class="n">Paid</th></tr>
+{% for s in sales %}<tr><td><a href="{{ url_for('sales.view', sid=s.id) }}">{{ s.receipt_no }}</a></td><td>{{ s.order_no }}</td><td>{{ s.date }}</td><td>{{ badge(s.status) }}</td><td class="n">{{ s.total|money }}</td><td class="n">{{ s.refunded|money if s.refunded }}</td><td class="n">{{ s.paid|money }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% if issues %}<h2>Stock issued to this project</h2>
+<div class="card tablewrap" style="padding:0"><table><tr><th>Issue</th><th>Order</th><th>Date</th><th>Product</th><th class="n">Qty</th><th class="n">Back in stock</th>{% if can('reports') %}<th class="n">Unit cost</th><th class="n">Cost</th>{% endif %}</tr>
+{% for i in issues %}<tr><td><a href="{{ url_for('projects.issue', iid=i.issue_id) }}">{{ i.ref_no }}</a></td><td>{{ i.order_no or '' }}</td><td>{{ i.date }}</td><td>{{ i.name }}</td><td class="n">{{ i.qty|qty }} {{ i.unit }}</td><td class="n">{{ i.returned_qty|qty if i.returned_qty }}</td>{% if can('reports') %}<td class="n">{{ i.cost|money }}</td><td class="n">{{ ((i.qty - i.returned_qty) * i.cost)|money }}</td>{% endif %}</tr>{% endfor %}</table></div>{% endif %}
+{% endblock %}

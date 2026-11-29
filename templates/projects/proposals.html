@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% from 'projects/_status.html' import badge %}{% block title %}Proposals{% endblock %}
+{% block content %}
+<div class="head"><h1>Proposals (quotations)</h1><div>{% if can('proposals') %}<a class="btn" href="{{ url_for('projects.proposal_edit') }}">+ New proposal</a>{% endif %}</div></div>
+<form class="filters">
+  <div class="grow"><label>Ref. no., title, customer or project</label><input name="q" value="{{ q }}"></div>
+  <div><label>Status</label><select name="status"><option value="">All</option>{% for s in statuses %}<option {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}
+    <option value="expired" {{ 'selected' if status == 'expired' }}>Past validity date (not decided)</option></select></div>
+  <div style="flex:0"><button>Show</button></div></form>
+<div class="card tablewrap" style="padding:0"><table>
+<tr><th>Ref</th><th>Title</th><th>Customer</th><th>Project</th><th>Date</th><th>Valid until</th><th>Status</th><th>Order</th><th class="n">Total</th></tr>
+{% for x in rows %}<tr><td><a href="{{ url_for('projects.proposal', prop_id=x.id) }}">{{ x.ref_no }}</a></td><td>{{ x.title }}</td><td>{{ x.customer or '' }}</td><td>{{ x.project or '' }}</td><td>{{ x.date }}</td>
+<td>{{ x.valid_until }}{% if x.valid_until < today and x.status in ('Draft','Pending Approval','Approved') %} <span class="badge err">expired</span>{% endif %}</td>
+<td>{{ badge(x.status) }}</td><td>{% if x.order_id %}<a href="{{ url_for('projects.order', oid=x.order_id) }}">{{ x.order_no }}</a>{% endif %}</td><td class="n">{{ x.total|money }}</td></tr>
+{% else %}<tr><td colspan="9" class="muted">No proposals.</td></tr>{% endfor %}</table></div>
+{% endblock %}

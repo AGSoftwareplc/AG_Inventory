@@ -1,0 +1,82 @@
+{# Line editor shared by proposals and orders: equipment / materials from stock, and service charges.
+   Margin % = (price - cost) / price. Typing a margin works out the price; typing a price works out the margin. #}
+<div class="card tablewrap">
+<table id="lines"><tr><th>Type</th><th>Product (equipment / material)</th><th>Description <span class="muted">(printed)</span></th><th class="n">Qty</th><th>Unit</th>
+<th class="n">Unit cost <span class="muted">(est.)</span></th><th class="n">Margin %</th><th class="n">Unit price ({{ currency }})</th><th class="n">Line total</th><th class="n">In stock</th><th></th></tr></table>
+<div class="actions"><button type="button" class="light small" onclick="addLine(['item'])">+ Equipment / material</button>
+<button type="button" class="light small" onclick="addLine(['service'])">+ Service charge (installation, maintenance, …)</button></div>
+<div class="grid" style="margin-top:1rem">
+  <div><label>Equipment and materials</label><b id="t_items">0.00</b></div>
+  <div><label>Services</label><b id="t_services">0.00</b></div>
+  <div><label>Total ({{ currency }})</label><b id="t_total" style="font-size:1.2rem">0.00</b></div>
+  <div><label>Estimated cost</label><span id="t_cost">0.00</span></div>
+  <div><label>Estimated profit · margin</label><span id="t_profit">0.00</span></div>
+</div>
+<p class="muted" style="margin-bottom:0">Costs and margins are for your shop only; the customer's PDF shows only prices. The cost of equipment starts at today's average cost; change it if you expect a different buying price.</p>
+</div>
+<template id="tpl"><tr>
+  <td><select name="kind" onchange="kindChanged(this)" style="width:auto"><option value="item">Equipment</option><option value="service">Service</option></select></td>
+  <td><select name="pid" onchange="pick(this)" style="min-width:170px;max-width:220px"><option value="">Choose product…</option>
+  {% for p in products %}<option value="{{ p.id }}" data-cost="{{ p.avg_cost|money_input }}" data-price="{{ p.price|money_input }}" data-unit="{{ p.unit }}" data-stock="{{ p.stock|qty }}">{{ p.name }} ({{ p.code }}){{ ' · serial no.' if p.serial_tracked }}</option>{% endfor %}</select></td>
+  <td><input name="desc" style="min-width:150px"></td>
+  <td class="n"><input name="qty" inputmode="decimal" style="width:70px;text-align:right" oninput="calc()"></td>
+  <td><input name="unit" style="width:70px"></td>
+  <td class="n"><input name="cost" inputmode="decimal" style="width:95px;text-align:right" oninput="calc()"></td>
+  <td class="n"><input class="mg" inputmode="decimal" style="width:60px;text-align:right" oninput="fromMargin(this)"></td>
+  <td class="n"><input name="price" inputmode="decimal" style="width:95px;text-align:right" oninput="calc()"></td>
+  <td class="n lt"></td><td class="n st muted"></td>
+  <td><button type="button" class="x" onclick="this.closest('tr').remove();calc()">×</button></td></tr></template>
+<script>
+function num(v) { v = parseFloat(String(v || '').replace(/,/g, '')); return isNaN(v) ? 0 : v; }
+function fmt(v) { return v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function f2(v) { return (Math.round(v * 100) / 100).toFixed(2); }
+function kindChanged(sel) {
+  var tr = sel.closest('tr'), svc = sel.value === 'service', p = tr.querySelector('[name=pid]');
+  p.style.visibility = svc ? 'hidden' : 'visible'; if (svc) p.value = '';
+  tr.querySelector('[name=desc]').placeholder = svc ? 'e.g. Installation and configuration' : '(product name)';
+  tr.querySelector('[name=desc]').required = svc; calc();
+}
+function pick(sel) {
+  var tr = sel.closest('tr'), o = sel.selectedOptions[0];
+  if (!o || !o.value) { calc(); return; }
+  tr.querySelector('[name=cost]').value = o.dataset.cost || '';
+  if (!tr.querySelector('[name=price]').value) tr.querySelector('[name=price]').value = o.dataset.price || '';
+  tr.querySelector('[name=unit]').value = o.dataset.unit || '';
+  calc();
+}
+function fromMargin(el) {
+  var tr = el.closest('tr'), m = num(el.value), c = num(tr.querySelector('[name=cost]').value);
+  if (m < 100 && c > 0) tr.querySelector('[name=price]').value = f2(c / (1 - m / 100));
+  calc(el);
+}
+function calc(skip) {
+  var t = {item: 0, service: 0, cost: 0};
+  document.querySelectorAll('#lines tr').forEach(function (tr) {
+    var q = tr.querySelector('[name=qty]'); if (!q) return;
+    var kind = tr.querySelector('[name=kind]').value, c = num(tr.querySelector('[name=cost]').value), pr = num(tr.querySelector('[name=price]').value);
+    var line = num(q.value) * pr; t[kind] += line; t.cost += num(q.value) * c;
+    tr.querySelector('.lt').textContent = fmt(line);
+    var mg = tr.querySelector('.mg'); if (mg !== skip) mg.value = pr > 0 ? (Math.round((pr - c) / pr * 1000) / 10) : '';
+    var o = tr.querySelector('[name=pid]').selectedOptions[0], st = tr.querySelector('.st');
+    st.textContent = kind === 'item' && o && o.value ? o.dataset.stock : '';
+    st.style.color = kind === 'item' && o && o.value && num(o.dataset.stock) < num(q.value) ? 'var(--err, #b42318)' : '';
+  });
+  var total = t.item + t.service, profit = total - t.cost;
+  document.getElementById('t_items').textContent = fmt(t.item);
+  document.getElementById('t_services').textContent = fmt(t.service);
+  document.getElementById('t_total').textContent = fmt(total);
+  document.getElementById('t_cost').textContent = fmt(t.cost);
+  document.getElementById('t_profit').textContent = fmt(profit) + (total ? ' · ' + (Math.round(profit / total * 1000) / 10) + '%' : '');
+}
+function addLine(l) {
+  var row = document.getElementById('tpl').content.firstElementChild.cloneNode(true);
+  document.getElementById('lines').appendChild(row);
+  var names = ['kind', 'pid', 'desc', 'unit', 'qty', 'cost', 'price'];
+  names.forEach(function (n, i) { if (l[i] !== undefined && l[i] !== null) row.querySelector('[name=' + n + ']').value = l[i]; });
+  kindChanged(row.querySelector('[name=kind]'));
+  return row;
+}
+var existing = {{ lines|tojson }};
+if (existing.length) existing.forEach(addLine); else { addLine(['item']); addLine(['item']); addLine(['service']); }
+calc();
+</script>

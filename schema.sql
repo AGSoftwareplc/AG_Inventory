@@ -341,3 +341,121 @@ CREATE TABLE IF NOT EXISTS report_use (
   last_used TEXT,
   PRIMARY KEY (user_id, report_key)
 );
+
+-- Projects, proposals (quotations) and orders (v1.3).
+-- A project groups the proposals, orders, sales and stock issued for one job (e.g. a network installation).
+CREATE TABLE IF NOT EXISTS projects (
+  id INTEGER PRIMARY KEY,
+  ref_no TEXT NOT NULL UNIQUE,           -- e.g. MAIN-PJ-000001
+  name TEXT NOT NULL,
+  customer_id INTEGER REFERENCES customers(id),
+  site TEXT NOT NULL DEFAULT '',         -- where the work is done
+  description TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Active', -- Active, On hold, Completed, Cancelled
+  start_date TEXT,
+  end_date TEXT,
+  branch_id INTEGER NOT NULL DEFAULT 1,
+  user_id INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
+-- A proposal (quotation) for a customer, with or without a project. Customer acceptance happens outside
+-- the app (phone, e-mail, ...) and is recorded here by an authorized user. It never changes stock.
+CREATE TABLE IF NOT EXISTS proposals (
+  id INTEGER PRIMARY KEY,
+  ref_no TEXT NOT NULL UNIQUE,           -- e.g. MAIN-QT-000001
+  project_id INTEGER REFERENCES projects(id),
+  customer_id INTEGER NOT NULL REFERENCES customers(id),
+  title TEXT NOT NULL,
+  date TEXT NOT NULL,
+  valid_until TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Draft',  -- Draft, Pending Approval, Approved, Accepted, Rejected, Cancelled
+  terms TEXT NOT NULL DEFAULT '',        -- printed on the PDF
+  notes TEXT NOT NULL DEFAULT '',        -- internal, not printed
+  reason TEXT NOT NULL DEFAULT '',       -- why it was rejected or cancelled
+  order_id INTEGER,                      -- the order it was converted to
+  branch_id INTEGER NOT NULL DEFAULT 1,
+  user_id INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS proposal_items (
+  id INTEGER PRIMARY KEY,
+  proposal_id INTEGER NOT NULL REFERENCES proposals(id),
+  kind TEXT NOT NULL DEFAULT 'item',     -- item (equipment / material from stock) or service (installation, ...)
+  product_id INTEGER REFERENCES products(id),
+  description TEXT NOT NULL DEFAULT '',
+  unit TEXT NOT NULL DEFAULT '',
+  qty REAL NOT NULL,
+  unit_cost INTEGER NOT NULL DEFAULT 0,  -- estimated cost per unit, cents (internal)
+  price INTEGER NOT NULL DEFAULT 0       -- selling price per unit, cents
+);
+CREATE TABLE IF NOT EXISTS proposal_log (   -- every status change and decision, for audit
+  id INTEGER PRIMARY KEY,
+  proposal_id INTEGER NOT NULL REFERENCES proposals(id),
+  from_status TEXT NOT NULL DEFAULT '',
+  to_status TEXT NOT NULL,
+  reason TEXT NOT NULL DEFAULT '',
+  user_id INTEGER REFERENCES users(id),
+  at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
+-- An order: from an accepted proposal, or standalone (phone order, simple request). Project optional.
+-- Stock leaves only when a sale or a stock issue for the order is completed.
+CREATE TABLE IF NOT EXISTS orders (
+  id INTEGER PRIMARY KEY,
+  ref_no TEXT NOT NULL UNIQUE,           -- e.g. MAIN-OR-000001
+  project_id INTEGER REFERENCES projects(id),
+  customer_id INTEGER REFERENCES customers(id),
+  proposal_id INTEGER REFERENCES proposals(id),
+  title TEXT NOT NULL DEFAULT '',
+  date TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Open',   -- Open, Closed (finished early), Cancelled; progress is worked out from the lines
+  notes TEXT NOT NULL DEFAULT '',
+  reason TEXT NOT NULL DEFAULT '',       -- why it was closed or cancelled
+  branch_id INTEGER NOT NULL DEFAULT 1,
+  user_id INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS order_items (
+  id INTEGER PRIMARY KEY,
+  order_id INTEGER NOT NULL REFERENCES orders(id),
+  kind TEXT NOT NULL DEFAULT 'item',     -- item or service
+  product_id INTEGER REFERENCES products(id),
+  description TEXT NOT NULL DEFAULT '',
+  unit TEXT NOT NULL DEFAULT '',
+  qty REAL NOT NULL,
+  est_cost INTEGER NOT NULL DEFAULT 0,   -- estimated unit cost (from the proposal, or the cost when ordered)
+  price INTEGER NOT NULL DEFAULT 0       -- agreed unit selling price, cents
+);
+
+-- Stock issued to an order or project (materials used on the job): stock leaves at its FIFO cost, no invoice.
+CREATE TABLE IF NOT EXISTS stock_issues (
+  id INTEGER PRIMARY KEY,
+  ref_no TEXT NOT NULL UNIQUE,           -- e.g. MAIN-IS-000001
+  order_id INTEGER REFERENCES orders(id),
+  project_id INTEGER REFERENCES projects(id),
+  date TEXT NOT NULL,
+  notes TEXT NOT NULL DEFAULT '',
+  user_id INTEGER REFERENCES users(id),
+  branch_id INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS stock_issue_items (
+  id INTEGER PRIMARY KEY,
+  issue_id INTEGER NOT NULL REFERENCES stock_issues(id),
+  order_item_id INTEGER REFERENCES order_items(id),
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  qty REAL NOT NULL,
+  cost REAL NOT NULL DEFAULT 0,          -- unit FIFO cost
+  returned_qty REAL NOT NULL DEFAULT 0   -- unused items brought back into stock
+);
+
+-- Service charges billed on a sale (installation, maintenance, ...): money only, no stock.
+CREATE TABLE IF NOT EXISTS sale_services (
+  id INTEGER PRIMARY KEY,
+  sale_id INTEGER NOT NULL REFERENCES sales(id),
+  order_item_id INTEGER REFERENCES order_items(id),
+  description TEXT NOT NULL,
+  qty REAL NOT NULL DEFAULT 1,
+  price INTEGER NOT NULL                 -- per unit, cents
+);

@@ -66,6 +66,17 @@ class DemoTest(unittest.TestCase):
             self.assertGreater(n('SELECT COUNT(*) FROM products p JOIN product_stock s ON s.product_id=p.id '
                                  'WHERE p.min_stock>0 AND s.stock<=p.min_stock'), 0)
             self.assertEqual(n('SELECT COUNT(*) FROM product_stock WHERE stock<0'), 0)
+            # projects, proposals in every status (with the reason of each rejection), orders, sales and issues
+            for st in ('Draft', 'Pending Approval', 'Approved', 'Accepted', 'Rejected', 'Cancelled'):
+                self.assertGreater(n(f"SELECT COUNT(*) FROM proposals WHERE status='{st}'"), 0, st)
+            self.assertEqual(n("SELECT COUNT(*) FROM proposals WHERE status IN ('Rejected','Cancelled') AND reason=''"), 0)
+            self.assertGreater(n('SELECT COUNT(*) FROM proposals WHERE order_id IS NOT NULL'), 0)
+            self.assertGreater(n('SELECT COUNT(*) FROM orders WHERE project_id IS NOT NULL'), 0)
+            self.assertGreater(n('SELECT COUNT(*) FROM orders WHERE project_id IS NULL'), 1)
+            self.assertGreater(n('SELECT COUNT(*) FROM sales WHERE order_id IS NOT NULL'), 1)
+            self.assertGreater(n('SELECT COUNT(*) FROM sale_services'), 0)
+            self.assertGreater(n('SELECT COUNT(*) FROM stock_issue_items WHERE returned_qty>0'), 0)
+            self.assertGreater(n('SELECT COUNT(*) FROM proposal_log'), 10)
             # history is spread over the days, not stamped with the time of loading
             self.assertGreater(n('SELECT COUNT(DISTINCT date(at)) FROM stock_moves'), 25)
             # stock on the books = what is left in the FIFO batches
@@ -89,10 +100,17 @@ class DemoTest(unittest.TestCase):
         self.login(c, 'selam.admin')
         pages = ['/', '/sales/', '/sales/pos', '/products/', '/inventory/', '/inventory/movements', '/inventory/batches',
                  '/inventory/transfers', '/purchases/', '/expenses/', '/customers', '/suppliers', '/reports/',
-                 '/reports/daily', '/admin/users', '/admin/branches', '/admin/audit']
+                 '/reports/daily', '/admin/users', '/admin/branches', '/admin/audit', '/projects', '/proposals', '/orders']
         pages += [f'/reports/?r={k}' for _c, _i, _t, _h, items in reports.CATEGORIES for k, _t2, _f in items]
         for url in pages:
             self.assertEqual(c.get(url).status_code, 200, url)
+        con = self.biz(self.ids[0])
+        for sql, url in (('SELECT id FROM projects', '/projects/{}'), ('SELECT id FROM proposals', '/proposals/{}'),
+                         ('SELECT id FROM orders', '/orders/{}'), ('SELECT id FROM stock_issues', '/orders/issues/{}'),
+                         ('SELECT id FROM proposals', '/proposals/{}/pdf')):
+            for (rid,) in con.execute(sql).fetchall():
+                self.assertEqual(c.get(url.format(rid)).status_code, 200, url.format(rid))
+        con.close()
         for user in ('abay.cashier', 'tena.pharma', 'selam.viewer', 'abay.account'):
             c = self.app.test_client()
             self.login(c, user)

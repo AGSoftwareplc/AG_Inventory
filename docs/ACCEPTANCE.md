@@ -46,6 +46,16 @@ All sections of the update are built. U-AC-016 and U-AC-017 are the update's AC-
 | AC-030 | Amounts show comma thousand separators | `test_number_formatting_and_colours` |
 | AC-031 | Positive and negative values are visually distinct (colour and sign) | `test_number_formatting_and_colours`, `test_flexible_selling_price` |
 | (upgrade) | Existing stock becomes opening batches, after a backup | `test_existing_stock_becomes_opening_batches_with_backup` |
+| AC-033 | A proposal with equipment, costs, prices, margins, services, validity and terms is saved without changing stock | `test_projects.test_proposal_totals_and_pdf` |
+| AC-034 | The proposal PDF shows prices, totals, validity and terms, never costs or margins | `test_projects.test_proposal_totals_and_pdf` |
+| AC-035 | Proposal statuses follow the allowed changes; rejection needs a reason; every change is in the history | `test_projects.test_status_flow_and_audit` |
+| AC-036 | Only permitted roles approve, reject or record the customer decision | `test_projects.test_permissions` |
+| AC-037 | Only an Accepted proposal converts to an order, once | `test_projects.test_status_flow_and_audit`, `test_projects.test_convert_sell_issue_and_trace` |
+| AC-038 | Converting / saving orders warns about short stock and deducts nothing | `test_projects.test_convert_sell_issue_and_trace` |
+| AC-039 | Selling an order makes a normal sale (items and services) and deducts stock; no more than is left | `test_projects.test_convert_sell_issue_and_trace` |
+| AC-040 | Issuing stock to an order deducts it at FIFO cost (serial numbers too); unused items come back | `test_projects.test_convert_sell_issue_and_trace`, `test_projects.test_serial_numbers_on_issue` |
+| AC-041 | Standalone orders without a project; an order with deliveries can only be closed | `test_projects.test_standalone_order`, `test_projects.test_convert_sell_issue_and_trace` |
+| AC-042 | Project costs and profit add up; Projects & orders reports open | `test_projects.test_convert_sell_issue_and_trace`, `test_projects.test_pages_and_report` |
 
 ## Requirements coverage
 
@@ -63,6 +73,7 @@ All sections of the update are built. U-AC-016 and U-AC-017 are the update's AC-
 | Reports, Excel, print | FR-067 to FR-070 | `reports.py`, `templates/reports.html` |
 | Settings, backup, audit log | FR-071 to FR-073, NFR-013 to NFR-015 | `admin.py`, `core.py` (`daily_backup`, `restore_db`) |
 | Business rules | BR-001 to BR-017 | `rules.py`, `schema.sql` (unique codes, money in cents) |
+| Projects, proposals (PDF), orders, stock issues | FR-098 to FR-119, BR-022 to BR-029 | `projects.py`, `rules_orders.py`, `pdfout.py`, `templates/projects/` |
 | Security | NFR-008 to NFR-012 | Login on every page, hashed passwords, server-side permissions, parameterized SQL, escaped HTML, CSRF tokens |
 
 ## Upgrading an existing installation
