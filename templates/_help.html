@@ -41,6 +41,7 @@
   <tr><td>Many products from Excel</td><td><b>Stock → Products → ⬆ Import from Excel</b></td></tr>
   <tr><td>Everything that happened today</td><td><b>Money &amp; reports → Daily report</b></td></tr>
   <tr><td>Any other report</td><td><b>Money &amp; reports → Reports</b>, then type in <i>Find a report</i></td></tr>
+  <tr><td>Sample data to show customers</td><td><b>demo.bat</b> in the program folder (see <i>Demo data</i>)</td></tr>
 </table>
 <p><b>Typing numbers:</b> commas for thousands appear by themselves while you type an amount or a quantity, for example <i>12500</i> shows as <i>12,500</i>. Type a dot for decimals, for example <i>2.5</i>. You don't need to type the commas yourself, but it does no harm if you do.</p>
 <p><b>Help:</b> click <b>? Help</b> or press <b>F1</b> on any page to read about that page. <b>Open full manual / print</b> shows the whole manual on one page.</p>
@@ -263,6 +264,24 @@
   <li><b>Businesses</b> (Super Admin only): add another business with its name, a short code and its first administrator's login, or close and reopen one. Each business has its own data, profile, logo, branches and users, and cannot see the others. A closed business keeps its data, but nobody can log in to it. The administrators of the first business are the Super Admins.</li>
   <li><b>Audit log:</b> shows who did what, such as logins, price changes, cancellations, returns and adjustments.</li>
 </ul>
+</section>
+
+<section id="help-demo" data-title="Demo data (for showing the app)">
+<h2>Demo data</h2>
+<p>To show Mizan to a customer, load three demo businesses full of realistic records from the last 90 days. They are separate businesses with their own logins, so <b>your own shop's data is never changed</b>.</p>
+<ul>
+  <li><b>Load or reset:</b> on the shop PC, double-click <code>demo.bat</code> in the program folder (Linux: <code>.venv/bin/python demo.py</code>). Running it again throws the old demo data away and makes fresh data up to today. The app can stay open.</li>
+  <li><b>Remove:</b> run <code>.venv\Scripts\python demo.py --remove</code> in the program folder.</li>
+  <li><b>Log in</b> with the business name and the role, for example <code>selam.admin</code>, <code>abay.cashier</code> or <code>tena.pharma</code>. The password of every demo login is <code>demo123</code>.</li>
+</ul>
+<table class="helpfind">
+  <tr><th>Business</th><th>Branches</th><th>What it shows best</th></tr>
+  <tr><td><b>Selam Supermarket</b> (<code>selam.…</code>)</td><td>Bole main shop, Piassa shop, Kality warehouse</td><td>Many small sales, weighed goods (kg), expiry dates and expired stock, warehouse transfers to the shops</td></tr>
+  <tr><td><b>Abay Electronics</b> (<code>abay.…</code>)</td><td>Merkato shop, Hawassa shop</td><td>Serial numbers on phones, laptops and TVs, bargained prices, credit sales to companies</td></tr>
+  <tr><td><b>Tena Pharmacy</b> (<code>tena.…</code>)</td><td>Arat Kilo, Sarbet</td><td>Medicine batches (FIFO by expiry), items expiring soon, the Pharmacist role</td></tr>
+</table>
+<p>Logins in each business: <code>admin</code> (Administrator), <code>manager</code>, <code>cashier</code> and <code>cashier2</code> (Sales Attendants), <code>cashdesk</code> (Cashier), <code>store</code> (Inventory Manager), <code>buyer</code> (Purchaser), <code>account</code> (Accountant), <code>viewer</code> (Viewer), and <code>pharma</code> (Pharmacist, Tena Pharmacy only). Put the business name in front, for example <code>abay.store</code>.</p>
+<p>Every business has: cash, bank (TT No.) and mobile payments; discounts; price changes at the till; credit sales with part payments; manual sales; customer returns and cancelled sales; confirmed, part-paid, unpaid, draft and cancelled purchases; returns to suppliers; transfers received, short, cancelled and in transit; damaged, lost and expired stock; a posted and an open stocktake; price rises; monthly expenses with one reversal; and low-stock items.</p>
 </section>
 
 <section id="help-faq" data-title="Questions & problems">

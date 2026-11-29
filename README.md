@@ -100,6 +100,16 @@ The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* 
 
 To move the system to another PC, copy the whole folder, including `data/`, and run `install.bat` there.
 
+## Demo data (for showing the app to customers)
+
+Load three demo businesses full of realistic records from the last 90 days: **Selam Supermarket** (3 branches, weighed goods, expiry dates, warehouse transfers), **Abay Electronics** (2 branches, serial numbers, bargained prices) and **Tena Pharmacy** (2 branches, medicine batches expiring soon, the Pharmacist role). They are separate businesses with their own data files and logins, so **your own shop's data is never changed**.
+
+- **Load, or reset to fresh data up to today:** double-click **`demo.bat`** (Linux: `.venv/bin/python demo.py`). The app can stay open. `--days 60` makes a shorter history.
+- **Remove:** `.venv\Scripts\python demo.py --remove` (Linux: `.venv/bin/python demo.py --remove`).
+- **Log in** as business + role, for example `selam.admin`, `selam.cashier`, `abay.store`, `abay.buyer`, `tena.pharma`, `tena.account`. The password of every demo login is **`demo123`**. Each business has `admin`, `manager`, `cashier`, `cashier2`, `cashdesk`, `store`, `buyer`, `account` and `viewer` (and `pharma` at Tena Pharmacy).
+
+Every demo business shows: cash, bank (TT No.) and mobile payments; discounts and price changes at the till; credit sales with part payments; manual sales; customer returns and cancelled sales; paid, part-paid, unpaid, draft and cancelled purchases; returns to suppliers; transfers received, short, cancelled and in transit; damaged, lost and expired stock; a posted and an open stocktake; price rises; rent, salaries and other expenses with one reversal; and low-stock items. Everything is recorded through the app's own stock and money rules, so the dashboard, stock, FIFO batches and reports all agree.
+
 ## How the money and stock rules work
 
 - **Stock** changes only on confirmed purchases, supplier returns, sales, transfers, returns, cancellations, adjustments and stocktakes. Each change is recorded in *Stock → Stock movements* with the user and a reference.
@@ -118,6 +128,7 @@ products.py    products and categories               inventory.py  stock, adjust
 purchases.py   purchase -> receive -> pay -> return  sales.py      POS, receipts, returns, cancel
 contacts.py    suppliers and customers               expenses.py   expenses
 reports.py     dashboard, reports, Excel export      admin.py      users, roles, settings, backup
+demo.py        demo businesses for showing the app (python demo.py / --remove)
 schema.sql     database tables                       templates/    one HTML file per screen
 static/        style.css, pos.js                     tests/        automated tests
 ```
