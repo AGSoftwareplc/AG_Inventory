@@ -11,7 +11,7 @@
   }
   function qty(q) { return (+q || 0).toLocaleString('en-US', {maximumFractionDigits: 3}); }
   function num(v) { v = parseFloat(String(v || '').replace(/,/g, '')); return isNaN(v) ? 0 : v; }
-  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
   function find(q, cb) {
     fetch(POS.search + '?q=' + encodeURIComponent(q), {credentials: 'same-origin'})

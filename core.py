@@ -465,7 +465,10 @@ def create_business(name, code, admin_username, admin_name, admin_password):
 def logo_path():
     """Absolute path of the current business's logo file, or None."""
     name = setting('logo_file')
-    if not name:
+    # only this business's own logo file: a value such as '../platform.db' (from a crafted backup)
+    # must never let one business read another business's data or the secret key
+    b = g.get('business')
+    if not b or not name or name not in {f"business-{b['id']}{e}" for e in ('.png', '.jpg', '.jpeg')}:
         return None
     path = os.path.join(os.path.dirname(os.path.abspath(platform_path())), 'logos', name)
     return path if os.path.exists(path) else None

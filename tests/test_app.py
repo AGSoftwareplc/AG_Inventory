@@ -1430,6 +1430,46 @@ class ShopTest(unittest.TestCase):
         from datetime import date
         return date.today().isoformat()
 
+    # ---------------------------------------------------------------- security
+
+    def test_logo_setting_cannot_point_outside_logos(self):
+        import shutil
+        import sqlite3
+        os.makedirs(os.path.join(self.tmp, 'logos'), exist_ok=True)
+        crafted = os.path.join(self.tmp, 'crafted.db')
+        shutil.copy(self.dbfile, crafted)
+        for bad in ('../platform.db', '../secret.key', 'business-2.png'):
+            con = sqlite3.connect(crafted)
+            con.execute("UPDATE settings SET value=? WHERE key='logo_file'", (bad,))
+            con.commit()
+            con.close()
+            with open(crafted, 'rb') as fh:
+                self.post('/admin/restore', {'file': (fh, 'backup.db')}, once=False, content_type='multipart/form-data')
+            self.login('admin', 'admin123')
+            r = self.c.get('/logo')
+            self.assertEqual(r.status_code, 404, bad)
+            self.assertNotIn(b'SQLite', r.data)
+        # the business's own uploaded logo still works
+        png = b'\x89PNG\r\n\x1a\n' + b'0' * 50
+        self.post('/admin/settings', {'shop_name': 'My Shop', 'logo': (io.BytesIO(png), 'logo.png')}, once=False,
+                  content_type='multipart/form-data')
+        self.assertEqual(self.c.get('/logo').status_code, 200)
+
+    def test_login_locked_after_ten_wrong_passwords(self):
+        self.c.get('/logout')
+        for _ in range(10):
+            r = self.post('/login', {'username': 'cashier', 'password': 'wrong'}, once=False)
+            self.assertEqual(r.status_code, 200)
+        r = self.post('/login', {'username': 'cashier', 'password': 'cashier123'}, once=False)
+        self.assertEqual(r.status_code, 429)  # even the right password waits now
+        self.assertIn(b'Too many wrong passwords', r.data)
+        self.login('admin', 'admin123')  # other usernames are not affected
+
+    def test_safety_headers(self):
+        r = self.c.get('/')
+        self.assertEqual(r.headers.get('X-Frame-Options'), 'SAMEORIGIN')
+        self.assertEqual(r.headers.get('X-Content-Type-Options'), 'nosniff')
+
 
 if __name__ == '__main__':
     unittest.main()
