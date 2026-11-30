@@ -5,6 +5,8 @@ Run in the shop:      python serve.py   (uses the Waitress server)
 """
 import os
 import secrets
+import threading
+import time
 
 from flask import Blueprint, Flask, flash, g, redirect, render_template, request, send_file, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -15,23 +17,51 @@ from core import (BASE_DIR, audit, can, check_csrf, close_db, csrf_field, fmt_mo
 
 auth = Blueprint('auth', __name__)
 
+# Slow down password guessing: after 10 wrong passwords for one username from one address,
+# that username is refused from that address for 15 minutes (kept in memory; a restart clears it).
+MAX_FAILS, LOCK_SECONDS = 10, 15 * 60
+_fails = {}
+_fails_lock = threading.Lock()
+
+
+def _recent_fails(key):
+    now = time.time()
+    with _fails_lock:
+        times = [t for t in _fails.get(key, []) if now - t < LOCK_SECONDS]
+        _fails[key] = times
+        if not times:
+            _fails.pop(key, None)
+        return len(times)
+
+
+def _add_fail(key):
+    with _fails_lock:
+        _fails.setdefault(key, []).append(time.time())
+
 
 @auth.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
         name = request.form.get('username', '').strip()
+        key = (name.lower(), request.remote_addr)
+        if _recent_fails(key) >= MAX_FAILS:
+            flash('Too many wrong passwords. Wait 15 minutes and try again, or ask the administrator.', 'error')
+            return render_template('login.html'), 429
         # find the user's business first: each business has its own database
         login = core.get_platform().execute('SELECT business_id FROM logins WHERE username=?', (name,)).fetchone()
         u = None
         if login and core.use_business(login['business_id']):
             u = get_db().execute('SELECT * FROM users WHERE username=?', (name,)).fetchone()
         if u and u['active'] and check_password_hash(u['password_hash'], request.form.get('password', '')):
+            with _fails_lock:
+                _fails.pop(key, None)
             session.clear()
             session['uid'], session['bid'] = u['id'], login['business_id']
             g.user = u
             audit('login', u['username'])
             nxt = request.args.get('next', '')
             return redirect(nxt if nxt.startswith('/') and not nxt.startswith('//') else url_for('dash.index'))
+        _add_fail(key)
         flash('Wrong username or password, or the account is deactivated.', 'error')
     return render_template('login.html')
 
@@ -111,6 +141,7 @@ def low_stock_count():
 
 def create_app(database=None, testing=False):
     app = Flask(__name__)
+    _fails.clear()
     data_dir = os.path.join(BASE_DIR, 'data')
     os.makedirs(data_dir, exist_ok=True)
     key_file = os.path.join(data_dir, 'secret.key')
@@ -127,6 +158,9 @@ def create_app(database=None, testing=False):
         MAX_CONTENT_LENGTH=200 * 1024 * 1024,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE='Lax',
+        # set AGINV_HTTPS=1 when the app is reached through HTTPS (VPS / internet): the login cookie is then
+        # never sent over plain http
+        SESSION_COOKIE_SECURE=os.environ.get('AGINV_HTTPS') == '1',
         SEND_FILE_MAX_AGE_DEFAULT=0,  # browsers re-check CSS/JS, so updates show without clearing the cache
     )
     core.backup_before_upgrade(app.config['DATABASE'], app.config['BACKUP_DIR'])
@@ -141,6 +175,14 @@ def create_app(database=None, testing=False):
         app.register_blueprint(bp)
 
     app.teardown_appcontext(close_db)
+
+    @app.after_request
+    def safety_headers(resp):
+        # other websites may not show Mizan inside a frame (click tricks), and browsers must not guess file types
+        resp.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+        resp.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        resp.headers.setdefault('Referrer-Policy', 'same-origin')
+        return resp
 
     @app.before_request
     def before():
