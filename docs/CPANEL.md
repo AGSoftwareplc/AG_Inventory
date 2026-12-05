@@ -1,0 +1,125 @@
+# Mizan on cPanel web hosting (PostgreSQL)
+
+This guide puts Mizan online on a cPanel host, for example the account `appmizan` (home folder
+`/home/appmizan`). The data is kept in a **PostgreSQL** database that you create in cPanel. Each business
+still has its own separate place in it (a PostgreSQL *schema*: `shop` for the first business, `biz_2`,
+`biz_3`, ... for the others, `platform` for the list of businesses and logins). Mizan creates these itself.
+
+Shop PCs and the Windows / Ubuntu servers keep using SQLite files as before. Nothing changes there.
+
+What you need: cPanel with **Setup Python App** (Python 3.10 or newer) and **PostgreSQL Databases**.
+PostgreSQL **13 or newer** is best (see [Troubleshooting](#troubleshooting) for older versions).
+
+The program goes in `/home/appmizan/mizan`, **outside `public_html`**, so the data folder, backups and the
+secret key can never be downloaded from the web. cPanel serves the app at your address by itself.
+
+## Step 1. Create the database
+
+1. cPanel → **Databases → PostgreSQL Database Wizard**.
+2. Database name: `mizan`. cPanel adds the account name in front: the full name is `appmizan_mizan`.
+3. Create a user, for example `mizan`, which becomes `appmizan_mizan`. Use the password generator, and use
+   **letters and digits only** (characters like `@ : / # %` break the connection address in step 4). Write
+   the password down.
+4. Give the user **ALL PRIVILEGES** on the database and finish.
+
+To see the PostgreSQL version: cPanel → **phpPgAdmin**, the version is on the first page.
+
+## Step 2. Upload the program
+
+1. On GitHub open the repository, **Code → Download ZIP**.
+2. cPanel → **File Manager**, open `/home/appmizan`, click **Upload** and upload the ZIP.
+3. Select the ZIP, click **Extract**, then **Rename** the extracted folder (e.g. `AG_Inventory-main`) to `mizan`.
+   The file `/home/appmizan/mizan/passenger_wsgi.py` must exist.
+
+(If your cPanel has **Git™ Version Control**, you can clone the repository to `/home/appmizan/mizan` instead.)
+
+## Step 3. Create the Python app
+
+cPanel → **Software → Setup Python App → Create Application**:
+
+| Field | Value |
+|---|---|
+| Python version | the newest offered, 3.10 or higher |
+| Application root | `mizan` |
+| Application URL | your domain or a subdomain, e.g. `app.example.com` |
+| Application startup file | `passenger_wsgi.py` |
+| Application Entry point | `application` |
+
+Click **Create**.
+
+## Step 4. Tell the app where the database is
+
+On the same page, under **Environment variables**, click **Add Variable** for each:
+
+| Name | Value |
+|---|---|
+| `AGINV_DATABASE_URL` | `postgresql://appmizan_mizan:PASSWORD@localhost:5432/appmizan_mizan` |
+| `TZ` | `Africa/Addis_Ababa` (so dates and times are local time) |
+
+Put the user, password and database name from step 1 in the address. Click **Save**.
+
+## Step 5. Install the packages
+
+Still on the app page, under **Configuration files**, type `requirements-postgres.txt`, click **Add**, then
+**Run Pip Install** for that file. (Or in cPanel → **Terminal**: copy the *source ... activate* command shown at
+the top of the app page, run it, then `cd ~/mizan && pip install -r requirements-postgres.txt`.)
+
+Click **Restart** at the top of the app page.
+
+## Step 6. Open the app
+
+Open the Application URL. The first start creates the tables, which takes a few seconds. Log in with
+`admin` / `admin123` and **change the sample passwords at once** (⚙ Admin → Users), because the app is now
+on the internet.
+
+Turn on HTTPS: cPanel → **SSL/TLS Status** → run **AutoSSL** for the domain, then always use `https://`.
+
+## Step 7. Bring your existing data (optional)
+
+To move the businesses from a shop PC or server (SQLite files) into PostgreSQL, once:
+
+1. On the PC, stop Mizan and zip the `data` folder (it holds `platform.db`, `shop.db`, `biz-*.db`, `logos`
+   and `secret.key`).
+2. Upload the ZIP to `/home/appmizan/mizan`, extract it, and rename the extracted folder to `olddata`.
+3. cPanel → **Terminal**, run the *source ... activate* command from the app page, then:
+   ```sh
+   cd ~/mizan
+   export AGINV_DATABASE_URL='postgresql://appmizan_mizan:PASSWORD@localhost:5432/appmizan_mizan'
+   python move_to_postgres.py olddata --force
+   cp -r olddata/logos olddata/secret.key data/
+   ```
+   `--force` is needed when the app was already opened in step 6 (it replaces that empty start data).
+   The script lists each business with its number of products, sales and users.
+4. **Restart** the app and log in with your usual usernames and passwords. Then delete the `olddata` folder.
+
+Only one business? Instead you can log in, go to ⚙ Admin → Business profile & backup → **Restore**, and
+choose a backup `.db` file made on the PC.
+
+## Backups
+
+- Mizan makes a backup of each business once a day in `/home/appmizan/mizan/backups` and keeps 30.
+- **⚙ Admin → Business profile & backup → Make and download a backup now** downloads a `.db` file of the
+  business you are logged in to. It is the same kind of file the PC version makes: you can restore it online
+  or on a shop PC.
+- cPanel → **Backup** can also download the whole PostgreSQL database (all businesses) as one file.
+
+## Update to a new version
+
+1. Download the new ZIP and extract it next to the old folder.
+2. Copy the new files over `/home/appmizan/mizan`, but **keep** the folders `data` and `backups`.
+3. On the app page: **Run Pip Install** (`requirements-postgres.txt`) and **Restart**.
+   New tables and columns are added to every business automatically.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| The page says *Incorrect application* / error 500 | Look at `/home/appmizan/mizan/stderr.log` (File Manager). |
+| `password authentication failed` | Check user, password and database in `AGINV_DATABASE_URL`; the user must be added to the database (step 1.4). |
+| `permission denied for database` | The user needs ALL PRIVILEGES on the database (PostgreSQL Databases → *Add User to Database*). |
+| `the PostgreSQL driver is missing` | Run step 5 again (Run Pip Install for `requirements-postgres.txt`). |
+| The log says *citext is not available* | PostgreSQL is older than 13. Mizan works, but usernames, product codes and serial numbers become case-sensitive (`Admin` and `admin` are different). Ask the host for PostgreSQL 13+ or the `citext` extension. |
+| Times are a few hours off | Set `TZ` (step 4) and restart. |
+
+Loading the demo businesses (`python demo.py`) also works here, but takes a few minutes, because a web
+database answers each step over a connection instead of from a local file.

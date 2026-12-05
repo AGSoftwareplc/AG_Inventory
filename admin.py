@@ -185,7 +185,7 @@ def settings():
             audit('settings_change', '', db)
             if logo and logo.filename:
                 ext = os.path.splitext(logo.filename)[1].lower()
-                folder = os.path.join(os.path.dirname(os.path.abspath(core.platform_path())), 'logos')
+                folder = os.path.join(core.files_dir(), 'logos')
                 os.makedirs(folder, exist_ok=True)
                 name = f"business-{g.business['id']}{ext}"
                 for old_ext in ('.png', '.jpg', '.jpeg'):  # one logo per business
@@ -277,7 +277,7 @@ def businesses():
     for b in p.execute('SELECT * FROM businesses ORDER BY id').fetchall():
         info = {'users': 0, 'branches': 0}
         path = core.business_file(core.platform_path(), b)
-        if os.path.exists(path):
+        if core.db_exists(path):
             con = core.connect(path)
             try:
                 info = {'users': con.execute('SELECT COUNT(*) FROM users WHERE active=1').fetchone()[0],

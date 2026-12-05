@@ -12,7 +12,6 @@ FIFO batches, serial numbers, costs, payments and reports all agree with each ot
 """
 import argparse
 import math
-import os
 import random
 from datetime import date, timedelta
 
@@ -231,16 +230,14 @@ def remove(app, log=print):
         path = core.business_file(app.config['PLATFORM_DB'], b)
         if b['id'] == 1:
             continue  # the first business is always the real shop
-        if os.path.exists(path):
+        if core.db_exists(path):
             con = core.connect(path)
             flag = con.execute("SELECT value FROM settings WHERE key='demo_data'").fetchone()
             con.close()
             if not flag:
                 log(f"Skipped {b['name']} ({b['code']}): it is not a demo business.")
                 continue
-            for suffix in ('', '-wal', '-shm'):
-                if os.path.exists(path + suffix):
-                    os.remove(path + suffix)
+            core.drop_db(path)
         p.execute('DELETE FROM logins WHERE business_id=?', (b['id'],))
         p.execute('DELETE FROM businesses WHERE id=?', (b['id'],))
         log(f"Removed demo business {b['name']}.")

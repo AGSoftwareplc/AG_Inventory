@@ -10,6 +10,7 @@ Mizan is a **web app**. One PC in the shop runs it. Staff use it in a browser on
 | Web framework | **Flask 3** | Small and well known, with no heavy architecture. |
 | Web server | **Waitress 3** (`serve.py`, 8 threads) | Pure Python, works on Windows, and serves several devices at once. |
 | Database | **SQLite** (built into Python), one file: `data/shop.db` | No database server. WAL mode lets several users work at once, and `BEGIN IMMEDIATE` transactions keep stock and money consistent. |
+| Database (hosted, optional) | **PostgreSQL** 13 or newer, when `AGINV_DATABASE_URL` is set (cPanel hosting) | One schema per business in one database. `pgdb.py` translates the SQLite SQL, so the rest of the code is the same for both. See docs/CPANEL.md. |
 | Pages | Server-rendered **Jinja2** HTML templates (`templates/`) | Works in any browser, with no build step. |
 | Look and feel | One plain CSS file (`static/style.css`) | Responsive layout for PC and phone, plus print styles for A4. |
 | Scripts in the browser | Plain JavaScript (`static/pos.js` and small inline scripts) | No framework and no CDN, so it works offline. |
