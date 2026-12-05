@@ -10,6 +10,7 @@ from flask import Blueprint, Flask, flash, g, redirect, render_template, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import core
+import pgdb
 from core import (BASE_DIR, audit, can, check_csrf, close_db, csrf_field, fmt_money, fmt_qty,
                   get_db, load_user, login_required, money_input, once_field, setting, tx)
 
@@ -121,7 +122,9 @@ def create_app(database=None, testing=False):
         secret = f.read().strip()
     app.config.update(
         SECRET_KEY=secret,
-        DATABASE=database or os.environ.get('AGINV_DB', os.path.join(data_dir, 'shop.db')),
+        # SQLite files in data/, or with AGINV_DATABASE_URL set, PostgreSQL schemas (pgdb.py)
+        DATABASE=database or os.environ.get('AGINV_DB') or ('pg:shop' if pgdb.enabled() else os.path.join(data_dir, 'shop.db')),
+        DATA_DIR=data_dir,
         BACKUP_DIR=os.path.join(BASE_DIR, 'backups'),
         TESTING=testing,
         MAX_CONTENT_LENGTH=200 * 1024 * 1024,
@@ -131,8 +134,8 @@ def create_app(database=None, testing=False):
     )
     core.backup_before_upgrade(app.config['DATABASE'], app.config['BACKUP_DIR'])
     # one small platform file lists the businesses; each business has its own database file
-    app.config['PLATFORM_DB'] = os.path.join(os.path.dirname(os.path.abspath(app.config['DATABASE'])),
-                                             'platform.db')
+    app.config['PLATFORM_DB'] = ('pg:platform' if str(app.config['DATABASE']).startswith('pg:') else
+                                 os.path.join(os.path.dirname(os.path.abspath(app.config['DATABASE'])), 'platform.db'))
     core.init_platform(app.config['PLATFORM_DB'], app.config['DATABASE'], app.config['BACKUP_DIR'])
 
     import admin, contacts, expenses, inventory, products, projects, purchases, reports, sales

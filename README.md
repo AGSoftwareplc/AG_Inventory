@@ -28,6 +28,9 @@ sudo apt install python3 python3-venv   # if Python is not installed yet
 
 **Ubuntu server, running the app as a service from boot (port 4080, next to other apps):** follow [deploy/ubuntu/README.md](deploy/ubuntu/README.md).
 
+### Web hosting with cPanel (PostgreSQL)
+To run Mizan online on a cPanel host (*Setup Python App*, *PostgreSQL Databases*), follow [docs/CPANEL.md](docs/CPANEL.md). The app then keeps its data in PostgreSQL, one schema per business, instead of SQLite files. Shop PCs keep using SQLite: nothing changes there.
+
 ## Start
 
 - **Windows:** double-click **`start.bat`**. The browser opens at <http://localhost:5000>.
@@ -107,6 +110,7 @@ The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* 
 - **To restore:** go to **⚙ Admin → Business profile & backup → Restore** and choose a `.db` backup file. The app saves a copy of the current data first.
 - **Manual restore:** stop the app, replace `data/shop.db` with the backup file, then start the app again.
 - A backup covers the business you are logged in to. Each business has its own data file in `data/` (`shop.db` for the first one, `biz-2.db` and so on), plus `platform.db` with the list of businesses.
+- On a PostgreSQL install (cPanel) the backup is the same `.db` file, made from the business's schema, and Restore loads a `.db` file into it. To move a whole PC install online once, use `move_to_postgres.py` (see [docs/CPANEL.md](docs/CPANEL.md#step-7-bring-your-existing-data-optional)).
 
 **Upgrading to a new version:** stop the app, replace the program files but keep `data/` and `backups/`, then run `install.bat` again. The database is updated automatically. Stop every running copy of the app first (see *Updating a shop PC* in [docs/WINDOWS_SERVER.md](docs/WINDOWS_SERVER.md#updating-a-shop-pc-that-runs-startbat)); a server set up with the scripts updates with one command ([Windows Server](docs/WINDOWS_SERVER.md#step-8-update-to-a-new-version), [Ubuntu](deploy/ubuntu/README.md#update-to-a-new-version)). After updating, change the passwords of any new sample logins in **⚙ Admin → Users**.
 
@@ -151,4 +155,5 @@ templates/_help.html  the in-app user manual (one <section> per Help topic)
 - **Run the tests:** `python -m unittest discover tests`
 - **Development server:** `python app.py`
 - **Database location:** to keep the database somewhere else, set the `AGINV_DB` environment variable.
+- **PostgreSQL:** set `AGINV_DATABASE_URL=postgresql://user:password@host:5432/dbname` and install `requirements-postgres.txt`. `pgdb.py` gives an sqlite3-like connection and turns the SQLite SQL into PostgreSQL as it runs, so modules keep writing SQLite SQL. Each business is a schema (`shop`, `biz_2`, ...), the business list is `platform`. Run the tests on PostgreSQL by setting the same variable (CI does both). When writing SQL: list every selected column of `products`/`pv` in `GROUP BY`, and use single quotes for text.
 - **Making changes:** each change should touch only the files of the module concerned. New tables or columns go in `schema.sql` as `CREATE TABLE IF NOT EXISTS`, or in a small migration in `core.init_db`.

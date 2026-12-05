@@ -206,7 +206,7 @@ class ShopTest(unittest.TestCase):
         self.sell([(p['id'], 21)], tendered='99999')
         self.assertIsNone(self.one('SELECT * FROM sales'))
         self.assertEqual(self.stock(p['id'])['stock'], 20)
-        self.assertEqual(self.one('SELECT COUNT(*) n FROM stock_moves WHERE move_type="sale"')['n'], 0)
+        self.assertEqual(self.one("SELECT COUNT(*) n FROM stock_moves WHERE move_type='sale'")['n'], 0)
 
     def test_double_submit_records_one_sale(self):
         p = self.stocked_product()
@@ -501,6 +501,8 @@ class ShopTest(unittest.TestCase):
         self.assertIn('reversal_of', cols)
 
     def test_backup_before_v2_upgrade(self):
+        if core.pgdb.enabled():
+            self.skipTest('the version 1 to 2 upgrade copy is for SQLite files only')
         con = self.db()
         con.execute('DROP TABLE user_branches')
         con.execute('DROP TABLE branches')

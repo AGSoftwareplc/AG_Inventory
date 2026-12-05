@@ -11,6 +11,8 @@ from functools import wraps
 from flask import abort, current_app, flash, g, redirect, request, session, url_for
 from markupsafe import Markup, escape
 
+import pgdb
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # ---------------------------------------------------------------- permissions
@@ -91,6 +93,10 @@ def db_path():
 
 
 def connect(path):
+    """Open a business (or platform) database: an SQLite file, or with AGINV_DATABASE_URL set, its
+    PostgreSQL schema (see pgdb.py; the connection then behaves like an sqlite3 one)."""
+    if pgdb.enabled():
+        return pgdb.connect(path)
     con = sqlite3.connect(path, isolation_level=None, timeout=15)
     con.row_factory = sqlite3.Row
     con.execute('PRAGMA foreign_keys = ON')
@@ -183,13 +189,40 @@ def tx(db=None):
         raise
 
 
-def init_db(path, seed_starters=True, backup_dir=None):
-    """Create a business database's tables and default data if missing. Safe to run on every start."""
-    os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
-    con = connect(path)
+def create_sqlite_tables(con):
+    """The tables of a business database, as they are now (also used to write a PostgreSQL backup)."""
     with open(os.path.join(BASE_DIR, 'schema.sql'), encoding='utf-8') as f:
         con.executescript(f.read())
     migrate(con)
+
+
+def db_exists(path):
+    return pgdb.schema_exists(path) if pgdb.enabled() else os.path.exists(path)
+
+
+def drop_db(path):
+    """Delete a business database for good (its file, or its PostgreSQL schema)."""
+    if pgdb.enabled():
+        pgdb.drop(path)
+        return
+    for suffix in ('', '-wal', '-shm'):
+        if os.path.exists(path + suffix):
+            os.remove(path + suffix)
+
+
+def files_dir():
+    """Folder for files kept next to the data (business logos)."""
+    if pgdb.enabled():
+        return current_app.config['DATA_DIR']
+    return os.path.dirname(os.path.abspath(platform_path()))
+
+
+def init_db(path, seed_starters=True, backup_dir=None):
+    """Create a business database's tables and default data if missing. Safe to run on every start."""
+    if not pgdb.enabled():
+        os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+    con = connect(path)
+    create_sqlite_tables(con)
     for k, v in DEFAULT_SETTINGS.items():
         con.execute('INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)', (k, v))
     if not con.execute('SELECT 1 FROM role_permissions LIMIT 1').fetchone():
@@ -335,7 +368,7 @@ def open_batches(con, path, backup_dir=None):
     if rows and not con.execute('SELECT 1 FROM stock_batches LIMIT 1').fetchone():
         dest_dir = backup_dir or os.path.join(BASE_DIR, 'backups')
         os.makedirs(dest_dir, exist_ok=True)
-        name = os.path.splitext(os.path.basename(path))[0]
+        name = os.path.splitext(os.path.basename(str(path).replace('pg:', '')))[0]
         out = sqlite3.connect(os.path.join(dest_dir, f'{name}-before-batches-{datetime.now():%Y%m%d-%H%M%S}.db'))
         con.backup(out)
         out.close()
@@ -386,6 +419,8 @@ def platform_path():
 
 
 def business_file(platform, row):
+    if row['db_file'].startswith('pg:'):  # a PostgreSQL schema
+        return row['db_file']
     return os.path.join(os.path.dirname(os.path.abspath(platform)), row['db_file'])
 
 
@@ -403,7 +438,8 @@ def init_platform(platform, first_db, backup_dir=None):
     pcon.executescript(PLATFORM_SCHEMA)
     if not pcon.execute('SELECT 1 FROM businesses LIMIT 1').fetchone():
         try:
-            rel = os.path.relpath(os.path.abspath(first_db), os.path.dirname(os.path.abspath(platform)))
+            rel = (first_db if str(first_db).startswith('pg:') else
+                   os.path.relpath(os.path.abspath(first_db), os.path.dirname(os.path.abspath(platform))))
         except ValueError:  # another drive on Windows
             rel = os.path.abspath(first_db)
         init_db(first_db, backup_dir=backup_dir)
@@ -446,8 +482,8 @@ def create_business(name, code, admin_username, admin_name, admin_password):
     if p.execute('SELECT 1 FROM logins WHERE username=?', (admin_username,)).fetchone():
         raise RuleError('This username is already taken.')
     bid = (p.execute('SELECT MAX(id) FROM businesses').fetchone()[0] or 0) + 1
-    rel = f'biz-{bid}.db'
-    path = os.path.join(os.path.dirname(os.path.abspath(platform)), rel)
+    rel = f'pg:biz_{bid}' if str(platform).startswith('pg:') else f'biz-{bid}.db'
+    path = business_file(platform, {'db_file': rel})
     init_db(path, seed_starters=False)
     bcon = connect(path)
     bcon.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('seeded_role_users', ?)",
@@ -467,7 +503,7 @@ def logo_path():
     name = setting('logo_file')
     if not name:
         return None
-    path = os.path.join(os.path.dirname(os.path.abspath(platform_path())), 'logos', name)
+    path = os.path.join(files_dir(), 'logos', name)
     return path if os.path.exists(path) else None
 
 
@@ -571,7 +607,7 @@ def backup_db(dest_dir=None, keep=30):
 
 def backup_before_upgrade(path, dest_dir):
     """Before the first start of version 2 (businesses and branches), keep a copy of the old data."""
-    if not os.path.exists(path):
+    if pgdb.enabled() or not os.path.exists(path):
         return None
     con = connect(path)
     try:
@@ -610,6 +646,14 @@ def restore_db(uploaded_path):
         con.close()
     backup_db()  # keep a copy of the current data first
     close_db()
+    if pgdb.enabled():  # the backup file's data goes into this business's schema
+        con = connect(db_path())
+        try:
+            con.load_sqlite(uploaded_path)
+        finally:
+            con.close()
+        init_db(db_path(), seed_starters=False)
+        return
     shutil.copyfile(uploaded_path, db_path())
     for ext in ('-wal', '-shm'):
         if os.path.exists(db_path() + ext):

@@ -72,7 +72,7 @@ def index():
     best = db.execute("SELECT p.name, p.unit, SUM(i.qty-i.returned_qty) AS q, "
                       "SUM((i.qty-i.returned_qty)*i.price) AS v FROM sale_items i JOIN sales s ON "
                       "s.id=i.sale_id JOIN products p ON p.id=i.product_id WHERE s.status='Completed' "
-                      "AND s.date BETWEEN ? AND ? GROUP BY p.id ORDER BY v DESC LIMIT 10",
+                      "AND s.date BETWEEN ? AND ? GROUP BY p.id, p.name, p.unit ORDER BY v DESC LIMIT 10",
                       (start, end)).fetchall()
     weak = uses_starter_password(g.user)
     money = can('reports')
@@ -362,7 +362,7 @@ def r_purch_product(db, s, e, f):
     if f['product']:
         sql += ' AND pr.id=?'
         a = a + [f['product']]
-    rows = db.execute(sql + ' GROUP BY pr.id ORDER BY value DESC', [s, e] + a).fetchall()
+    rows = db.execute(sql + ' GROUP BY pr.id, pr.code, pr.name ORDER BY value DESC', [s, e] + a).fetchall()
     return [('Product', 'grp', T), ('Ordered', 'ordered', Q), ('Received', 'received', Q),
             ('Returned', 'returned', Q), ('Value (before discount)', 'value', M)], rows
 
@@ -563,7 +563,7 @@ def r_price_variation_product(db, s, e, f):
         sql += ' AND p.id=?'
         args.append(f['product'])
     rows = []
-    for r in db.execute(sql + f' GROUP BY p.id HAVING SUM(ABS({PRICE_DIFF})) > 0 ORDER BY diff', args):
+    for r in db.execute(sql + f' GROUP BY p.id, p.code, p.name HAVING SUM(ABS({PRICE_DIFF})) > 0 ORDER BY diff', args):
         pct = 100 * r['diff'] / r['at_default'] if r['at_default'] else 0
         rows.append(dict(r, pct=f"{'+' if pct > 0 else ('−' if pct < 0 else '')}{abs(pct):.1f}%"))
     return [('Product', 'grp', T), ('Qty sold', 'qty', Q), ('Qty above default', 'above_q', Q),
@@ -821,7 +821,7 @@ def shown_categories():
 
 def note_use(key):
     get_db().execute("INSERT INTO report_use(user_id, report_key, uses, last_used) VALUES (?, ?, 1, datetime('now','localtime')) "
-                     "ON CONFLICT(user_id, report_key) DO UPDATE SET uses=uses+1, last_used=excluded.last_used",
+                     "ON CONFLICT(user_id, report_key) DO UPDATE SET uses=report_use.uses+1, last_used=excluded.last_used",
                      (g.user['id'], key))
 
 
@@ -875,7 +875,7 @@ def pin():
     key = request.form.get('r', '')
     if key in ALL or key == DAILY[0]:
         get_db().execute('INSERT INTO report_use(user_id, report_key, pinned) VALUES (?, ?, 1) '
-                         'ON CONFLICT(user_id, report_key) DO UPDATE SET pinned=1-pinned', (g.user['id'], key))
+                         'ON CONFLICT(user_id, report_key) DO UPDATE SET pinned=1-report_use.pinned', (g.user['id'], key))
     back = request.form.get('next', '')
     return redirect(back if back.startswith('/reports') else url_for('reports.index'))
 
@@ -1002,7 +1002,7 @@ def daily_blocks(db, s, e, fl):
                     "CASE WHEN g.gross>0 THEN p.total*1.0/g.gross ELSE 1 END) AS value FROM purchase_items i JOIN purchases p "
                     "ON p.id=i.purchase_id JOIN products pr ON pr.id=i.product_id JOIN (SELECT purchase_id, SUM(qty*unit_cost) "
                     "AS gross FROM purchase_items GROUP BY purchase_id) g ON g.purchase_id=p.id WHERE p.status NOT IN "
-                    "('Draft','Cancelled') AND p.date BETWEEN ? AND ? GROUP BY pr.id ORDER BY value DESC", (s, e)).fetchall()
+                    "('Draft','Cancelled') AND p.date BETWEEN ? AND ? GROUP BY pr.id, pr.code, pr.name ORDER BY value DESC", (s, e)).fetchall()
     out.append(('Purchases', 'Products purchased', pp_cols, pp, totals(pp_cols, pp)))
     pcols = [('Reference', 'ref_no', T), ('Supplier', 'supplier', T), ('Total', 'total', M),
              ('Returned', 'returned_value', M), ('Paid', 'paid', M), ('Balance', 'bal', M)]
@@ -1020,7 +1020,7 @@ def daily_blocks(db, s, e, fl):
         f"{q(('purchase_return',), -1)} AS sup_ret, {q(('damaged', 'expired', 'lost'), -1)} AS written_off, "
         f"{q(('correction', 'stocktake', 'transfer_out', 'transfer_cancel', 'project_issue', 'issue_return'))} AS adjusted, p.stock FROM stock_moves m "
         "JOIN products p ON p.id=m.product_id WHERE date(m.at) BETWEEN ? AND ? AND m.move_type<>'batch_open' "
-        'GROUP BY p.id ORDER BY p.name', (s, e))]
+        'GROUP BY p.id, p.code, p.name, p.stock ORDER BY p.name', (s, e))]
     inv_cols = [('Product', 'grp', T), ('Received', 'received', Q), ('Sold', 'sold', Q),
                 ('Customer returns / cancels', 'cust_ret', Q), ('Returned to supplier', 'sup_ret', Q),
                 ('Damaged / expired / lost', 'written_off', Q), ('Other adjustments (+/−)', 'adjusted', Q),
