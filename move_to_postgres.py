@@ -4,7 +4,7 @@ Every business keeps its own separate place: business 1 goes to the schema "shop
 "biz_N", and the business list and logins to "platform". The SQLite files are only read, never changed.
 
     Linux / cPanel terminal:
-        export AGINV_DATABASE_URL='postgresql://USER:PASSWORD@localhost:5432/DBNAME'
+        export AGINV_DATABASE_URL='postgresql://appmizan_mizan_user:PASSWORD@localhost:5432/appmizan_mizan_db'
         python move_to_postgres.py /path/to/old/data
     Windows (Command Prompt):
         set AGINV_DATABASE_URL=postgresql://USER:PASSWORD@SERVER:5432/DBNAME

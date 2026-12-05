@@ -16,8 +16,9 @@ secret key can never be downloaded from the web. cPanel serves the app at your a
 ## Step 1. Create the database
 
 1. cPanel → **Databases → PostgreSQL Database Wizard**.
-2. Database name: `mizan`. cPanel adds the account name in front: the full name is `appmizan_mizan`.
-3. Create a user, for example `mizan`, which becomes `appmizan_mizan`. Use the password generator, and use
+2. Database name: `mizan_db`. cPanel adds the account name in front: the full name is `appmizan_mizan_db`.
+   (Any name works; use the full name cPanel shows, with the `appmizan_` prefix, everywhere below.)
+3. Create a user, for example `mizan_user`, which becomes `appmizan_mizan_user`. Use the password generator, and use
    **letters and digits only** (characters like `@ : / # %` break the connection address in step 4). Write
    the password down.
 4. Give the user **ALL PRIVILEGES** on the database and finish.
@@ -53,7 +54,7 @@ On the same page, under **Environment variables**, click **Add Variable** for ea
 
 | Name | Value |
 |---|---|
-| `AGINV_DATABASE_URL` | `postgresql://appmizan_mizan:PASSWORD@localhost:5432/appmizan_mizan` |
+| `AGINV_DATABASE_URL` | `postgresql://appmizan_mizan_user:PASSWORD@localhost:5432/appmizan_mizan_db` |
 | `TZ` | `Africa/Addis_Ababa` (so dates and times are local time) |
 
 Put the user, password and database name from step 1 in the address. Click **Save**.
@@ -84,7 +85,7 @@ To move the businesses from a shop PC or server (SQLite files) into PostgreSQL, 
 3. cPanel → **Terminal**, run the *source ... activate* command from the app page, then:
    ```sh
    cd ~/mizan
-   export AGINV_DATABASE_URL='postgresql://appmizan_mizan:PASSWORD@localhost:5432/appmizan_mizan'
+   export AGINV_DATABASE_URL='postgresql://appmizan_mizan_user:PASSWORD@localhost:5432/appmizan_mizan_db'
    python move_to_postgres.py olddata --force
    cp -r olddata/logos olddata/secret.key data/
    ```
