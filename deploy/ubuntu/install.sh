@@ -134,7 +134,7 @@ fi
 say "Writing ${UNIT}"
 cat > "$UNIT" <<UNITEOF
 [Unit]
-Description=Mizan (shop inventory web app) on port ${PORT}
+Description=Mizan Smart Business (shop inventory web app) on port ${PORT}
 After=network-online.target
 Wants=network-online.target
 
@@ -186,7 +186,7 @@ fi
 
 IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 echo
-say "Done. Mizan is running."
+say "Done. Mizan Smart Business is running."
 echo "    Open:        http://${IP:-<server-ip>}:${PORT}"
 echo "    First login: admin / admin123  (change it, and every sample login, in Admin > Users)"
 echo "    Status:      sudo systemctl status ${SERVICE}"

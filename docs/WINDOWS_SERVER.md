@@ -1,6 +1,6 @@
-# Hosting Mizan on Windows Server
+# Hosting Mizan Smart Business on Windows Server
 
-*The app is now called Mizan. The scheduled tasks and firewall rule keep their old names (**AG Inventory**, **AG Inventory daily backup**, **AG Inventory (TCP 5000)**) so existing setups keep working.*
+*The app is now called Mizan Smart Business (Mizan for short). The scheduled tasks and firewall rule keep their old names (**AG Inventory**, **AG Inventory daily backup**, **AG Inventory (TCP 5000)**) so existing setups keep working.*
 
 This guide sets up Mizan on a Windows Server (2016, 2019, 2022 or 2025) so that it:
 

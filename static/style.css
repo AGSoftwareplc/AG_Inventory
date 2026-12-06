@@ -257,6 +257,7 @@ body.loginpage main { position: relative; display: flex; flex-direction: column;
 .loginlogo { width: 96px; height: 96px; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(18, 73, 228, .25)); }
 .logincard h1 { margin: .4rem 0 0; font-size: 1.9rem; letter-spacing: .01em; color: var(--navy); }
 .logincard h1 span { background: linear-gradient(90deg, #1f354c, #1249e4 55%, #05a8ed); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.logincard h1 small { display: block; font-size: 1.05rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--navy); }
 .logincard .tagline { margin: .2rem 0 0; color: #5b6b80; font-size: .95rem; }
 .logincard input { background: rgba(255, 255, 255, .9); border-color: #d3dcea; }
 .logincard input:focus { outline: none; border-color: #1249e4; box-shadow: 0 0 0 3px rgba(18, 73, 228, .18); }

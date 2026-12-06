@@ -1,4 +1,4 @@
-# Mizan: English = Amharic (አማርኛ)
+# Mizan Smart Business: English = Amharic (አማርኛ)
 # One text per line: the English exactly as it shows on the page, then " = ", then the Amharic.
 # When the English itself contains " = ", separate with " == " instead.
 # {} stands for a changing part (a number, a name, a reference); it is copied into the Amharic.
@@ -8,6 +8,8 @@
 # ---- login, top bar and menu
 Mizan = ሚዛን
 Mizan Platform = ሚዛን ፕላትፎርም
+Mizan Smart Business = ሚዛን ስማርት ቢዝነስ
+Smart Business = ስማርት ቢዝነስ
 Smart stock. Bright business. = ብልህ ክምችት። ብሩህ ንግድ።
 Username = የተጠቃሚ ስም
 Password = የይለፍ ቃል
@@ -15,8 +17,8 @@ Log in = ግባ
 Log out = ውጣ
 Powered by = የተሰራው በ
 Language = ቋንቋ
-{} · Mizan = {} · ሚዛን
-{} · Mizan Platform · Mizan = {} · ሚዛን ፕላትፎርም
+{} · Mizan Smart Business = {} · ሚዛን ስማርት ቢዝነስ
+{} · Mizan Platform · Mizan Smart Business = {} · ሚዛን ፕላትፎርም
 Subscriptions and businesses (AG Software only) = የደንበኝነት ምዝገባዎች እና ንግዶች (ለኤጂ ሶፍትዌር ብቻ)
 ⚙ Admin = ⚙ አስተዳደር
 ? Help = ? እገዛ
@@ -57,12 +59,12 @@ Branch = ቅርንጫፍ
 Users, permissions, settings, backup = ተጠቃሚዎች፣ ፈቃዶች፣ ቅንብሮች፣ ምትኬ
 Help (F1) = እገዛ (F1)
 Narrow / wide menu = ጠባብ / ሰፊ ማውጫ
-Mizan by AG Software PLC = ሚዛን በኤጂ ሶፍትዌር ኃ.የተ.የግ.ማ
+Mizan Smart Business by AG Software PLC = ሚዛን ስማርት ቢዝነስ በኤጂ ሶፍትዌር ኃ.የተ.የግ.ማ
 Help: user manual = እገዛ፡ የተጠቃሚ መመሪያ
 Open full manual / print = ሙሉ መመሪያውን ክፈት / አትም
 Close = ዝጋ
 User manual = የተጠቃሚ መመሪያ
-Mizan: user manual = ሚዛን፡ የተጠቃሚ መመሪያ
+Mizan Smart Business: user manual = ሚዛን ስማርት ቢዝነስ፡ የተጠቃሚ መመሪያ
 Print / save as PDF = አትም / በPDF አስቀምጥ
 View = እይ
 ⚠ {} products at or below minimum stock. = ⚠ {} ምርቶች በዝቅተኛው የክምችት መጠን ወይም ከዚያ በታች ናቸው።
@@ -415,6 +417,8 @@ purchase cancel = የግዢ ስረዛ
 
 # ---- subscription
 Mizan subscription = የሚዛን ደንበኝነት ምዝገባ
+Mizan Smart Business subscription = የሚዛን ስማርት ቢዝነስ ደንበኝነት ምዝገባ
+Thank you for using Mizan Smart Business. = ሚዛን ስማርት ቢዝነስን ስለተጠቀሙ እናመሰግናለን።
 Paid until = የተከፈለው እስከ
 Price per month = ዋጋ በወር
 Active users = ንቁ ተጠቃሚዎች
@@ -502,7 +506,7 @@ All, also used up = ሁሉም፣ ያለቁትንም ጨምሮ
 Expiring within (days) = በ(ቀናት) ውስጥ የሚያበቃ
 Qty in = የገባ ብዛት
 Unit cost = የአንዱ ወጪ
-Batch #{} · Mizan = ባች #{} · ሚዛን
+Batch #{} · Mizan Smart Business = ባች #{} · ሚዛን ስማርት ቢዝነስ
 Stocktaking = የክምችት ቆጠራ
 Count which products = የትኞቹን ምርቶች መቁጠር
 All active products = ሁሉም ንቁ ምርቶች

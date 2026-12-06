@@ -1,4 +1,4 @@
-# Mizan on an Ubuntu server
+# Mizan Smart Business on an Ubuntu server
 
 Runs Mizan as its own service on port **4080**, next to other apps, without touching them.
 Ubuntu 22.04 or newer (Python 3.10+). Nothing else needs installing for the newer features:

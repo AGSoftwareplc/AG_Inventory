@@ -1,6 +1,6 @@
-# Mizan
+# Mizan Smart Business
 
-*Formerly "AG Inventory". The folder, repository and install paths keep the old `AG_Inventory` name so existing installs keep updating.*
+*Short name: Mizan. Formerly "AG Inventory". The folder, repository and install paths keep the old `AG_Inventory` name so existing installs keep updating.*
 
 A simple web app for small and medium shops. It covers the whole flow from purchasing to the stock on the shelf: products, purchases and receiving, a point of sale (POS), returns, serial numbers and warranty, projects, proposals (quotations with PDF) and orders, customers, suppliers, expenses, a dashboard and reports with Excel export.
 

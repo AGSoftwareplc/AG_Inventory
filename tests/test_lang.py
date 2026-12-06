@@ -67,7 +67,7 @@ class LangTest(unittest.TestCase):
         r = self.c.post('/products/categories', data={'name': 'Drinks', 'csrf_token': 'testtoken'},
                         follow_redirects=True)
         self.assertIn('ምድቡ ተቀምጧል።', r.get_data(as_text=True))
-        self.assertIn('ሚዛን፡ የተጠቃሚ መመሪያ', self.c.get('/manual').get_data(as_text=True))
+        self.assertIn('ሚዛን ስማርት ቢዝነስ፡ የተጠቃሚ መመሪያ', self.c.get('/manual').get_data(as_text=True))
 
     def test_option_without_value_keeps_sending_english(self):
         self.amharic()
@@ -98,7 +98,7 @@ class LangTest(unittest.TestCase):
                             f'am.txt line {n} has no Amharic')
         self.assertEqual(i18n.text('⚠ 3 products at or below minimum stock.', 'am'),
                          '⚠ 3 ምርቶች በዝቅተኛው የክምችት መጠን ወይም ከዚያ በታች ናቸው።')
-        self.assertEqual(i18n.text('Sales history · Mizan', 'am'), 'የሽያጭ ታሪክ · ሚዛን')
+        self.assertEqual(i18n.text('Sales history · Mizan Smart Business', 'am'), 'የሽያጭ ታሪክ · ሚዛን ስማርት ቢዝነስ')
         self.assertEqual(i18n.text('Total:', 'am'), 'ጠቅላላ:')
 
     def test_help_copy_has_every_topic(self):

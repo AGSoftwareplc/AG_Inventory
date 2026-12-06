@@ -4,7 +4,7 @@
 <div class="logincard">
   <div class="loginlang">{% include '_lang.html' %}</div>
   <img src="{{ url_for('static', filename='ag-mark.png') }}?v=4" alt="AG Software" class="loginlogo">
-  <h1><span>Mizan</span>{% if platform %} Platform{% endif %}</h1>
+  <h1><span>Mizan</span>{% if platform %} Platform{% else %} <small>Smart Business</small>{% endif %}</h1>
   <p class="tagline">{{ 'Subscriptions and businesses (AG Software only)' if platform else 'Smart stock. Bright business.' }}</p>
   <form method="post">{{ csrf() }}
     <p><label>Username</label><input name="username" autofocus required autocomplete="username"></p>

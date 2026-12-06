@@ -94,7 +94,7 @@ $ips = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
     Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | ForEach-Object { $_.IPAddress }
 Write-Host ''
 if ($ok) {
-    Write-Host 'Mizan is running.' -ForegroundColor Green
+    Write-Host 'Mizan Smart Business is running.' -ForegroundColor Green
     Write-Host "  On this server:      http://localhost:$Port"
     foreach ($ip in $ips) { Write-Host "  From shop devices:   http://${ip}:$Port" }
     Write-Host 'It starts by itself whenever the server starts. Log: logs\server.log'

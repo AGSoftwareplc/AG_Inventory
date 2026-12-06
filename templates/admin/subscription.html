@@ -1,6 +1,6 @@
 {% extends 'base.html' %}{% block title %}Subscription{% endblock %}
 {% block content %}{% include 'admin/_tabs.html' %}
-<div class="head"><h1>Mizan subscription <span class="badge {{ i.badge }}">{{ i.state }}</span></h1></div>
+<div class="head"><h1>Mizan Smart Business subscription <span class="badge {{ i.badge }}">{{ i.state }}</span></h1></div>
 <div class="tiles">
   <div class="tile t-stock"><div class="k">{{ 'Free trial until' if i.trial else 'Paid until' }}</div><div class="v">{{ i.end.strftime('%d %b %Y') if i.end else 'No end date' }}</div>
     <div class="muted">{% if i.days_left is not none %}{% if i.days_left >= 0 %}{{ i.days_left }} day{{ 's' if i.days_left != 1 }} left{% else %}ended {{ -i.days_left }} days ago{% endif %}{% endif %}</div></div>
