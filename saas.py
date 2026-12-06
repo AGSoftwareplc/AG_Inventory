@@ -1,0 +1,470 @@
+"""Mizan as a service (SaaS): subscriptions, limits, payments and VAT invoices for each business.
+
+Everything here lives in the platform database (next to the list of businesses), never in a
+business's own data. Mizan Platform (platform.py) is where AG Software manages it; each business
+sees its own subscription under Admin -> Subscription.
+
+A business moves through these states (see state()):
+    Trial / Active -> Due soon (a few days before the end date) -> Grace (a few days after it)
+    -> Read-only (can view, print and export, but not record new work)
+Suspended (no login) and Deactivated (customer left) are set by the Super Admin. A business with no
+end date (every business that existed before subscriptions) has no limits on time.
+"""
+import calendar
+import os
+from datetime import date, timedelta
+
+from flask import g
+
+import core
+import pgdb
+from core import RuleError
+
+PLATFORM_TABLES = """
+CREATE TABLE IF NOT EXISTS platform_admins (
+  id INTEGER PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  full_name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  last_login TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS platform_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY,
+  business_id INTEGER NOT NULL REFERENCES businesses(id),
+  status TEXT NOT NULL DEFAULT 'pending',    -- pending (sent by the business), confirmed, rejected
+  paid_on TEXT NOT NULL,
+  months INTEGER NOT NULL DEFAULT 1,
+  amount INTEGER NOT NULL DEFAULT 0,         -- before VAT, in cents
+  vat INTEGER NOT NULL DEFAULT 0,
+  total INTEGER NOT NULL DEFAULT 0,          -- what the business pays
+  method TEXT NOT NULL DEFAULT 'Bank transfer',
+  reference TEXT NOT NULL DEFAULT '',        -- TT / transaction number
+  note TEXT NOT NULL DEFAULT '',
+  invoice_no TEXT UNIQUE,                    -- given when the payment is confirmed
+  period_from TEXT,
+  period_to TEXT,
+  sent_by TEXT NOT NULL DEFAULT '',
+  confirmed_by TEXT NOT NULL DEFAULT '',
+  confirmed_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS platform_log (
+  id INTEGER PRIMARY KEY,
+  admin TEXT NOT NULL DEFAULT '',
+  business_id INTEGER,
+  action TEXT NOT NULL,
+  details TEXT NOT NULL DEFAULT '',
+  at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+"""
+
+# new columns of the businesses table (added once, like core.MIGRATIONS)
+BUSINESS_COLUMNS = [
+    ('end_date', 'TEXT'),                          # last day of the paid (or trial) period; empty = no end
+    ('trial', 'INTEGER NOT NULL DEFAULT 0'),
+    ('suspended', 'INTEGER NOT NULL DEFAULT 0'),
+    ('price', 'INTEGER'),                          # price per month for this business; empty = default price
+    ('max_users', 'INTEGER'),                      # empty = default limit, 0 = no limit
+    ('max_branches', 'INTEGER'),
+    ('max_storage_mb', 'INTEGER'),
+    ('contact', "TEXT NOT NULL DEFAULT ''"),
+    ('phone', "TEXT NOT NULL DEFAULT ''"),
+    ('email', "TEXT NOT NULL DEFAULT ''"),
+    ('tin', "TEXT NOT NULL DEFAULT ''"),
+    ('address', "TEXT NOT NULL DEFAULT ''"),
+    ('notes', "TEXT NOT NULL DEFAULT ''"),
+]
+
+SETTINGS = {
+    'price_month': '100000',        # 1,000.00 ETB a month (cents)
+    'price_includes_vat': '0',      # 0 = VAT is added on top of the price
+    'vat_rate': '15',
+    'trial_days': '30',
+    'grace_days': '7',
+    'due_soon_days': '7',
+    'max_users': '10',              # default limits for new businesses (0 = no limit)
+    'max_branches': '3',
+    'max_storage_mb': '500',
+    'company_name': 'AG Software PLC',
+    'company_tin': '',
+    'company_vat_no': '',
+    'company_address': '',
+    'company_phone': '',
+    'company_email': '',
+    'bank_details': '',
+    'invoice_note': 'Thank you for using Mizan.',
+}
+SETTING_LABELS = [
+    ('price_month', 'Price per month (ETB)'), ('vat_rate', 'VAT rate (%)'), ('trial_days', 'Free trial (days)'),
+    ('grace_days', 'Grace period after the end date (days)'), ('due_soon_days', 'Warn before the end date (days)'),
+    ('max_users', 'Default maximum users (0 = no limit)'), ('max_branches', 'Default maximum branches (0 = no limit)'),
+    ('max_storage_mb', 'Default storage (MB, 0 = no limit)'),
+    ('company_name', 'Company name on invoices'), ('company_tin', 'Company TIN'),
+    ('company_vat_no', 'VAT registration number'), ('company_address', 'Company address'),
+    ('company_phone', 'Company phone'), ('company_email', 'Company e-mail'),
+]
+STATES = ['Trial', 'Active', 'Due soon', 'Grace', 'Read-only', 'Suspended', 'Deactivated', 'No end date']
+BADGE = {'Trial': 'manual', 'Active': 'ok', 'No end date': 'ok', 'Due soon': 'warn', 'Grace': 'warn',
+         'Read-only': 'err', 'Suspended': 'err', 'Deactivated': ''}
+# pages a read-only business can still post to (log out, password, branch, pay, download a backup)
+READ_ONLY_ALLOWED = {'auth.login', 'auth.logout', 'auth.password', 'auth.switch_branch', 'admin.subscription',
+                     'admin.backup'}
+
+
+def init(pcon):
+    """Create the subscription tables. Run on every start (safe to repeat)."""
+    pcon.executescript(PLATFORM_TABLES)
+    have = {r['name'] for r in pcon.execute('PRAGMA table_info(businesses)')}
+    added = False
+    for col, definition in BUSINESS_COLUMNS:
+        if col not in have:
+            pcon.execute(f'ALTER TABLE businesses ADD COLUMN {col} {definition}')
+            added = True
+    if added:  # businesses that existed before subscriptions keep working as they did: no limits
+        pcon.execute('UPDATE businesses SET max_users=0, max_branches=0, max_storage_mb=0 WHERE end_date IS NULL')
+    for k, v in SETTINGS.items():
+        pcon.execute('INSERT OR IGNORE INTO platform_settings(key, value) VALUES (?, ?)', (k, v))
+
+
+def first_admins(pcon, platform):
+    """The first time: each Super Admin of the businesses can log in to Mizan Platform with the same
+    username and password they had that day (a separate account from then on)."""
+    if pcon.execute('SELECT 1 FROM platform_admins LIMIT 1').fetchone():
+        return
+    for lg in pcon.execute('SELECT * FROM logins WHERE is_super=1 ORDER BY business_id').fetchall():
+        b = pcon.execute('SELECT * FROM businesses WHERE id=?', (lg['business_id'],)).fetchone()
+        if not b:
+            continue
+        bcon = core.connect(core.business_file(platform, b))
+        try:
+            u = bcon.execute('SELECT * FROM users WHERE username=?', (lg['username'],)).fetchone()
+        finally:
+            bcon.close()
+        if u:
+            pcon.execute('INSERT OR IGNORE INTO platform_admins(username, full_name, password_hash) VALUES (?,?,?)',
+                         (u['username'], u['full_name'], u['password_hash']))
+
+
+# ---------------------------------------------------------------- settings
+def settings():
+    if 'psettings' not in g:
+        s = dict(SETTINGS)
+        s.update({r['key']: r['value'] for r in core.get_platform().execute('SELECT * FROM platform_settings')})
+        g.psettings = s
+    return g.psettings
+
+
+def num(key, default=0):
+    try:
+        return int(settings().get(key) or default)
+    except ValueError:
+        return default
+
+
+def log(action, details='', business_id=None):
+    core.get_platform().execute('INSERT INTO platform_log(admin, business_id, action, details) VALUES (?,?,?,?)',
+                                (g.padmin['username'] if g.get('padmin') else '', business_id, action, details))
+
+
+# ---------------------------------------------------------------- dates and states
+def add_months(d, n):
+    m = d.month - 1 + n
+    y, m = d.year + m // 12, m % 12 + 1
+    return date(y, m, min(d.day, calendar.monthrange(y, m)[1]))
+
+
+def day(text):
+    try:
+        return date.fromisoformat(str(text)[:10]) if text else None
+    except ValueError:
+        return None
+
+
+def state(b, today=None):
+    if not b['active']:
+        return 'Deactivated'
+    if b['suspended']:
+        return 'Suspended'
+    end = day(b['end_date'])
+    if not end:
+        return 'No end date'
+    t = today or date.today()
+    if t <= end:
+        if b['trial']:
+            return 'Trial'
+        return 'Due soon' if (end - t).days < num('due_soon_days', 7) else 'Active'
+    return 'Grace' if (t - end).days <= num('grace_days', 7) else 'Read-only'
+
+
+def info(b, today=None):
+    """What a page needs to know about a business's subscription."""
+    t = today or date.today()
+    end = day(b['end_date'])
+    st = state(b, t)
+    return {'state': st, 'badge': BADGE.get(st, ''), 'end': end, 'trial': bool(b['trial']),
+            'days_left': (end - t).days if end else None,
+            'read_only_from': end + timedelta(days=num('grace_days', 7) + 1) if end else None,
+            'price': price_of(b), 'read_only': st == 'Read-only'}
+
+
+def banner(i, is_admin):
+    """(level, text) for the bar at the top of every page of a business, or None."""
+    st, end = i['state'], i['end']
+    if st == 'Trial' and is_admin:
+        return 'warn', f"Free trial: {i['days_left']} day{'s' if i['days_left'] != 1 else ''} left (until {end:%d %b %Y})."
+    if st == 'Due soon' and is_admin:
+        return 'warn', f"Your Mizan subscription ends on {end:%d %b %Y}. Please renew to keep working without a break."
+    if st == 'Grace':
+        return 'error', (f"Your Mizan subscription ended on {end:%d %b %Y}. From {i['read_only_from']:%d %b %Y} "
+                         'Mizan becomes read-only. ' + ('Please renew.' if is_admin else 'Please tell your administrator.'))
+    if st == 'Read-only':
+        return 'error', ('Your Mizan subscription has ended, so Mizan is read-only: you can view, print and export, '
+                         'but not record new work. ' + ('Renew to continue.' if is_admin else 'Please tell your administrator.'))
+    return None
+
+
+# ---------------------------------------------------------------- prices and limits
+def price_of(b):
+    return b['price'] if b['price'] is not None else num('price_month', 100000)
+
+
+def amounts(monthly, months):
+    """(amount before VAT, VAT, total) for some months at a monthly price."""
+    rate = num('vat_rate', 15)
+    sub = monthly * months
+    if settings().get('price_includes_vat') == '1':
+        amount = core.rnd(sub * 100 / (100 + rate))
+        return amount, sub - amount, sub
+    vat = core.rnd(sub * rate / 100)
+    return sub, vat, sub + vat
+
+
+def limit(b, kind):
+    """Maximum users / branches / storage_mb for a business (0 = no limit)."""
+    v = b[f'max_{kind}']
+    return num(f'max_{kind}', 0) if v is None else v
+
+
+def check_limit(kind, adding=1):
+    """Refuse to add a user or branch above the business's limit (inside a business request)."""
+    b = g.get('business')
+    if not b:
+        return
+    b = core.get_platform().execute('SELECT * FROM businesses WHERE id=?', (b['id'],)).fetchone()
+    top = limit(b, kind)
+    if not top:
+        return
+    table = 'users' if kind == 'users' else 'branches'
+    have = core.get_db().execute(f'SELECT COUNT(*) FROM {table} WHERE active=1').fetchone()[0]
+    if have + adding > top:
+        word = 'active users' if kind == 'users' else 'active branches'
+        raise RuleError(f'Your Mizan subscription allows up to {top} {word}, and you have {have}. '
+                        'Deactivate one, or contact AG Software PLC to raise the limit.')
+
+
+def storage_bytes(path, business_id):
+    """Space a business uses: its database (file or PostgreSQL schema) plus its logo."""
+    size = 0
+    if pgdb.enabled():
+        con = core.connect(path)
+        try:
+            size = con.execute("SELECT COALESCE(SUM(pg_total_relation_size(c.oid)), 0) FROM pg_class c "
+                               "JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=? AND c.relkind='r'",
+                               (pgdb.schema_for(path),)).fetchone()[0]
+        finally:
+            con.close()
+    else:
+        for suffix in ('', '-wal'):
+            if os.path.exists(path + suffix):
+                size += os.path.getsize(path + suffix)
+    logos = os.path.join(core.files_dir(), 'logos')
+    for ext in ('.png', '.jpg', '.jpeg'):
+        f = os.path.join(logos, f'business-{business_id}{ext}')
+        if os.path.exists(f):
+            size += os.path.getsize(f)
+    return int(size or 0)
+
+
+def usage(b):
+    """Users, branches, products, sales this month, storage and last login of one business."""
+    path = core.business_file(core.platform_path(), b)
+    out = {'users': 0, 'branches': 0, 'products': 0, 'sales': 0, 'sales_total': 0, 'last_login': '', 'storage': 0}
+    if not core.db_exists(path):
+        return out
+    con = core.connect(path)
+    try:
+        one = lambda sql, *a: con.execute(sql, a).fetchone()[0]  # noqa: E731
+        month = date.today().replace(day=1).isoformat()
+        out.update(users=one('SELECT COUNT(*) FROM users WHERE active=1'),
+                   branches=one('SELECT COUNT(*) FROM branches WHERE active=1'),
+                   products=one('SELECT COUNT(*) FROM products WHERE active=1'),
+                   sales=one('SELECT COUNT(*) FROM sales WHERE date >= ?', month),
+                   sales_total=one('SELECT COALESCE(SUM(total), 0) FROM sales WHERE date >= ?', month),
+                   last_login=one("SELECT MAX(at) FROM audit_log WHERE action='login'") or '')
+    finally:
+        con.close()
+    out['storage'] = storage_bytes(path, b['id'])
+    return out
+
+
+def mb(n):
+    return f'{(n or 0) / 1048576:,.1f}'
+
+
+# ---------------------------------------------------------------- payments
+def next_period(b, months, today=None):
+    """The period a payment pays for. Paying before the end (or in the grace days) continues from the old
+    end date, so a late payment gives no free days; a business that was read-only starts again today."""
+    t = today or date.today()
+    end = day(b['end_date'])
+    if end and (t - end).days <= num('grace_days', 7):
+        start = end + timedelta(days=1)
+    else:
+        start = t
+    return start, add_months(start, months) - timedelta(days=1)
+
+
+def confirm_payment(pid, months=None, admin=''):
+    """Confirm a payment: it gets the next invoice number and the business's end date moves forward."""
+    p = core.get_platform()
+    with core.tx(p):
+        pay = p.execute('SELECT * FROM payments WHERE id=?', (pid,)).fetchone()
+        if not pay or pay['status'] == 'confirmed':
+            raise RuleError('This payment is already confirmed.' if pay else 'Payment not found.')
+        b = p.execute('SELECT * FROM businesses WHERE id=?', (pay['business_id'],)).fetchone()
+        months = months or pay['months']
+        if months < 1 or months > 36:
+            raise RuleError('Months must be between 1 and 36.')
+        amount, vat, total = amounts(price_of(b), months)
+        start, end = next_period(b, months)
+        n = (p.execute('SELECT COUNT(*) FROM payments WHERE invoice_no IS NOT NULL').fetchone()[0] or 0) + 1
+        while p.execute('SELECT 1 FROM payments WHERE invoice_no=?', (f'INV-{n:06d}',)).fetchone():
+            n += 1
+        p.execute("UPDATE payments SET status='confirmed', months=?, amount=?, vat=?, total=?, invoice_no=?, "
+                  "period_from=?, period_to=?, confirmed_by=?, confirmed_at=datetime('now','localtime') WHERE id=?",
+                  (months, amount, vat, total, f'INV-{n:06d}', start.isoformat(), end.isoformat(), admin, pid))
+        p.execute('UPDATE businesses SET end_date=?, trial=0 WHERE id=?', (end.isoformat(), b['id']))
+    return f'INV-{n:06d}', end
+
+
+def add_payment(business_id, paid_on, months, reference, method='Bank transfer', note='', sent_by='',
+                total=None):
+    """A payment told by the business (pending) or typed by the Super Admin (then confirmed at once)."""
+    if not day(paid_on):
+        raise RuleError('Enter the date of the payment.')
+    if months < 1 or months > 36:
+        raise RuleError('Months must be between 1 and 36.')
+    if not reference.strip():
+        raise RuleError('Enter the bank TT / transaction number.')
+    p = core.get_platform()
+    b = p.execute('SELECT * FROM businesses WHERE id=?', (business_id,)).fetchone()
+    if not b:
+        raise RuleError('Choose a business.')
+    amount, vat, due = amounts(price_of(b), months)
+    return p.execute('INSERT INTO payments(business_id, paid_on, months, amount, vat, total, method, reference, note, '
+                     'sent_by) VALUES (?,?,?,?,?,?,?,?,?,?)',
+                     (business_id, paid_on, months, amount, vat, due if total is None else total, method,
+                      reference.strip(), note.strip(), sent_by)).lastrowid
+
+
+def invoice_pdf(pay, b):
+    """A4 VAT invoice and receipt for a confirmed payment."""
+    import pdfout
+    s = settings()
+    fm = core.fmt_money
+    doc = pdfout.PDF(f"Invoice {pay['invoice_no']}")
+    L, R = 42, doc.W - 42
+    grey, dark, blue = (0.42, 0.45, 0.5), (0.1, 0.12, 0.16), (0.12, 0.3, 0.62)
+    y = 42
+    with open(os.path.join(core.BASE_DIR, 'static', 'ag-mark.png'), 'rb') as fh:
+        lw = doc.image(fh.read(), L, y, 56, 56)
+    x0 = L + (lw + 12 if lw else 0)
+    doc.text(x0, y + 14, s['company_name'], 15, True, color=dark)
+    yy = y + 28
+    for line in [s['company_address'], ' · '.join(v for v in (s['company_phone'], s['company_email']) if v),
+                 ' · '.join(v for v in (('TIN: ' + s['company_tin']) if s['company_tin'] else '',
+                                        ('VAT reg. no: ' + s['company_vat_no']) if s['company_vat_no'] else '') if v)]:
+        if line:
+            doc.text(x0, yy, line, 9, color=grey)
+            yy += 12
+    doc.text(R, y + 14, 'TAX INVOICE / RECEIPT', 14, True, 'right', blue)
+    doc.text(R, y + 30, pay['invoice_no'], 10, True, 'right', dark)
+    doc.text(R, y + 44, 'PAID', 9, True, 'right', (0.1, 0.45, 0.25))
+    y = max(yy, y + 60) + 10
+    doc.line(L, y, R, y, 1, blue)
+    y += 18
+    left = [('Customer', b['name']), ('TIN', b['tin']), ('Address', b['address']), ('Phone', b['phone'])]
+    right = [('Invoice date', (pay['confirmed_at'] or '')[:10]), ('Paid on', pay['paid_on']),
+             ('Method', pay['method']), ('Reference', pay['reference'])]
+    ly = ry = y
+    for k, v in left:
+        if v:
+            doc.text(L, ly, k, 8, color=grey)
+            for t in pdfout.wrap(v, 10, 220, bold=(k == 'Customer')):
+                doc.text(L + 58, ly, t, 10, k == 'Customer', color=dark)
+                ly += 13
+    for k, v in right:
+        if v:
+            doc.text(R - 220, ry, k, 8, color=grey)
+            doc.text(R - 150, ry, v, 10, color=dark)
+            ry += 13
+    y = max(ly, ry) + 14
+    doc.rect(L, y, R - L, 18, (0.92, 0.94, 0.98))
+    for x, label, al in ((L + 4, 'Description', 'left'), (R - 200, 'Months', 'right'),
+                         (R - 100, 'Price / month', 'right'), (R - 4, 'Amount', 'right')):
+        doc.text(x, y + 12.5, label, 8.5, True, al, dark)
+    y += 18
+    monthly = core.rnd(pay['amount'] / pay['months']) if pay['months'] else pay['amount']
+    doc.text(L + 4, y + 13, f"Mizan subscription, {pay['period_from']} to {pay['period_to']}", 9.5, color=dark)
+    doc.text(R - 200, y + 13, str(pay['months']), 9.5, align='right', color=dark)
+    doc.text(R - 100, y + 13, fm(monthly), 9.5, align='right', color=dark)
+    doc.text(R - 4, y + 13, fm(pay['amount']), 9.5, align='right', color=dark)
+    y += 22
+    doc.line(L, y, R, y, 0.4, (0.85, 0.86, 0.88))
+    y += 16
+    for label, v in (('Subtotal (before VAT)', pay['amount']), (f"VAT {s['vat_rate']}%", pay['vat'])):
+        doc.text(R - 100, y, label, 9.5, align='right', color=grey)
+        doc.text(R - 4, y, fm(v), 9.5, True, 'right', dark)
+        y += 15
+    doc.rect(R - 250, y, 250, 24, blue)
+    doc.text(R - 240, y + 16, 'TOTAL PAID (ETB)', 11, True, color=(1, 1, 1))
+    doc.text(R - 8, y + 16, fm(pay['total']), 12, True, 'right', (1, 1, 1))
+    y += 44
+    for text in (s['bank_details'], s['invoice_note']):
+        for line in pdfout.wrap(text or '', 9, R - L):
+            if line:
+                doc.text(L, y, line, 9, color=dark)
+            y += 12
+        y += 6
+    doc.text(doc.W / 2, doc.H - 24, f"{s['company_name']} · {pay['invoice_no']}", 7.5, align='center', color=grey)
+    return doc.output()
+
+
+def platform_settings_save(form):
+    p = core.get_platform()
+    for k in SETTINGS:
+        if k not in form and k != 'price_includes_vat':
+            continue
+        v = form.get(k, '').strip()
+        if k == 'price_month':
+            v = str(core.parse_money(v, 'Price per month', allow_zero=False))
+        elif k == 'price_includes_vat':
+            v = '1' if v else '0'
+        elif k in ('vat_rate', 'trial_days', 'grace_days', 'due_soon_days', 'max_users', 'max_branches',
+                   'max_storage_mb'):
+            if not v.isdigit():
+                raise RuleError('Numbers of days, limits and the VAT rate must be whole numbers (0 or more).')
+        p.execute('INSERT OR REPLACE INTO platform_settings(key, value) VALUES (?, ?)', (k, v))
+    g.pop('psettings', None)
+
+
+def subscription_of(business_id):
+    """The current business's row with its subscription information (for its own pages)."""
+    b = core.get_platform().execute('SELECT * FROM businesses WHERE id=?', (business_id,)).fetchone()
+    return b, (info(b) if b else None)

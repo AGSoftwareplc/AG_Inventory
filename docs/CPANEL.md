@@ -75,6 +75,10 @@ on the internet.
 
 Turn on HTTPS: cPanel → **SSL/TLS Status** → run **AutoSSL** for the domain, then always use `https://`.
 
+Subscriptions, payments and VAT invoices are managed in **Mizan Platform** at `https://<your domain>/platform`
+(its own login; see *Mizan as a service* in the README). Open **Settings** there first: set the bank account,
+TIN and VAT registration number printed on invoices, and change the platform password.
+
 ## Step 7. Bring your existing data (optional)
 
 To move the businesses from a shop PC or server (SQLite files) into PostgreSQL, once:
@@ -110,6 +114,8 @@ choose a backup `.db` file made on the PC.
 2. Copy the new files over `/home/appmizan/mizan`, but **keep** the folders `data` and `backups`.
 3. On the app page: **Run Pip Install** (`requirements-postgres.txt`) and **Restart**.
    New tables and columns are added to every business automatically.
+   The first start after the update that adds Mizan Platform copies each Super Admin's username and password
+   to the `/platform` login; existing businesses get no end date and no limits until you set them there.
 
 ## Troubleshooting
 

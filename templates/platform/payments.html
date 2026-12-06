@@ -1,0 +1,35 @@
+{% extends 'base.html' %}{% block title %}Payments · Mizan Platform{% endblock %}
+{% block topbar %}{% include 'platform/_nav.html' %}{% endblock %}
+{% block content %}
+<div class="head"><h1>Payments &amp; invoices</h1></div>
+
+<h2>Waiting for you to confirm</h2>
+<p class="muted">Businesses tell us here when they have paid. Check the TT number on the bank statement, then confirm (the end date moves and the VAT invoice is made) or reject with a reason.</p>
+{% if pending %}<div class="card tablewrap" style="padding:0"><table><tr><th>Business</th><th>Paid on</th><th>TT / reference</th><th class="n">Amount sent</th><th class="n">Expected</th><th>Sent by</th><th>Confirm</th><th>Reject</th></tr>
+{% for y in pending %}<tr><td>{{ y.name }}</td><td>{{ y.paid_on }}</td><td><b>{{ y.reference }}</b>{% if y.note %}<div class="muted">{{ y.note }}</div>{% endif %}</td>
+<td class="n">{{ y.total|money }}</td><td class="n">{{ (y.amount + y.vat)|money }}<div class="muted">{{ y.months }} month{{ 's' if y.months != 1 }}</div></td><td>{{ y.sent_by }}</td>
+<td><form method="post" class="unitadd">{{ csrf() }}<input type="hidden" name="pid" value="{{ y.id }}"><input name="months" inputmode="numeric" value="{{ y.months }}" style="max-width:60px" title="Months"><button name="confirm" value="1" class="small">Confirm</button></form></td>
+<td><form method="post" class="unitadd">{{ csrf() }}<input type="hidden" name="pid" value="{{ y.id }}"><input name="note" placeholder="Reason" style="max-width:140px"><button name="reject" value="1" class="small light">Reject</button></form></td></tr>{% endfor %}</table></div>
+{% else %}<p class="muted">Nothing waiting.</p>{% endif %}
+
+<h2>Record a bank payment</h2>
+<form method="post" class="card">{{ csrf() }}<div class="grid">
+<div><label>Business *</label><select name="business_id" required><option value="">Choose…</option>{% for b in bizs %}<option value="{{ b.id }}" {{ 'selected' if kept('business_id')|string == b.id|string }}>{{ b.name }} ({{ b.code }})</option>{% endfor %}</select></div>
+<div><label>Paid on *</label><input type="date" name="paid_on" value="{{ kept('paid_on', today) }}" required></div>
+<div><label>Months *</label><input name="months" inputmode="numeric" value="{{ kept('months', '1') }}" required></div>
+<div><label>TT / transaction number *</label><input name="reference" value="{{ kept('reference') }}" required></div>
+<div><label>Method</label><select name="method">{% for m in ['Bank transfer', 'Bank deposit', 'Cheque', 'Cash'] %}<option>{{ m }}</option>{% endfor %}</select></div>
+<div><label>Note</label><input name="note" value="{{ kept('note') }}"></div>
+</div><div class="actions"><button class="small">Record payment and make invoice</button></div></form>
+
+<h2>Invoices and payments</h2>
+<form class="filters" method="get"><label>Month paid</label><input type="month" name="month" value="{{ month }}"><button class="small">Show</button>{% if month %}<a href="{{ url_for('platform.payments') }}">All</a>{% endif %}</form>
+<div class="card tablewrap" style="padding:0"><table><tr><th>Invoice</th><th>Business</th><th>Paid on</th><th>Period</th><th class="n">Before VAT</th><th class="n">VAT</th><th class="n">Total</th><th>Reference</th><th>Status</th></tr>
+{% for y in rows %}<tr><td>{% if y.invoice_no %}<a href="{{ url_for('platform.invoice', pid=y.id) }}" target="_blank">{{ y.invoice_no }}</a>{% endif %}</td>
+<td><a href="{{ url_for('platform.business', bid=y.business_id) }}">{{ y.name }}</a></td><td>{{ y.paid_on }}</td>
+<td>{% if y.period_from %}{{ y.period_from }} to {{ y.period_to }}{% endif %}</td>
+<td class="n">{{ y.amount|money }}</td><td class="n">{{ y.vat|money }}</td><td class="n">{{ y.total|money }}</td><td>{{ y.reference }}</td>
+<td><span class="badge {{ 'ok' if y.status == 'confirmed' else 'err' }}">{{ y.status }}</span>{% if y.status == 'rejected' %}<div class="muted">{{ y.note }}</div>{% endif %}</td></tr>
+{% else %}<tr><td colspan="9" class="muted">No payments yet.</td></tr>{% endfor %}
+{% if rows %}<tr><th colspan="4">Confirmed total</th><th class="n">{{ sums[0]|money }}</th><th class="n">{{ sums[1]|money }}</th><th class="n">{{ sums[2]|money }}</th><th colspan="2"></th></tr>{% endif %}</table></div>
+{% endblock %}

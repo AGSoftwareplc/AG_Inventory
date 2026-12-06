@@ -11,6 +11,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 import core
 import pgdb
+import saas
 from core import (BASE_DIR, audit, can, check_csrf, close_db, csrf_field, fmt_money, fmt_qty,
                   get_db, load_user, login_required, money_input, once_field, setting, tx)
 
@@ -27,6 +28,9 @@ def login():
         if login and core.use_business(login['business_id']):
             u = get_db().execute('SELECT * FROM users WHERE username=?', (name,)).fetchone()
         if u and u['active'] and check_password_hash(u['password_hash'], request.form.get('password', '')):
+            if g.business['suspended']:
+                flash('This business account is suspended. Please contact AG Software PLC.', 'error')
+                return render_template('login.html')
             session.clear()
             session['uid'], session['bid'] = u['id'], login['business_id']
             g.user = u
@@ -138,8 +142,8 @@ def create_app(database=None, testing=False):
                                  os.path.join(os.path.dirname(os.path.abspath(app.config['DATABASE'])), 'platform.db'))
     core.init_platform(app.config['PLATFORM_DB'], app.config['DATABASE'], app.config['BACKUP_DIR'])
 
-    import admin, contacts, expenses, inventory, products, projects, purchases, reports, sales
-    for bp in (auth, reports.dash, admin.bp, contacts.bp, expenses.bp, inventory.bp, products.bp,
+    import admin, contacts, expenses, inventory, mizan_platform, products, projects, purchases, reports, sales
+    for bp in (auth, reports.dash, admin.bp, contacts.bp, expenses.bp, inventory.bp, mizan_platform.bp, products.bp,
                projects.bp, purchases.bp, reports.bp, sales.bp):
         app.register_blueprint(bp)
 
@@ -152,6 +156,12 @@ def create_app(database=None, testing=False):
         load_user()
         check_csrf()
         core.drop_kept()
+        g.sub = saas.info(g.business) if g.user else None
+        # subscription ended (after the grace days): the business can look, print and export, not record
+        if g.sub and g.sub['read_only'] and request.method == 'POST' and request.endpoint not in saas.READ_ONLY_ALLOWED:
+            flash('Your Mizan subscription has ended, so nothing new can be saved. '
+                  'You can still view, print and export. Renew under Admin → Subscription.', 'error')
+            return redirect(request.referrer or url_for('dash.index'))
         # a password reset to the default must be changed before anything else
         if g.user and g.user['must_change'] and request.endpoint not in ('auth.password', 'auth.logout', 'auth.logo'):
             flash('Your password was reset. Please choose a new password to continue.', 'error')
@@ -169,7 +179,8 @@ def create_app(database=None, testing=False):
     @app.context_processor
     def ctx():
         low = low_stock_count() if g.get('user') and can('inventory') else 0
-        return {'low_stock': low, 'currency': setting('currency')}
+        sub_bar = saas.banner(g.sub, g.user['role'] == core.ADMIN) if g.get('sub') else None
+        return {'low_stock': low, 'currency': setting('currency'), 'sub_bar': sub_bar}
 
     @app.errorhandler(403)
     def forbidden(_e):

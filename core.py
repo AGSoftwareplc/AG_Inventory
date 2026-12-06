@@ -456,6 +456,9 @@ def init_platform(platform, first_db, backup_dir=None):
         bcon = connect(path)
         sync_logins(pcon, b['id'], bcon)
         bcon.close()
+    import saas  # subscriptions, payments and the Mizan Platform administrators
+    saas.init(pcon)
+    saas.first_admins(pcon, platform)
     pcon.close()
 
 
@@ -843,7 +846,7 @@ def load_user():
     uid, bid = session.get('uid'), session.get('bid', 1)
     if uid and use_business(bid):
         u = get_db().execute('SELECT * FROM users WHERE id=? AND active=1', (uid,)).fetchone()
-        if u:
+        if u and not g.business['suspended']:
             g.user = u
             g.perms = {r['perm'] for r in get_db().execute(
                 'SELECT perm FROM role_permissions WHERE role=?', (u['role'],))}

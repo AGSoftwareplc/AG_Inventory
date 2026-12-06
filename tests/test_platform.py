@@ -1,0 +1,227 @@
+"""Mizan Platform (SaaS): subscriptions, states, limits, payments and VAT invoices."""
+import os
+import sys
+import tempfile
+import unittest
+from datetime import date, timedelta
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from app import create_app  # noqa: E402
+import core  # noqa: E402
+import saas  # noqa: E402
+
+
+class PlatformTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.dbfile = os.path.join(self.tmp, 'test.db')
+        self.app = create_app(self.dbfile, testing=True)
+        self.app.config['BACKUP_DIR'] = os.path.join(self.tmp, 'backups')
+        self.c = self.app.test_client()
+        self.plogin('admin', 'admin123')
+
+    def tearDown(self):
+        if core.pgdb.enabled():  # each test made its own schemas: remove them
+            con = core.connect(self.app.config['PLATFORM_DB'])
+            files = [core.business_file(self.app.config['PLATFORM_DB'], b)
+                     for b in con.execute('SELECT * FROM businesses').fetchall()]
+            con.close()
+            for f in files + [self.app.config['PLATFORM_DB']]:
+                core.drop_db(f)
+
+    def post(self, url, data=None, **kw):
+        with self.c.session_transaction() as s:
+            s.setdefault('csrf', 'testtoken')
+            tok = s['csrf']
+        return self.c.post(url, data=dict(data or {}, csrf_token=tok), **kw)
+
+    def plogin(self, user, pw):
+        self.c.get('/platform/logout')
+        r = self.post('/platform/login', {'username': user, 'password': pw})
+        self.assertEqual(r.status_code, 302, 'platform login failed')
+
+    def platform(self):
+        return core.connect(self.app.config['PLATFORM_DB'])
+
+    def biz(self, bid):
+        con = self.platform()
+        try:
+            return con.execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+        finally:
+            con.close()
+
+    def set_biz(self, bid, **cols):
+        con = self.platform()
+        try:
+            for k, v in cols.items():
+                con.execute(f'UPDATE businesses SET {k}=? WHERE id=?', (v, bid))
+        finally:
+            con.close()
+
+    def new_business(self, trial=True):
+        data = {'name': 'Second Shop', 'code': 'sec', 'admin_username': 'owner2', 'admin_name': 'Owner Two',
+                'admin_password': 'secret2', 'phone': '0911'}
+        if trial:
+            data['trial'] = '1'
+        r = self.post('/platform/businesses', data)
+        self.assertEqual(r.status_code, 302)
+        return 2
+
+    def state(self, b):
+        with self.app.test_request_context():
+            return saas.state(b)
+
+    def shop_login(self, user, pw, ok=True):
+        self.c.get('/logout')
+        r = self.post('/login', {'username': user, 'password': pw})
+        if ok:
+            self.assertEqual(r.status_code, 302, 'shop login failed')
+        return r
+
+    # ---------------------------------------------------------------- login
+    def test_separate_platform_login(self):
+        # the Super Admin of the day became a platform administrator with the same password
+        self.assertEqual(self.c.get('/platform/').status_code, 200)
+        self.c.get('/platform/logout')
+        self.assertEqual(self.c.get('/platform/').status_code, 302)
+        r = self.post('/platform/login', {'username': 'cashier', 'password': 'cashier123'}, follow_redirects=True)
+        self.assertIn(b'Wrong username or password', r.data)
+        # a shop login does not open the platform
+        self.shop_login('admin', 'admin123')
+        self.assertEqual(self.c.get('/platform/businesses').status_code, 302)
+
+    def test_existing_businesses_keep_working(self):
+        b = self.biz(1)
+        self.assertIsNone(b['end_date'])
+        self.assertEqual(self.state(b), 'No end date')
+        self.assertEqual((b['max_users'], b['max_branches']), (0, 0))  # no limits for what was there before
+
+    # ---------------------------------------------------------------- trial, states, read-only, suspend
+    def test_new_business_trial_and_states(self):
+        bid = self.new_business()
+        b = self.biz(bid)
+        self.assertEqual(b['trial'], 1)
+        self.assertEqual(b['end_date'], (date.today() + timedelta(days=29)).isoformat())
+        with self.app.test_request_context():
+            self.assertEqual(saas.state(b), 'Trial')
+            row = dict(b, trial=0)
+            t = date.today()
+            for end, want in ((t + timedelta(days=30), 'Active'), (t + timedelta(days=3), 'Due soon'),
+                              (t - timedelta(days=3), 'Grace'), (t - timedelta(days=8), 'Read-only')):
+                row['end_date'] = end.isoformat()
+                self.assertEqual(saas.state(row), want, end)
+            self.assertEqual(saas.state(dict(row, suspended=1)), 'Suspended')
+            self.assertEqual(saas.state(dict(row, active=0)), 'Deactivated')
+        self.assertIn('Second Shop', self.c.get('/platform/businesses?state=Trial').data.decode())
+        self.set_biz(bid, end_date=(date.today() + timedelta(days=5)).isoformat())
+        self.assertIn('Second Shop', self.c.get('/platform/').data.decode())  # trial ending soon
+
+    def test_read_only_after_grace(self):
+        bid = self.new_business()
+        self.set_biz(bid, end_date=(date.today() - timedelta(days=10)).isoformat(), trial=0)
+        self.shop_login('owner2', 'secret2')
+        html = self.c.get('/').data.decode()
+        self.assertIn('Mizan is read-only', html)
+        r = self.post('/products/categories', {'name': 'Drinks'}, follow_redirects=True)
+        self.assertIn(b'nothing new can be saved', r.data)
+        con = core.connect(core.business_file(self.app.config['PLATFORM_DB'], self.biz(bid)))
+        self.assertIsNone(con.execute("SELECT 1 FROM categories WHERE name='Drinks'").fetchone())
+        con.close()
+        self.assertEqual(self.c.get('/admin/subscription').status_code, 200)  # can still see how to pay
+
+    def test_grace_banner_and_suspend(self):
+        bid = self.new_business()
+        self.set_biz(bid, end_date=(date.today() - timedelta(days=2)).isoformat(), trial=0)
+        self.shop_login('owner2', 'secret2')
+        self.assertIn('becomes read-only', self.c.get('/').data.decode())
+        self.plogin('admin', 'admin123')
+        self.post(f'/platform/businesses/{bid}', {'what': 'suspend', 'reason': 'unpaid'})
+        r = self.shop_login('owner2', 'secret2', ok=False)
+        self.assertIn(b'suspended', r.data)
+        self.plogin('admin', 'admin123')
+        self.post(f'/platform/businesses/{bid}', {'what': 'unsuspend'})
+        self.shop_login('owner2', 'secret2')
+
+    # ---------------------------------------------------------------- limits
+    def test_user_and_branch_limits(self):
+        bid = self.new_business()
+        self.post(f'/platform/businesses/{bid}', {'what': 'limits', 'max_users': '2', 'max_branches': '1',
+                                                  'max_storage_mb': ''})
+        self.shop_login('owner2', 'secret2')
+        user = {'full_name': 'A', 'role': 'Cashier', 'password': 'secret1', 'active': '1', 'branch': ['1'],
+                'once': 'a1'}
+        self.post('/admin/users/new', dict(user, username='sec.a'))
+        r = self.post('/admin/users/new', dict(user, username='sec.b', once='a2'), follow_redirects=True)
+        self.assertIn(b'allows up to 2 active users', r.data)
+        r = self.post('/admin/branches/new', {'code': 'B2', 'name': 'Bole', 'active': '1'}, follow_redirects=True)
+        self.assertIn(b'allows up to 1 active branches', r.data)
+        self.assertIn(b'Subscription', self.c.get('/admin/subscription').data)
+
+    # ---------------------------------------------------------------- payments and invoices
+    def test_payment_sent_confirmed_and_invoice(self):
+        bid = self.new_business()
+        trial_end = date.fromisoformat(self.biz(bid)['end_date'])
+        self.shop_login('owner2', 'secret2')
+        r = self.post('/admin/subscription', {'paid_on': date.today().isoformat(), 'months': '2',
+                                              'total': '2,300', 'reference': 'TT-555'}, follow_redirects=True)
+        self.assertIn(b'will check the bank', r.data)
+        self.plogin('admin', 'admin123')
+        html = self.c.get('/platform/payments').data.decode()
+        self.assertIn('TT-555', html)
+        con = self.platform()
+        pid = con.execute("SELECT id FROM payments WHERE reference='TT-555'").fetchone()['id']
+        con.close()
+        r = self.post('/platform/payments', {'pid': pid, 'confirm': '1', 'months': '2'}, follow_redirects=True)
+        self.assertIn(b'INV-000001', r.data)
+        con = self.platform()
+        pay = con.execute('SELECT * FROM payments WHERE id=?', (pid,)).fetchone()
+        con.close()
+        # 1,000 a month before VAT, 15% VAT on top; paid during the trial: continues after the trial
+        self.assertEqual((pay['amount'], pay['vat'], pay['total']), (200000, 30000, 230000))
+        self.assertEqual(pay['period_from'], (trial_end + timedelta(days=1)).isoformat())
+        b = self.biz(bid)
+        self.assertEqual(b['trial'], 0)
+        self.assertEqual(b['end_date'], pay['period_to'])
+        pdf = self.c.get(f'/platform/invoice/{pid}')
+        self.assertEqual(pdf.mimetype, 'application/pdf')
+        self.assertTrue(pdf.data.startswith(b'%PDF'))
+        # the business downloads its own invoice, but not another business's
+        self.shop_login('owner2', 'secret2')
+        self.assertEqual(self.c.get(f'/admin/subscription/invoice/{pid}').status_code, 200)
+        self.shop_login('admin', 'admin123')
+        self.assertEqual(self.c.get(f'/admin/subscription/invoice/{pid}').status_code, 404)
+
+    def test_record_payment_after_read_only_starts_today(self):
+        bid = self.new_business()
+        self.set_biz(bid, end_date=(date.today() - timedelta(days=40)).isoformat(), trial=0)
+        r = self.post(f'/platform/businesses/{bid}', {'what': 'payment', 'paid_on': date.today().isoformat(),
+                                                      'months': '1', 'reference': 'TT-1'}, follow_redirects=True)
+        self.assertIn(b'Payment recorded', r.data)
+        con = self.platform()
+        pay = con.execute("SELECT * FROM payments WHERE reference='TT-1'").fetchone()
+        con.close()
+        self.assertEqual(pay['period_from'], date.today().isoformat())
+        self.assertEqual(self.state(self.biz(bid)), 'Active')
+        # rejecting a payment that a business sent
+        self.post(f'/platform/businesses/{bid}', {'what': 'extend', 'days': '7'})
+        self.assertEqual(self.biz(bid)['end_date'], (date.fromisoformat(pay['period_to']) + timedelta(days=7)).isoformat())
+
+    def test_settings_price_including_vat(self):
+        r = self.post('/platform/settings', {'what': 'settings', 'price_month': '1,150', 'price_includes_vat': '1',
+                                             'vat_rate': '15', 'trial_days': '30', 'grace_days': '7',
+                                             'due_soon_days': '7', 'max_users': '10', 'max_branches': '3',
+                                             'max_storage_mb': '500', 'company_name': 'AG Software PLC',
+                                             'bank_details': 'CBE 1000123456789'}, follow_redirects=True)
+        self.assertIn(b'Settings saved', r.data)
+        with self.app.test_request_context():
+            self.assertEqual(saas.amounts(115000, 1), (100000, 15000, 115000))
+        r = self.post('/platform/settings', {'what': 'admin', 'username': 'abebe', 'full_name': 'Abebe',
+                                             'password': 'longpass1'}, follow_redirects=True)
+        self.assertIn(b'can now log in', r.data)
+        self.plogin('abebe', 'longpass1')
+
+
+if __name__ == '__main__':
+    unittest.main()

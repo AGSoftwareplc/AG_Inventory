@@ -103,6 +103,18 @@ The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* 
 | Users and rights | **⚙ Admin → Users** and **⚙ Admin → Role permissions** (discounts, credit sales, price change at the POS, manual sales, see profit…). |
 | Branches and transfers | **⚙ Admin → Branches**, then **Stock → Transfers** to send stock between branches. |
 
+## Mizan as a service (Mizan Platform)
+
+When Mizan runs online for many businesses (for example on cPanel at appmizan.org), AG Software manages them in **Mizan Platform** at `/platform` (for example `https://appmizan.org/platform`). It has its own login and no shop pages.
+
+- **Login:** the first time after the update, each Super Admin can log in with the username and password they had in their business that day. From then on it is a separate account: change the password and add other platform administrators in **Settings**.
+- **Dashboard:** how many businesses are on Trial, Active, Due soon, Grace, Read-only, Suspended or Deactivated; revenue this month and last month (before VAT, VAT and total); payments to confirm; subscriptions and free trials ending in the next 14 days; businesses that ended without paying.
+- **Businesses:** search and filter by state, with users, branches, products, sales this month, storage and last login of each. **+ New business** creates one with its first administrator and starts the free trial. A business's page sets its end date and its own price, extends the date free of charge, sets its maximum users, branches and storage, suspends or deactivates it, records a payment and shows its payments, invoices and history.
+- **Payments & invoices:** businesses send their bank payments from **⚙ Admin → Subscription** with the TT number; check the bank, then **Confirm** (the end date moves forward and a numbered VAT invoice is made, `INV-000001` and so on) or **Reject** with a reason. A payment can also be recorded here directly. Every invoice opens as an A4 PDF.
+- **Settings:** price per month (default 1,000.00 ETB, VAT 15% added on top, or tick *The price already includes VAT*), free trial (30 days), grace days (7), warning days (7), default limits for new businesses, and the company details and bank account printed on invoices.
+
+How a business's subscription works: a paid month continues from the old end date (paying during the trial or the grace days gives no lost or free days); a business that had become read-only starts again from the day of payment. After the end date plus the grace days the business is read-only (it can look, print, export and download a backup, but not save). Suspended businesses cannot log in; deactivated ones have left. Businesses that existed before this update have no end date and no limits until you set them.
+
 ## Backup and restore
 
 - The app copies the database to the `backups` folder automatically once a day and keeps the last 30 copies.
@@ -143,7 +155,8 @@ core.py        database, money parsing, permissions  rules.py      ALL stock / c
 products.py    products and categories               inventory.py  stock, adjustments, stocktake
 purchases.py   purchase -> receive -> pay -> return  sales.py      POS, receipts, returns, cancel
 contacts.py    suppliers and customers               expenses.py   expenses
-reports.py     dashboard, reports, Excel export      admin.py      users, roles, settings, backup
+reports.py     dashboard, reports, Excel export      admin.py      users, roles, settings, backup, subscription
+saas.py        subscriptions, limits, payments, VAT invoices   mizan_platform.py  Mizan Platform pages (/platform)
 projects.py    projects, proposals, orders, issues   rules_orders.py  proposal / order / issue rules
 pdfout.py      proposal PDF (no extra package)       excelio.py    Excel / CSV import
 demo.py        demo businesses for showing the app (python demo.py / --remove)
