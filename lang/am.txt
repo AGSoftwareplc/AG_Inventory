@@ -1418,7 +1418,7 @@ As Super Admin you manage the businesses on this computer. Each business has its
 Data file = የመረጃ ፋይል
 yours = የእርስዎ
 Add a business = ንግድ ጨምር
-The new business starts empty with a Main branch. Its administrator logs in with the username above, then fills in the business profile and logo, branches, users and products. A closed business keeps its data, but nobody can log in to it. = አዲሱ ንግድ በዋና ቅርንጫፍ ባዶ ሆኖ ይጀምራል። አስተዳዳሪው ከላይ ባለው የተጠቃሚ ስም ገብቶ የንግድ መገለጫውንና አርማውን፣ ቅርንጫፎችን፣ ተጠቃሚዎችን እና ምርቶችን ይሞላል። የተዘጋ ንግድ መረጃውን ይይዛል፣ ግን ማንም ሊገባበት አይችልም።
+The new business starts empty with a Main branch, on the free trial set in Mizan Platform. Its administrator logs in with the username above, then fills in the business profile and logo, branches, users and products. A closed business keeps its data, but nobody can log in to it. = አዲሱ ንግድ በዋና ቅርንጫፍ ባዶ ሆኖ ይጀምራል፣ በሚዛን ፕላትፎርም በተቀመጠው ነፃ ሙከራ። አስተዳዳሪው ከላይ ባለው የተጠቃሚ ስም ገብቶ የንግድ መገለጫውንና አርማውን፣ ቅርንጫፎችን፣ ተጠቃሚዎችን እና ምርቶችን ይሞላል። የተዘጋ ንግድ መረጃውን ይይዛል፣ ግን ማንም ሊገባበት አይችልም።
 {} + VAT {}% {} = {} + ቫት {}% {}
 Storage {} MB = ማከማቻ {} ሜባ
 {} ETB per month = {} ብር በወር
@@ -1490,3 +1490,10 @@ Cashier 3 = ገንዘብ ተቀባይ 3
 Branch manager = የቅርንጫፍ ሥራ አስኪያጅ
 Store keeper = የመጋዘን ኃላፊ
 Auditor = ኦዲተር
+
+# ---- configurable free trial (Mizan Platform)
+Days to keep working after the trial ends (0 = read-only at once) = ሙከራው ካበቃ በኋላ መስራት የሚቻልባቸው ቀናት (0 = ወዲያውኑ ለንባብ ብቻ)
+Also give the new trial length to businesses on trial now (counted from the day each one started) = አዲሱን የሙከራ ርዝመት አሁን በሙከራ ላይ ላሉ ንግዶችም ስጥ (እያንዳንዱ ከጀመረበት ቀን ጀምሮ ይቆጠራል)
+Every new business starts on the free trial. A new trial length applies to businesses registered from now on; tick the box above to give it to the businesses on trial now as well. When a trial ends, the business keeps working for the days set above, then becomes read-only until it pays. Price changes apply to the next payment of every business without its own price. A business's own price is set on its page. = እያንዳንዱ አዲስ ንግድ በነፃ ሙከራ ይጀምራል። አዲስ የሙከራ ርዝመት ከአሁን በኋላ ለሚመዘገቡ ንግዶች ይሠራል፤ አሁን በሙከራ ላይ ላሉ ንግዶችም ለመስጠት ከላይ ያለውን ሳጥን ምልክት ያድርጉ። ሙከራ ሲያበቃ ንግዱ ከላይ ለተቀመጡት ቀናት መስራቱን ይቀጥላል፣ ከዚያ እስኪከፍል ድረስ ለንባብ ብቻ ይሆናል። የዋጋ ለውጦች የራሱ ዋጋ ለሌለው ለእያንዳንዱ ንግድ በሚቀጥለው ክፍያ ላይ ይሠራሉ። የንግድ የራሱ ዋጋ በገጹ ላይ ይቀመጣል።
+The free trial must be 1 to 365 days. = ነፃ ሙከራው ከ1 እስከ 365 ቀናት መሆን አለበት።
+New trial length applied to {} business(es) on trial now. = አዲሱ የሙከራ ርዝመት አሁን በሙከራ ላይ ላሉ {} ንግድ(ዶች) ተሰጥቷል።

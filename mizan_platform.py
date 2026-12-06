@@ -109,14 +109,10 @@ def businesses():
         f = request.form
         try:
             bid = core.create_business(f.get('name', ''), f.get('code', ''), f.get('admin_username', ''),
-                                       f.get('admin_name', ''), f.get('admin_password', ''))
-            p = core.get_platform()
-            end = None
-            if f.get('trial'):
-                end = (date.today() + timedelta(days=saas.num('trial_days', 30) - 1)).isoformat()
-            p.execute('UPDATE businesses SET end_date=?, trial=?, phone=?, email=?, contact=? WHERE id=?',
-                      (end, 1 if end else 0, f.get('phone', '').strip(), f.get('email', '').strip(),
-                       f.get('admin_name', '').strip(), bid))
+                                       f.get('admin_name', ''), f.get('admin_password', ''), trial=bool(f.get('trial')))
+            core.get_platform().execute('UPDATE businesses SET phone=?, email=?, contact=? WHERE id=?',
+                                        (f.get('phone', '').strip(), f.get('email', '').strip(),
+                                         f.get('admin_name', '').strip(), bid))
             saas.log('business_create', f"{f.get('code', '').upper()} {f.get('name', '')}", bid)
             flash(f"Business created. Its administrator logs in to Mizan as {f.get('admin_username', '').strip()}.", 'ok')
             return redirect(url_for('platform.business', bid=bid))
@@ -290,9 +286,14 @@ def settings():
         f, what = request.form, request.form.get('what')
         try:
             if what == 'settings':
+                old_days = saas.settings()['trial_days']
                 saas.platform_settings_save(f)
-                saas.log('settings_change')
+                saas.log('settings_change', f"trial {old_days} -> {saas.settings()['trial_days']} days")
                 flash('Settings saved.', 'ok')
+                if f.get('apply_trial'):  # businesses on trial now get the new length too
+                    n = saas.apply_trial_days(p)
+                    saas.log('trial_days_applied', f"{saas.settings()['trial_days']} days, {n} businesses")
+                    flash(f'New trial length applied to {n} business(es) on trial now.', 'ok')
             elif what == 'admin':
                 username, name, pw = f.get('username', '').strip(), f.get('full_name', '').strip(), f.get('password', '')
                 if not username or not name or len(pw) < 8:
