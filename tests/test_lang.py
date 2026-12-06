@@ -107,6 +107,19 @@ class LangTest(unittest.TestCase):
         ids = lambda s: re.findall(r'<section id="(help-[a-z]+)"', s)  # noqa: E731
         self.assertEqual(ids(en), ids(am))
 
+    def test_database_text_stays_as_typed(self):
+        # a user whose full name and role happen to be words in lang/am.txt
+        self.amharic()
+        self.login()
+        html = self.c.get('/admin/users').get_data(as_text=True)
+        self.assertNotIn('', html)
+        self.assertIn('>Store keeper<', html.replace('\n', ''))  # full name from the database
+        self.assertIn('ተጠቃሚዎች', html)                       # template text is still translated
+        html = self.c.get('/').get_data(as_text=True)
+        self.assertIn('My Shop', html)                            # business name
+        self.assertIn('Main branch', html)                        # branch name
+        self.assertNotIn('', self.c.get('/admin/settings').get_data(as_text=True))
+
 
 if __name__ == '__main__':
     unittest.main()
