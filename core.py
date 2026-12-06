@@ -68,7 +68,7 @@ DEFAULT_SETTINGS = {
     'shop_tin': '',
     'logo_file': '',
     'currency': 'ETB',
-    'payment_methods': 'Cash,Bank transfer,Mobile banking',
+    'payment_methods': 'Cash,Bank transfer,Mobile banking,telebirr',
     'units': 'pcs,kg,g,litre,ml,metre,box,pack,dozen,carton,bag,bottle,set,roll,hour,day,job',
     'receipt_footer': 'Thank you for shopping with us!',
     'allow_negative': '0',
@@ -261,6 +261,13 @@ def init_db(path, seed_starters=True, backup_dir=None):
         merged = split_units(','.join(have + used + ['hour', 'day', 'job']))
         con.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('units', ?)", (','.join(merged),))
         con.execute("INSERT INTO settings(key, value) VALUES ('units_list_v14', '1')")
+    if not con.execute("SELECT 1 FROM settings WHERE key='telebirr_v15'").fetchone():
+        # telebirr joins the payment methods of existing businesses once (an admin can take it off again)
+        row = con.execute("SELECT value FROM settings WHERE key='payment_methods'").fetchone()
+        if row and 'telebirr' not in row['value'].lower().replace(' ', ''):
+            con.execute("UPDATE settings SET value=? WHERE key='payment_methods'",
+                        (row['value'].rstrip(', ') + ',telebirr',))
+        con.execute("INSERT INTO settings(key, value) VALUES ('telebirr_v15', '1')")
     open_batches(con, path, backup_dir)
     if seed_starters:
         seed_users(con)

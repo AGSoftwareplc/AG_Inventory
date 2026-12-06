@@ -25,7 +25,7 @@
 <div><label>Months paid for *</label><input name="months" inputmode="numeric" value="{{ kept('months', '1') }}" required></div>
 <div><label>Amount paid (ETB) *</label><input name="total" inputmode="decimal" value="{{ kept('total', due[2]|money_input) }}" required></div>
 <div><label>TT / transaction number *</label><input name="reference" value="{{ kept('reference') }}" required></div>
-<div><label>Method</label><select name="method">{% for m in ['Bank transfer', 'Bank deposit', 'Cheque'] %}<option>{{ m }}</option>{% endfor %}</select></div>
+<div><label>Method</label><select name="method">{% for m in ['Bank transfer', 'Bank deposit', 'telebirr', 'Cheque'] %}<option>{{ m }}</option>{% endfor %}</select></div>
 <div><label>Note</label><input name="note" value="{{ kept('note') }}"></div>
 </div><div class="actions"><button>Send to AG Software</button></div></form>
 </div>
