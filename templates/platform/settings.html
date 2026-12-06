@@ -5,13 +5,14 @@
 <form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="settings">
 <h2 style="margin-top:0">Price, trial and limits</h2><div class="grid">
 {% for k, label in labels %}{% if k == 'company_name' %}</div><h2>On invoices</h2><div class="grid">{% endif %}
-<div><label>{{ label }}</label><input name="{{ k }}" value="{{ s[k]|int|money_input if k == 'price_month' else s[k] }}" {{ 'inputmode=decimal' if k == 'price_month' else 'inputmode=numeric' if k in ('vat_rate','trial_days','grace_days','due_soon_days','max_users','max_branches','max_storage_mb') else '' }}></div>
+<div><label>{{ label }}</label><input name="{{ k }}" value="{{ s[k]|int|money_input if k == 'price_month' else s[k] }}" {{ 'inputmode=decimal' if k == 'price_month' else 'inputmode=numeric' if k in ('vat_rate','trial_days','trial_grace_days','grace_days','due_soon_days','max_users','max_branches','max_storage_mb') else '' }}></div>
+{% if k == 'trial_days' %}<div><label><input type="checkbox" name="apply_trial" value="1"> Also give the new trial length to businesses on trial now (counted from the day each one started)</label></div>{% endif %}
 {% if k == 'price_month' %}<div><label><input type="checkbox" name="price_includes_vat" value="1" {{ 'checked' if s.price_includes_vat == '1' }}> The price already includes VAT</label></div>{% endif %}
 {% endfor %}
 <div style="grid-column:1/-1"><label>Bank details (printed on invoices and shown to businesses)</label><textarea name="bank_details" rows="3">{{ s.bank_details }}</textarea></div>
 <div style="grid-column:1/-1"><label>Note at the bottom of invoices</label><input name="invoice_note" value="{{ s.invoice_note }}"></div>
 </div><div class="actions"><button>Save settings</button></div></form>
-<p class="muted">Price changes apply to the next payment of every business without its own price. A business's own price is set on its page.</p>
+<p class="muted">Every new business starts on the free trial. A new trial length applies to businesses registered from now on; tick the box above to give it to the businesses on trial now as well. When a trial ends, the business keeps working for the days set above, then becomes read-only until it pays. Price changes apply to the next payment of every business without its own price. A business's own price is set on its page.</p>
 
 <h2>Platform administrators</h2>
 <div class="card tablewrap" style="padding:0"><table><tr><th>Username</th><th>Name</th><th>Last login</th><th>Status</th><th></th></tr>

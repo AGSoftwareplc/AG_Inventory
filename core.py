@@ -468,7 +468,7 @@ def get_platform():
     return g.pdb
 
 
-def create_business(name, code, admin_username, admin_name, admin_password):
+def create_business(name, code, admin_username, admin_name, admin_password, trial=True):
     """New business with its own database file, a Main branch and its first administrator."""
     from werkzeug.security import generate_password_hash
     name, code, admin_username = name.strip(), code.strip().upper(), admin_username.strip()
@@ -498,6 +498,9 @@ def create_business(name, code, admin_username, admin_name, admin_password):
     bcon.close()
     p.execute('INSERT INTO businesses(id, code, name, db_file) VALUES (?,?,?,?)', (bid, code, name, rel))
     p.execute('INSERT INTO logins(username, business_id) VALUES (?, ?)', (admin_username, bid))
+    if trial:  # a newly registered business starts on the free trial (length set in Mizan Platform)
+        import saas
+        saas.start_trial(p, bid)
     return bid
 
 

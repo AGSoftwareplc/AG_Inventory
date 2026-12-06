@@ -222,6 +222,59 @@ class PlatformTest(unittest.TestCase):
         self.assertIn(b'can now log in', r.data)
         self.plogin('abebe', 'longpass1')
 
+    # ---------------------------------------------------------------- configurable free trial
+    def settings(self, **over):
+        data = {'what': 'settings', 'price_month': '1,000', 'vat_rate': '15', 'trial_days': '30',
+                'trial_grace_days': '0', 'grace_days': '7', 'due_soon_days': '7', 'max_users': '10',
+                'max_branches': '3', 'max_storage_mb': '500', 'company_name': 'AG Software PLC'}
+        data.update(over)
+        return self.post('/platform/settings', data, follow_redirects=True)
+
+    def test_every_new_business_gets_the_configured_trial(self):
+        r = self.settings(trial_days='45')
+        self.assertIn(b'Settings saved', r.data)
+        self.new_business()
+        self.assertEqual(self.biz(2)['end_date'], (date.today() + timedelta(days=44)).isoformat())
+        # also when the business is added from the old Businesses page in the shop admin
+        self.shop_login('admin', 'admin123')
+        self.post('/admin/businesses', {'name': 'Third', 'code': 'THR', 'admin_username': 'owner3',
+                                        'admin_name': 'Owner Three', 'admin_password': 'secret3'})
+        b = self.biz(3)
+        self.assertEqual((b['trial'], b['end_date']), (1, (date.today() + timedelta(days=44)).isoformat()))
+        self.plogin('admin', 'admin123')
+        r = self.settings(trial_days='0')
+        self.assertIn(b'1 to 365 days', r.data)
+
+    def test_changing_trial_days_for_businesses_on_trial(self):
+        self.new_business()
+        self.set_biz(2, created_at=(date.today() - timedelta(days=20)).isoformat() + ' 09:00:00')
+        before = self.biz(2)['end_date']
+        self.settings(trial_days='14')  # new businesses only: the running trial keeps its end date
+        self.assertEqual(self.biz(2)['end_date'], before)
+        r = self.settings(trial_days='14', apply_trial='1')
+        self.assertIn(b'applied to 1 business', r.data)
+        end = date.today() - timedelta(days=20) + timedelta(days=13)
+        self.assertEqual(self.biz(2)['end_date'], end.isoformat())
+        self.assertEqual(self.state(self.biz(2)), 'Read-only')  # 14 days from 20 days ago: already over
+
+    def test_trial_end_is_enforced_automatically(self):
+        bid = self.new_business()
+        self.set_biz(bid, end_date=(date.today() - timedelta(days=1)).isoformat())
+        self.assertEqual(self.state(self.biz(bid)), 'Read-only')  # no extra days after a trial by default
+        self.shop_login('owner2', 'secret2')
+        self.assertIn('Your free trial ended on', self.c.get('/').data.decode())
+        r = self.post('/products/categories', {'name': 'Drinks'}, follow_redirects=True)
+        self.assertIn(b'nothing new can be saved', r.data)
+        self.plogin('admin', 'admin123')
+        self.settings(trial_grace_days='3')  # a few days to decide, if the Super Admin wants
+        self.assertEqual(self.state(self.biz(bid)), 'Grace')
+        # paying ends the trial: the paid month starts today
+        self.post(f'/platform/businesses/{bid}', {'what': 'payment', 'paid_on': date.today().isoformat(),
+                                                  'months': '1', 'reference': 'TT-9'})
+        b = self.biz(bid)
+        self.assertEqual(b['trial'], 0)
+        self.assertEqual(self.state(b), 'Active')
+
 
 if __name__ == '__main__':
     unittest.main()

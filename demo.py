@@ -332,7 +332,8 @@ class Builder:
     def run(self):
         p = self.p
         self.log(f"Creating {p['name']} ...")
-        bid = core.create_business(p['name'], p['code'], f"{p['prefix']}.admin", USERS[0][1], PASSWORD)
+        bid = core.create_business(p['name'], p['code'], f"{p['prefix']}.admin", USERS[0][1], PASSWORD,
+                                   trial=False)  # demo businesses never expire
         core.use_business(bid)
         self.db = core.get_db()
         self.db.execute('PRAGMA synchronous = OFF')

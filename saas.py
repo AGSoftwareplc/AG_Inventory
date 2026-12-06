@@ -86,6 +86,7 @@ SETTINGS = {
     'price_includes_vat': '0',      # 0 = VAT is added on top of the price
     'vat_rate': '15',
     'trial_days': '30',
+    'trial_grace_days': '0',        # days a business may keep working after its free trial (0 = read-only at once)
     'grace_days': '7',
     'due_soon_days': '7',
     'max_users': '10',              # default limits for new businesses (0 = no limit)
@@ -102,6 +103,7 @@ SETTINGS = {
 }
 SETTING_LABELS = [
     ('price_month', 'Price per month (ETB)'), ('vat_rate', 'VAT rate (%)'), ('trial_days', 'Free trial (days)'),
+    ('trial_grace_days', 'Days to keep working after the trial ends (0 = read-only at once)'),
     ('grace_days', 'Grace period after the end date (days)'), ('due_soon_days', 'Warn before the end date (days)'),
     ('max_users', 'Default maximum users (0 = no limit)'), ('max_branches', 'Default maximum branches (0 = no limit)'),
     ('max_storage_mb', 'Default storage (MB, 0 = no limit)'),
@@ -199,7 +201,36 @@ def state(b, today=None):
         if b['trial']:
             return 'Trial'
         return 'Due soon' if (end - t).days < num('due_soon_days', 7) else 'Active'
-    return 'Grace' if (t - end).days <= num('grace_days', 7) else 'Read-only'
+    return 'Grace' if (t - end).days <= grace_for(b) else 'Read-only'
+
+
+def grace_for(b):
+    """Days a business may keep working after its end date: after a free trial, or after a paid period."""
+    return num('trial_grace_days', 0) if b['trial'] else num('grace_days', 7)
+
+
+def trial_end(start=None):
+    """Last day of a free trial that starts today (or on start): the trial length is set in Platform Settings."""
+    return (start or date.today()) + timedelta(days=max(num('trial_days', 30), 1) - 1)
+
+
+def start_trial(pcon, business_id):
+    """Every newly registered business starts on the free trial."""
+    g.pop('psettings', None)
+    pcon.execute('UPDATE businesses SET end_date=?, trial=1 WHERE id=?', (trial_end().isoformat(), business_id))
+
+
+def apply_trial_days(pcon):
+    """After the trial length changed: businesses on trial now get the new length, counted from the day they
+    started. Returns how many changed."""
+    n = 0
+    for b in pcon.execute('SELECT * FROM businesses WHERE trial=1 AND active=1').fetchall():
+        start = day(b['created_at']) or date.today()
+        end = trial_end(start).isoformat()
+        if end != b['end_date']:
+            pcon.execute('UPDATE businesses SET end_date=? WHERE id=?', (end, b['id']))
+            n += 1
+    return n
 
 
 def info(b, today=None):
@@ -209,7 +240,7 @@ def info(b, today=None):
     st = state(b, t)
     return {'state': st, 'badge': BADGE.get(st, ''), 'end': end, 'trial': bool(b['trial']),
             'days_left': (end - t).days if end else None,
-            'read_only_from': end + timedelta(days=num('grace_days', 7) + 1) if end else None,
+            'read_only_from': end + timedelta(days=grace_for(b) + 1) if end else None,
             'price': price_of(b), 'read_only': st == 'Read-only'}
 
 
@@ -220,6 +251,13 @@ def banner(i, is_admin):
         return 'warn', f"Free trial: {i['days_left']} day{'s' if i['days_left'] != 1 else ''} left (until {end:%d %b %Y})."
     if st == 'Due soon' and is_admin:
         return 'warn', f"Your Mizan subscription ends on {end:%d %b %Y}. Please renew to keep working without a break."
+    if st in ('Grace', 'Read-only') and i['trial']:
+        tail = ('Pay for a subscription to continue.' if is_admin else 'Please tell your administrator.')
+        if st == 'Grace':
+            return 'error', (f"Your free trial ended on {end:%d %b %Y}. From {i['read_only_from']:%d %b %Y} "
+                             'Mizan becomes read-only. ' + tail)
+        return 'error', (f"Your free trial ended on {end:%d %b %Y}, so Mizan is read-only: you can view, print and "
+                         'export, but not record new work. ' + tail)
     if st == 'Grace':
         return 'error', (f"Your Mizan subscription ended on {end:%d %b %Y}. From {i['read_only_from']:%d %b %Y} "
                          'Mizan becomes read-only. ' + ('Please renew.' if is_admin else 'Please tell your administrator.'))
@@ -323,7 +361,7 @@ def next_period(b, months, today=None):
     end date, so a late payment gives no free days; a business that was read-only starts again today."""
     t = today or date.today()
     end = day(b['end_date'])
-    if end and (t - end).days <= num('grace_days', 7):
+    if end and (t - end).days <= grace_for(b):
         start = end + timedelta(days=1)
     else:
         start = t
@@ -456,7 +494,9 @@ def platform_settings_save(form):
             v = str(core.parse_money(v, 'Price per month', allow_zero=False))
         elif k == 'price_includes_vat':
             v = '1' if v else '0'
-        elif k in ('vat_rate', 'trial_days', 'grace_days', 'due_soon_days', 'max_users', 'max_branches',
+        elif k == 'trial_days' and (not v.isdigit() or not 1 <= int(v) <= 365):
+            raise RuleError('The free trial must be 1 to 365 days.')
+        elif k in ('vat_rate', 'trial_grace_days', 'grace_days', 'due_soon_days', 'max_users', 'max_branches',
                    'max_storage_mb'):
             if not v.isdigit():
                 raise RuleError('Numbers of days, limits and the VAT rate must be whole numbers (0 or more).')

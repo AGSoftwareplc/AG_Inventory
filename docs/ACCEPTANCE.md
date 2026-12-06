@@ -56,6 +56,12 @@ All sections of the update are built. U-AC-016 and U-AC-017 are the update's AC-
 | AC-040 | Issuing stock to an order deducts it at FIFO cost (serial numbers too); unused items come back | `test_projects.test_convert_sell_issue_and_trace`, `test_projects.test_serial_numbers_on_issue` |
 | AC-041 | Standalone orders without a project; an order with deliveries can only be closed | `test_projects.test_standalone_order`, `test_projects.test_convert_sell_issue_and_trace` |
 | AC-042 | Project costs and profit add up; Projects & orders reports open | `test_projects.test_convert_sell_issue_and_trace`, `test_projects.test_pages_and_report` |
+| AC-043 | Separate Mizan Platform login; shop logins cannot open it | `test_platform.test_separate_platform_login` |
+| AC-044 | Confirmed bank payment moves the end date and issues a VAT invoice PDF | `test_platform.test_payment_sent_confirmed_and_invoice` |
+| AC-045 | Read-only after the grace days; suspended businesses cannot log in | `test_platform.test_read_only_after_grace`, `test_platform.test_grace_banner_and_suspend` |
+| AC-046 | Users and branches cannot be added above the limit | `test_platform.test_user_and_branch_limits` |
+| AC-047 | New businesses get the configured free trial; a changed length can be applied to businesses on trial | `test_platform.test_every_new_business_gets_the_configured_trial`, `test_platform.test_changing_trial_days_for_businesses_on_trial` |
+| AC-048 | When a trial ends the business becomes read-only automatically until a payment is confirmed | `test_platform.test_trial_end_is_enforced_automatically` |
 
 ## Requirements coverage
 
