@@ -7,6 +7,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from werkzeug.security import generate_password_hash
 
 import core
+import saas
 from core import (ADMIN, DEFAULT_SETTINGS, PERMS, ROLES, RuleError, admin_required, audit, get_db, tx)
 
 bp = Blueprint('admin', __name__, url_prefix='/admin')
@@ -41,6 +42,8 @@ def user_edit(uid=None):
                 raise RuleError('You cannot remove your own administrator access.')
             if core.username_taken(username, g.business['id']):  # usernames are unique across businesses
                 raise RuleError('This username is already taken.')
+            if active and (not u or not u['active']):
+                saas.check_limit('users')  # the subscription's maximum users
             branch_ids = [int(b) for b in f.getlist('branch') if b.isdigit()]
             if role != ADMIN and not branch_ids:
                 open_ids = [r['id'] for r in db.execute('SELECT id FROM branches WHERE active=1')]
@@ -121,6 +124,8 @@ def branch_edit(bid=None):
                 raise RuleError('Branch code and name are required.')
             if not code.replace('-', '').isalnum() or len(code) > 10:
                 raise RuleError('The branch code must be letters and digits only, up to 10 (it is used in document numbers).')
+            if active and (not b or not b['active']):
+                saas.check_limit('branches')  # the subscription's maximum branches
             with tx() as db:
                 vals = (code, name, f.get('address', '').strip(), f.get('phone', '').strip(), active)
                 if b:
@@ -286,3 +291,40 @@ def businesses():
                 con.close()
         rows.append(dict(b, **info))
     return render_template('admin/businesses.html', rows=rows, f=request.form)
+
+
+# ---------------------------------------------------------------- subscription (Mizan as a service)
+@bp.route('/subscription', methods=['GET', 'POST'])
+@admin_required
+def subscription():
+    """This business's Mizan subscription: status, limits, how to pay, and its payments and invoices."""
+    p = core.get_platform()
+    bid = g.business['id']
+    if request.method == 'POST':  # "We have paid": the platform confirms it after checking the bank
+        f = request.form
+        try:
+            total = core.parse_money(f.get('total', ''), 'Amount paid', allow_zero=False)
+            saas.add_payment(bid, f.get('paid_on', ''), int(f.get('months') or 0), f.get('reference', ''),
+                             f.get('method', 'Bank transfer'), f.get('note', ''), g.user['username'], total=total)
+            audit('subscription_payment_sent', f"{f.get('reference', '').strip()} {core.fmt_money(total)}")
+            flash('Thank you. AG Software will check the bank and confirm your payment; '
+                  'your invoice appears here when it is confirmed.', 'ok')
+            return redirect(url_for('admin.subscription'))
+        except ValueError:
+            return core.fail('Months must be a whole number.', 'admin.subscription')
+        except RuleError as e:
+            return core.fail(e, 'admin.subscription')
+    b, i = saas.subscription_of(bid)
+    lim = {k: saas.limit(b, k) for k in ('users', 'branches', 'storage_mb')}
+    pays = p.execute('SELECT * FROM payments WHERE business_id=? ORDER BY id DESC', (bid,)).fetchall()
+    return render_template('admin/subscription.html', b=b, i=i, lim=lim, u=saas.usage(b), pays=pays,
+                           s=saas.settings(), due=saas.amounts(saas.price_of(b), 1), today=core.today())
+
+
+@bp.route('/subscription/invoice/<int:pid>')
+@admin_required
+def subscription_invoice(pid):
+    import mizan_platform
+    pay = core.get_platform().execute('SELECT * FROM payments WHERE id=? AND business_id=?',
+                                      (pid, g.business['id'])).fetchone()
+    return mizan_platform.invoice_response(pay)

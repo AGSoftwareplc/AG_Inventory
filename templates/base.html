@@ -107,6 +107,8 @@ applyShut();
 <label for="navtoggle" class="scrim"></label>
 {% endif %}
 <div class="content">
+{% block topbar %}{% endblock %}
+{% if sub_bar %}<div class="flash {{ sub_bar[0] }} subbar">{{ sub_bar[1] }}{% if g.user.role == 'Administrator' %} <a href="{{ url_for('admin.subscription') }}">Subscription</a>{% endif %}</div>{% endif %}
 {% if g.user and low_stock %}<div class="lowbar">⚠ {{ low_stock|num }} product{{ 's' if low_stock != 1 }} at or below minimum stock. <a href="{{ url_for('inventory.index', low=1) }}">View</a></div>{% endif %}
 <main>
   {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}

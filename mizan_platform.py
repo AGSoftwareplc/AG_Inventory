@@ -1,0 +1,329 @@
+"""Mizan Platform (/platform): where AG Software runs Mizan as a service.
+
+A separate login for platform administrators (no shop pages). Four screens: Dashboard, Businesses
+(with each business's subscription, limits and usage), Payments (bank transfers and VAT invoices)
+and Settings (price, VAT, trial, grace days, default limits, invoice details, administrators).
+"""
+from datetime import date, timedelta
+from functools import wraps
+
+from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
+
+import core
+import saas
+from core import RuleError
+
+bp = Blueprint('platform', __name__, url_prefix='/platform')
+
+
+@bp.before_request
+def load_admin():
+    g.padmin = None
+    aid = session.get('padmin')
+    if aid:
+        g.padmin = core.get_platform().execute('SELECT * FROM platform_admins WHERE id=? AND active=1',
+                                               (aid,)).fetchone()
+
+
+def platform_required(view):
+    @wraps(view)
+    def wrapped(*a, **kw):
+        if not g.get('padmin'):
+            return redirect(url_for('platform.login', next=request.path))
+        return view(*a, **kw)
+    return wrapped
+
+
+@bp.app_template_filter('mb')
+def mb_filter(n):
+    return saas.mb(n)
+
+
+@bp.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        p = core.get_platform()
+        a = p.execute('SELECT * FROM platform_admins WHERE username=? AND active=1',
+                      (request.form.get('username', '').strip(),)).fetchone()
+        if a and check_password_hash(a['password_hash'], request.form.get('password', '')):
+            session.clear()
+            session['padmin'] = a['id']
+            p.execute("UPDATE platform_admins SET last_login=datetime('now','localtime') WHERE id=?", (a['id'],))
+            g.padmin = a
+            saas.log('login', request.remote_addr or '')
+            nxt = request.args.get('next', '')
+            return redirect(nxt if nxt.startswith('/platform') else url_for('platform.dashboard'))
+        flash('Wrong username or password.', 'error')
+    return render_template('login.html', platform=True)
+
+
+@bp.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('platform.login'))
+
+
+def all_businesses():
+    """Every business with its subscription state (no usage: that opens each business's data)."""
+    rows = []
+    for b in core.get_platform().execute('SELECT * FROM businesses ORDER BY name').fetchall():
+        rows.append(dict(b, **saas.info(b)))
+    return rows
+
+
+# ---------------------------------------------------------------- dashboard
+@bp.route('/')
+@platform_required
+def dashboard():
+    rows = all_businesses()
+    counts = {s: 0 for s in saas.STATES}
+    for b in rows:
+        counts[b['state']] += 1
+    t = date.today()
+    this_m = t.replace(day=1)
+    last_m = (this_m - timedelta(days=1)).replace(day=1)
+    p = core.get_platform()
+    revenue = {'this': [0, 0, 0], 'last': [0, 0, 0]}
+    for r in p.execute("SELECT * FROM payments WHERE status='confirmed' AND confirmed_at >= ?", (last_m.isoformat(),)):
+        key = 'this' if (r['confirmed_at'] or '')[:10] >= this_m.isoformat() else 'last'
+        for i, col in enumerate(('amount', 'vat', 'total')):
+            revenue[key][i] += r[col]
+    pending = p.execute("SELECT y.*, b.name FROM payments y JOIN businesses b ON b.id=y.business_id "
+                        "WHERE y.status='pending' ORDER BY y.id").fetchall()
+    soon = [b for b in rows if b['state'] in ('Active', 'Due soon') and b['days_left'] is not None
+            and b['days_left'] <= 14]
+    trials = [b for b in rows if b['state'] == 'Trial' and b['days_left'] <= 14]
+    ended = [b for b in rows if b['state'] in ('Grace', 'Read-only')]
+    for lst in (soon, trials, ended):
+        lst.sort(key=lambda b: b['end'])
+    return render_template('platform/dashboard.html', counts=counts, total=len(rows), revenue=revenue,
+                           pending=pending, soon=soon, trials=trials, ended=ended, this_m=this_m, last_m=last_m)
+
+
+# ---------------------------------------------------------------- businesses
+@bp.route('/businesses', methods=['GET', 'POST'])
+@platform_required
+def businesses():
+    if request.method == 'POST':
+        f = request.form
+        try:
+            bid = core.create_business(f.get('name', ''), f.get('code', ''), f.get('admin_username', ''),
+                                       f.get('admin_name', ''), f.get('admin_password', ''))
+            p = core.get_platform()
+            end = None
+            if f.get('trial'):
+                end = (date.today() + timedelta(days=saas.num('trial_days', 30) - 1)).isoformat()
+            p.execute('UPDATE businesses SET end_date=?, trial=?, phone=?, email=?, contact=? WHERE id=?',
+                      (end, 1 if end else 0, f.get('phone', '').strip(), f.get('email', '').strip(),
+                       f.get('admin_name', '').strip(), bid))
+            saas.log('business_create', f"{f.get('code', '').upper()} {f.get('name', '')}", bid)
+            flash(f"Business created. Its administrator logs in to Mizan as {f.get('admin_username', '').strip()}.", 'ok')
+            return redirect(url_for('platform.business', bid=bid))
+        except RuleError as e:
+            return core.fail(e, 'platform.businesses')
+    q, st = request.args.get('q', '').strip().lower(), request.args.get('state', '')
+    rows = []
+    for b in all_businesses():
+        if q and q not in f"{b['name']} {b['code']} {b['phone']} {b['email']}".lower():
+            continue
+        if st and b['state'] != st:
+            continue
+        b.update(usage=saas.usage(b), lim={k: saas.limit(b, k) for k in ('users', 'branches', 'storage_mb')})
+        rows.append(b)
+    return render_template('platform/businesses.html', rows=rows, q=q, st=st, states=saas.STATES)
+
+
+@bp.route('/businesses/<int:bid>', methods=['GET', 'POST'])
+@platform_required
+def business(bid):
+    p = core.get_platform()
+    b = p.execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+    if not b:
+        abort(404)
+    if request.method == 'POST':
+        f, what = request.form, request.form.get('what')
+        try:
+            if what == 'profile':
+                name = f.get('name', '').strip()
+                if not name:
+                    raise RuleError('The business name is required.')
+                p.execute('UPDATE businesses SET name=?, contact=?, phone=?, email=?, tin=?, address=?, notes=? WHERE id=?',
+                          (name, f.get('contact', '').strip(), f.get('phone', '').strip(), f.get('email', '').strip(),
+                           f.get('tin', '').strip(), f.get('address', '').strip(), f.get('notes', '').strip(), bid))
+                saas.log('business_profile', name, bid)
+                flash('Business details saved.', 'ok')
+            elif what == 'subscription':
+                end = f.get('end_date', '').strip()
+                if end and not saas.day(end):
+                    raise RuleError('The end date is not a valid date.')
+                price = f.get('price', '').strip()
+                price = core.parse_money(price, 'Price per month') if price else None
+                p.execute('UPDATE businesses SET end_date=?, trial=?, price=? WHERE id=?',
+                          (end or None, 1 if f.get('trial') else 0, price, bid))
+                saas.log('subscription_change', f"end={end or 'none'} trial={1 if f.get('trial') else 0} "
+                                                f"price={core.fmt_money(price) if price is not None else 'default'}", bid)
+                flash('Subscription saved.', 'ok')
+            elif what == 'extend':
+                days = int(f.get('days') or 0)
+                if days < 1 or days > 400:
+                    raise RuleError('Extend by 1 to 400 days.')
+                start = max(saas.day(b['end_date']) or date.today(), date.today() - timedelta(days=1))
+                end = start + timedelta(days=days)
+                p.execute('UPDATE businesses SET end_date=? WHERE id=?', (end.isoformat(), bid))
+                saas.log('extend', f'{days} days to {end.isoformat()} (free)', bid)
+                flash(f'End date moved to {end:%d %b %Y} (no payment).', 'ok')
+            elif what == 'limits':
+                vals = []
+                for k in ('max_users', 'max_branches', 'max_storage_mb'):
+                    v = f.get(k, '').strip()
+                    if v and not v.isdigit():
+                        raise RuleError('Limits are whole numbers: empty = the default, 0 = no limit.')
+                    vals.append(int(v) if v else None)
+                p.execute('UPDATE businesses SET max_users=?, max_branches=?, max_storage_mb=? WHERE id=?',
+                          vals + [bid])
+                saas.log('limits', f'users={vals[0]} branches={vals[1]} storage_mb={vals[2]}', bid)
+                flash('Limits saved.', 'ok')
+            elif what in ('suspend', 'unsuspend', 'deactivate', 'reactivate'):
+                if what in ('suspend', 'unsuspend'):
+                    p.execute('UPDATE businesses SET suspended=? WHERE id=?', (1 if what == 'suspend' else 0, bid))
+                else:
+                    p.execute('UPDATE businesses SET active=? WHERE id=?', (0 if what == 'deactivate' else 1, bid))
+                saas.log(what, f.get('reason', '').strip(), bid)
+                flash({'suspend': 'Business suspended: nobody can log in until you reactivate it.',
+                       'unsuspend': 'Business can log in again.',
+                       'deactivate': 'Business deactivated. Its data is kept.',
+                       'reactivate': 'Business reactivated.'}[what], 'ok')
+            elif what == 'payment':
+                pid = saas.add_payment(bid, f.get('paid_on', ''), int(f.get('months') or 0), f.get('reference', ''),
+                                       f.get('method', 'Bank transfer'), f.get('note', ''), g.padmin['username'])
+                inv, end = saas.confirm_payment(pid, admin=g.padmin['username'])
+                saas.log('payment', f'{inv} paid to {end.isoformat()}', bid)
+                flash(f'Payment recorded: invoice {inv}. Paid until {end:%d %b %Y}.', 'ok')
+            return redirect(url_for('platform.business', bid=bid))
+        except ValueError:
+            return core.fail('Enter whole numbers.', 'platform.business', bid=bid)
+        except RuleError as e:
+            return core.fail(e, 'platform.business', bid=bid)
+    pays = p.execute('SELECT * FROM payments WHERE business_id=? ORDER BY id DESC', (bid,)).fetchall()
+    logs = p.execute('SELECT * FROM platform_log WHERE business_id=? ORDER BY id DESC LIMIT 30', (bid,)).fetchall()
+    i = saas.info(b)
+    lim = {k: saas.limit(b, k) for k in ('users', 'branches', 'storage_mb')}
+    return render_template('platform/business.html', b=b, i=i, u=saas.usage(b), lim=lim, pays=pays, logs=logs,
+                           s=saas.settings(), today=date.today().isoformat(),
+                           due=saas.amounts(saas.price_of(b), 1))
+
+
+# ---------------------------------------------------------------- payments and invoices
+@bp.route('/payments', methods=['GET', 'POST'])
+@platform_required
+def payments():
+    p = core.get_platform()
+    if request.method == 'POST':
+        f = request.form
+        try:
+            pid = int(f.get('pid') or 0)
+            if f.get('confirm'):
+                inv, end = saas.confirm_payment(pid, int(f.get('months') or 0) or None, g.padmin['username'])
+                pay = p.execute('SELECT business_id FROM payments WHERE id=?', (pid,)).fetchone()
+                saas.log('payment_confirm', f'{inv} paid to {end.isoformat()}', pay['business_id'])
+                flash(f'Payment confirmed: invoice {inv}. Paid until {end:%d %b %Y}.', 'ok')
+            elif f.get('reject'):
+                pay = p.execute("SELECT * FROM payments WHERE id=? AND status='pending'", (pid,)).fetchone()
+                if not pay:
+                    raise RuleError('Only a payment waiting for confirmation can be rejected.')
+                note = f.get('note', '').strip() or 'Not found in the bank statement'
+                p.execute("UPDATE payments SET status='rejected', note=?, confirmed_by=? WHERE id=?",
+                          (note, g.padmin['username'], pid))
+                saas.log('payment_reject', f"{pay['reference']}: {note}", pay['business_id'])
+                flash('Payment rejected. The business sees the reason on its Subscription page.', 'ok')
+            else:
+                bid = int(f.get('business_id') or 0)
+                pid = saas.add_payment(bid, f.get('paid_on', ''), int(f.get('months') or 0), f.get('reference', ''),
+                                       f.get('method', 'Bank transfer'), f.get('note', ''), g.padmin['username'])
+                inv, end = saas.confirm_payment(pid, admin=g.padmin['username'])
+                saas.log('payment', f'{inv} paid to {end.isoformat()}', bid)
+                flash(f'Payment recorded: invoice {inv}. Paid until {end:%d %b %Y}.', 'ok')
+            return redirect(url_for('platform.payments'))
+        except ValueError:
+            return core.fail('Enter whole numbers.', 'platform.payments')
+        except RuleError as e:
+            return core.fail(e, 'platform.payments')
+    month = request.args.get('month', '')
+    sql = ('SELECT y.*, b.name, b.code FROM payments y JOIN businesses b ON b.id=y.business_id '
+           "WHERE y.status <> 'pending'")
+    args = []
+    if month:
+        sql += ' AND y.paid_on LIKE ?'
+        args.append(month + '%')
+    rows = p.execute(sql + ' ORDER BY y.id DESC LIMIT 500', args).fetchall()
+    pending = p.execute("SELECT y.*, b.name, b.code FROM payments y JOIN businesses b ON b.id=y.business_id "
+                        "WHERE y.status='pending' ORDER BY y.id").fetchall()
+    sums = [sum(r[c] for r in rows if r['status'] == 'confirmed') for c in ('amount', 'vat', 'total')]
+    bizs = p.execute('SELECT id, name, code FROM businesses WHERE active=1 ORDER BY name').fetchall()
+    return render_template('platform/payments.html', rows=rows, pending=pending, sums=sums, bizs=bizs,
+                           month=month, today=date.today().isoformat(), s=saas.settings())
+
+
+def invoice_response(pay):
+    if not pay or pay['status'] != 'confirmed':
+        abort(404)
+    b = core.get_platform().execute('SELECT * FROM businesses WHERE id=?', (pay['business_id'],)).fetchone()
+    data = saas.invoice_pdf(pay, b)
+    disp = 'attachment' if request.args.get('download') else 'inline'
+    return Response(data, mimetype='application/pdf',
+                    headers={'Content-Disposition': f'{disp}; filename="{pay["invoice_no"]}.pdf"'})
+
+
+@bp.route('/invoice/<int:pid>')
+@platform_required
+def invoice(pid):
+    return invoice_response(core.get_platform().execute('SELECT * FROM payments WHERE id=?', (pid,)).fetchone())
+
+
+# ---------------------------------------------------------------- settings and administrators
+@bp.route('/settings', methods=['GET', 'POST'])
+@platform_required
+def settings():
+    p = core.get_platform()
+    if request.method == 'POST':
+        f, what = request.form, request.form.get('what')
+        try:
+            if what == 'settings':
+                saas.platform_settings_save(f)
+                saas.log('settings_change')
+                flash('Settings saved.', 'ok')
+            elif what == 'admin':
+                username, name, pw = f.get('username', '').strip(), f.get('full_name', '').strip(), f.get('password', '')
+                if not username or not name or len(pw) < 8:
+                    raise RuleError('Username, full name and a password of 8 or more characters are required.')
+                if p.execute('SELECT 1 FROM platform_admins WHERE username=?', (username,)).fetchone():
+                    raise RuleError('This username is already a platform administrator.')
+                p.execute('INSERT INTO platform_admins(username, full_name, password_hash) VALUES (?,?,?)',
+                          (username, name, generate_password_hash(pw)))
+                saas.log('admin_add', username)
+                flash(f'{username} can now log in to Mizan Platform.', 'ok')
+            elif what == 'toggle':
+                aid = int(f.get('aid') or 0)
+                if aid == g.padmin['id']:
+                    raise RuleError('You cannot deactivate yourself.')
+                p.execute('UPDATE platform_admins SET active=1-active WHERE id=?', (aid,))
+                saas.log('admin_toggle', str(aid))
+                flash('Administrator updated.', 'ok')
+            elif what == 'password':
+                cur, new = f.get('current', ''), f.get('new', '')
+                if not check_password_hash(g.padmin['password_hash'], cur):
+                    raise RuleError('Current password is wrong.')
+                if len(new) < 8 or new != f.get('confirm'):
+                    raise RuleError('New password must be at least 8 characters and match the confirmation.')
+                p.execute('UPDATE platform_admins SET password_hash=? WHERE id=?',
+                          (generate_password_hash(new), g.padmin['id']))
+                saas.log('password_change')
+                flash('Password changed.', 'ok')
+            return redirect(url_for('platform.settings'))
+        except ValueError:
+            return core.fail('Choose an administrator.', 'platform.settings')
+        except RuleError as e:
+            return core.fail(e, 'platform.settings')
+    admins = p.execute('SELECT * FROM platform_admins ORDER BY active DESC, username').fetchall()
+    return render_template('platform/settings.html', s=saas.settings(), labels=saas.SETTING_LABELS, admins=admins)

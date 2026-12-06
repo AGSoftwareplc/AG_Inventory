@@ -1,0 +1,29 @@
+{% extends 'base.html' %}{% block title %}Settings · Mizan Platform{% endblock %}
+{% block topbar %}{% include 'platform/_nav.html' %}{% endblock %}
+{% block content %}
+<div class="head"><h1>Settings</h1></div>
+<form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="settings">
+<h2 style="margin-top:0">Price, trial and limits</h2><div class="grid">
+{% for k, label in labels %}{% if k == 'company_name' %}</div><h2>On invoices</h2><div class="grid">{% endif %}
+<div><label>{{ label }}</label><input name="{{ k }}" value="{{ s[k]|int|money_input if k == 'price_month' else s[k] }}" {{ 'inputmode=decimal' if k == 'price_month' else 'inputmode=numeric' if k in ('vat_rate','trial_days','grace_days','due_soon_days','max_users','max_branches','max_storage_mb') else '' }}></div>
+{% if k == 'price_month' %}<div><label><input type="checkbox" name="price_includes_vat" value="1" {{ 'checked' if s.price_includes_vat == '1' }}> The price already includes VAT</label></div>{% endif %}
+{% endfor %}
+<div style="grid-column:1/-1"><label>Bank details (printed on invoices and shown to businesses)</label><textarea name="bank_details" rows="3">{{ s.bank_details }}</textarea></div>
+<div style="grid-column:1/-1"><label>Note at the bottom of invoices</label><input name="invoice_note" value="{{ s.invoice_note }}"></div>
+</div><div class="actions"><button>Save settings</button></div></form>
+<p class="muted">Price changes apply to the next payment of every business without its own price. A business's own price is set on its page.</p>
+
+<h2>Platform administrators</h2>
+<div class="card tablewrap" style="padding:0"><table><tr><th>Username</th><th>Name</th><th>Last login</th><th>Status</th><th></th></tr>
+{% for a in admins %}<tr><td>{{ a.username }}</td><td>{{ a.full_name }}</td><td>{{ (a.last_login or '')[:16] }}</td><td><span class="badge {{ 'ok' if a.active else 'err' }}">{{ 'Active' if a.active else 'Off' }}</span></td>
+<td>{% if a.id != g.padmin.id %}<form method="post" style="margin:0">{{ csrf() }}<input type="hidden" name="what" value="toggle"><button name="aid" value="{{ a.id }}" class="small light">{{ 'Turn off' if a.active else 'Turn on' }}</button></form>{% endif %}</td></tr>{% endfor %}</table></div>
+<div class="grid">
+<form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="admin"><h3 style="margin-top:0">Add an administrator</h3>
+<label>Username</label><input name="username" required autocomplete="off"><label>Full name</label><input name="full_name" required>
+<label>Password (8 or more)</label><input name="password" type="password" required autocomplete="new-password"><div class="actions"><button class="small">Add</button></div></form>
+<form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="password"><h3 style="margin-top:0">Change my password</h3>
+<label>Current password</label><input name="current" type="password" required autocomplete="current-password">
+<label>New password (8 or more)</label><input name="new" type="password" required autocomplete="new-password">
+<label>Confirm new password</label><input name="confirm" type="password" required autocomplete="new-password"><div class="actions"><button class="small">Change password</button></div></form>
+</div>
+{% endblock %}

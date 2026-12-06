@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% block title %}Dashboard · Mizan Platform{% endblock %}
+{% block topbar %}{% include 'platform/_nav.html' %}{% endblock %}
+{% block content %}
+<div class="head"><h1>Dashboard</h1><a class="btn small" href="{{ url_for('platform.businesses') }}#new">+ New business</a></div>
+<div class="tiles">
+  {% for st in ['Trial', 'Active', 'Due soon', 'Grace', 'Read-only', 'Suspended', 'Deactivated', 'No end date'] %}
+  <a class="tile pstate" href="{{ url_for('platform.businesses', state=st) }}"><div class="k"><span class="badge {{ {'Trial':'manual','Active':'ok','No end date':'ok','Due soon':'warn','Grace':'warn','Read-only':'err','Suspended':'err'}.get(st, '') }}">{{ st }}</span></div><div class="v">{{ counts[st]|num }}</div></a>{% endfor %}
+</div>
+<div class="tiles">
+  <div class="tile t-money"><div class="k">Revenue {{ this_m.strftime('%B %Y') }} (before VAT)</div><div class="v">{{ revenue.this[0]|money }}</div><div class="muted">VAT {{ revenue.this[1]|money }} · total {{ revenue.this[2]|money }} ETB</div></div>
+  <div class="tile t-money"><div class="k">Revenue {{ last_m.strftime('%B %Y') }} (before VAT)</div><div class="v">{{ revenue.last[0]|money }}</div><div class="muted">VAT {{ revenue.last[1]|money }} · total {{ revenue.last[2]|money }} ETB</div></div>
+  <div class="tile t-low"><div class="k">Payments to confirm</div><div class="v">{{ pending|length }}</div><div class="muted"><a href="{{ url_for('platform.payments') }}">Open payments</a></div></div>
+  <div class="tile t-stock"><div class="k">Businesses</div><div class="v">{{ total|num }}</div></div>
+</div>
+
+<h2>Payments to confirm</h2>
+{% if pending %}<div class="card tablewrap" style="padding:0"><table><tr><th>Business</th><th>Paid on</th><th class="n">Months</th><th class="n">Amount sent</th><th>TT / reference</th><th></th></tr>
+{% for y in pending %}<tr><td>{{ y.name }}</td><td>{{ y.paid_on }}</td><td class="n">{{ y.months }}</td><td class="n">{{ y.total|money }}</td><td>{{ y.reference }}</td><td><a href="{{ url_for('platform.payments') }}">Check and confirm</a></td></tr>{% endfor %}</table></div>
+{% else %}<p class="muted">Nothing waiting.</p>{% endif %}
+
+{% macro blist(rows, empty) %}{% if rows %}<div class="card tablewrap" style="padding:0"><table><tr><th>Business</th><th>Status</th><th>End date</th><th class="n">Days</th><th>Phone</th></tr>
+{% for b in rows %}<tr><td><a href="{{ url_for('platform.business', bid=b.id) }}">{{ b.name }}</a></td><td><span class="badge {{ b.badge }}">{{ b.state }}</span></td><td>{{ b.end }}</td><td class="n">{{ b.days_left }}</td><td>{{ b.phone }}</td></tr>{% endfor %}</table></div>
+{% else %}<p class="muted">{{ empty }}</p>{% endif %}{% endmacro %}
+<h2>Ending in the next 14 days</h2>{{ blist(soon, 'None.') }}
+<h2>Free trials ending in the next 14 days</h2>{{ blist(trials, 'None.') }}
+<h2>Ended, not paid (grace or read-only)</h2>{{ blist(ended, 'None.') }}
+{% endblock %}

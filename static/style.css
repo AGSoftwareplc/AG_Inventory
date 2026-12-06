@@ -342,3 +342,12 @@ input.invalid:focus, select.invalid:focus, textarea.invalid:focus { outline: 2px
 .unitlist { display: flex; flex-wrap: wrap; gap: .35rem; margin: .3rem 0 .5rem; }
 .unitchip a { color: inherit; font-weight: 700; } .unitchip a:hover { text-decoration: none; color: var(--err); }
 .unitadd { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; } .unitadd input { max-width: 220px; }
+/* Mizan Platform (AG Software's subscription pages) and the subscription bar of a business */
+.subbar { margin: 0; border-radius: 0; text-align: center; } .subbar a { font-weight: 700; text-decoration: underline; color: inherit; }
+.platformtop { flex-wrap: wrap; }
+.pnav { display: flex; gap: .2rem; flex-wrap: wrap; } .pnav a { color: #fff; opacity: .85; padding: .3rem .6rem; border-radius: 6px; }
+.pnav a.on, .pnav a:hover { background: rgba(255,255,255,.18); opacity: 1; text-decoration: none; }
+a.tile.pstate { color: inherit; } a.tile.pstate:hover { text-decoration: none; border-color: var(--brand); }
+td.over { color: var(--err); font-weight: 700; }
+.pcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+@media (max-width: 900px) { .pcols { grid-template-columns: minmax(0, 1fr); } }

@@ -1,0 +1,78 @@
+{% extends 'base.html' %}{% block title %}{{ b.name }} · Mizan Platform{% endblock %}
+{% block topbar %}{% include 'platform/_nav.html' %}{% endblock %}
+{% block content %}
+<div class="head"><h1>{{ b.name }} <span class="badge {{ i.badge }}">{{ i.state }}</span></h1><a class="btn light small" href="{{ url_for('platform.businesses') }}">All businesses</a></div>
+<div class="tiles">
+  <div class="tile t-stock"><div class="k">End date</div><div class="v">{{ i.end.strftime('%d %b %Y') if i.end else 'None' }}</div><div class="muted">{% if i.days_left is not none %}{% if i.days_left >= 0 %}{{ i.days_left }} days left{% else %}ended {{ -i.days_left }} days ago{% endif %}{% if i.trial %} · free trial{% endif %}{% else %}no time limit{% endif %}</div></div>
+  <div class="tile t-money"><div class="k">Price per month</div><div class="v">{{ i.price|money }}</div><div class="muted">+ VAT {{ due[1]|money }} = {{ due[2]|money }} ETB{{ ' (own price)' if b.price is not none }}</div></div>
+  <div class="tile t-sell"><div class="k">Sales this month</div><div class="v">{{ u.sales|num }}</div><div class="muted">{{ u.sales_total|money }} ETB</div></div>
+  <div class="tile t-low"><div class="k">Last login</div><div class="v" style="font-size:1rem">{{ (u.last_login or 'never')[:16] }}</div></div>
+</div>
+
+<div class="pcols">
+<div>
+<h2>Subscription</h2>
+<form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="subscription"><div class="grid">
+<div><label>End date (last paid day; empty = no end)</label><input type="date" name="end_date" value="{{ b.end_date or '' }}"></div>
+<div><label>Own price per month (empty = default {{ s.price_month|int|money }})</label><input name="price" inputmode="decimal" value="{{ b.price|money_input if b.price is not none else '' }}"></div>
+<div><label><input type="checkbox" name="trial" value="1" {{ 'checked' if b.trial }}> Free trial</label></div>
+</div><div class="actions"><button class="small">Save subscription</button></div></form>
+<form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="extend">
+<label>Extend the end date free of charge (for example a goodwill week)</label>
+<div class="unitadd"><input name="days" inputmode="numeric" value="7" style="max-width:90px"> days <button class="small light">Extend</button></div></form>
+
+<h2>Limits</h2>
+<form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="limits">
+<p class="muted">Empty = the default ({{ s.max_users }} users, {{ s.max_branches }} branches, {{ s.max_storage_mb }} MB). 0 = no limit.</p>
+<table><tr><th></th><th class="n">Used</th><th>Maximum</th></tr>
+<tr><td>Active users</td><td class="n {{ 'over' if lim.users and u.users > lim.users }}">{{ u.users }}</td><td><input name="max_users" inputmode="numeric" value="{{ '' if b.max_users is none else b.max_users }}" style="max-width:90px"></td></tr>
+<tr><td>Active branches</td><td class="n {{ 'over' if lim.branches and u.branches > lim.branches }}">{{ u.branches }}</td><td><input name="max_branches" inputmode="numeric" value="{{ '' if b.max_branches is none else b.max_branches }}" style="max-width:90px"></td></tr>
+<tr><td>Storage (MB)</td><td class="n {{ 'over' if lim.storage_mb and u.storage > lim.storage_mb * 1048576 }}">{{ u.storage|mb }}</td><td><input name="max_storage_mb" inputmode="numeric" value="{{ '' if b.max_storage_mb is none else b.max_storage_mb }}" style="max-width:90px"></td></tr>
+<tr><td>Products</td><td class="n">{{ u.products|num }}</td><td class="muted">no limit</td></tr>
+</table><div class="actions"><button class="small">Save limits</button></div></form>
+
+<h2>Access</h2>
+<div class="card">
+<p class="muted">Suspend: nobody can log in, the data stays (for example unpaid for a long time). Deactivate: the customer has left; the data is kept until you decide to remove it.</p>
+<form method="post" class="unitadd">{{ csrf() }}<input name="reason" placeholder="Reason (kept in the history)">
+{% if b.suspended %}<button name="what" value="unsuspend" class="small">Reactivate login</button>{% else %}<button name="what" value="suspend" class="small danger" onclick="return confirm('Suspend {{ b.name }}? Nobody can log in until you reactivate it.')">Suspend</button>{% endif %}
+{% if b.active %}<button name="what" value="deactivate" class="small light" onclick="return confirm('Deactivate {{ b.name }}?')">Deactivate</button>{% else %}<button name="what" value="reactivate" class="small light">Reactivate business</button>{% endif %}
+</form></div>
+</div>
+
+<div>
+<h2>Record a bank payment</h2>
+<form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="payment"><div class="grid">
+<div><label>Paid on *</label><input type="date" name="paid_on" value="{{ kept('paid_on', today) }}" required></div>
+<div><label>Months *</label><input name="months" inputmode="numeric" value="{{ kept('months', '1') }}" required></div>
+<div><label>TT / transaction number *</label><input name="reference" value="{{ kept('reference') }}" required></div>
+<div><label>Method</label><select name="method">{% for m in ['Bank transfer', 'Bank deposit', 'Cheque', 'Cash'] %}<option>{{ m }}</option>{% endfor %}</select></div>
+<div style="grid-column:1/-1"><label>Note</label><input name="note" value="{{ kept('note') }}"></div>
+</div><p class="muted">One month = {{ due[0]|money }} + VAT {{ due[1]|money }} = <b>{{ due[2]|money }} ETB</b>. Saving confirms the payment, moves the end date and makes the VAT invoice.</p>
+<div class="actions"><button class="small">Record payment and make invoice</button></div></form>
+
+<h2>Payments and invoices</h2>
+<div class="card tablewrap" style="padding:0"><table><tr><th>Paid on</th><th>Status</th><th>Invoice</th><th>Period</th><th class="n">Total</th><th>Reference</th></tr>
+{% for y in pays %}<tr><td>{{ y.paid_on }}</td><td><span class="badge {{ {'confirmed':'ok','pending':'warn','rejected':'err'}[y.status] }}">{{ y.status }}</span></td>
+<td>{% if y.invoice_no %}<a href="{{ url_for('platform.invoice', pid=y.id) }}" target="_blank">{{ y.invoice_no }}</a>{% endif %}</td>
+<td>{% if y.period_from %}{{ y.period_from }} to {{ y.period_to }}{% endif %}</td><td class="n">{{ y.total|money }}</td><td>{{ y.reference }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">No payments yet.</td></tr>{% endfor %}</table></div>
+
+<h2>Details</h2>
+<form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="profile"><div class="grid">
+<div><label>Business name *</label><input name="name" value="{{ b.name }}" required></div>
+<div><label>Contact person</label><input name="contact" value="{{ b.contact }}"></div>
+<div><label>Phone</label><input name="phone" value="{{ b.phone }}"></div>
+<div><label>E-mail</label><input name="email" value="{{ b.email }}"></div>
+<div><label>TIN (printed on invoices)</label><input name="tin" value="{{ b.tin }}"></div>
+<div><label>Address</label><input name="address" value="{{ b.address }}"></div>
+<div style="grid-column:1/-1"><label>Notes</label><input name="notes" value="{{ b.notes }}"></div>
+</div><p class="muted">Code {{ b.code }} · created {{ (b.created_at or '')[:10] }}</p><div class="actions"><button class="small">Save details</button></div></form>
+
+<h2>History</h2>
+<div class="card tablewrap" style="padding:0"><table><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr>
+{% for l in logs %}<tr><td>{{ l.at[:16] }}</td><td>{{ l.admin }}</td><td>{{ l.action }}</td><td>{{ l.details }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">Nothing yet.</td></tr>{% endfor %}</table></div>
+</div>
+</div>
+{% endblock %}

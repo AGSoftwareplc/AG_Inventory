@@ -1,0 +1,9 @@
+{# Top bar of Mizan Platform (AG Software's own pages; no shop menus) #}
+{% set pep = request.endpoint or '' %}
+<header class="top platformtop">
+  <a class="shop" href="{{ url_for('platform.dashboard') }}"><img src="{{ url_for('static', filename='ag-mark.png') }}?v=3" alt="" class="toplogo"><span>Mizan Platform</span></a>
+  <nav class="pnav">{% for ep, label in [('platform.dashboard', 'Dashboard'), ('platform.businesses', 'Businesses'), ('platform.payments', 'Payments & invoices'), ('platform.settings', 'Settings')] %}
+    <a href="{{ url_for(ep) }}" class="{{ 'on' if pep == ep or (ep == 'platform.businesses' and pep == 'platform.business') }}">{{ label }}</a>{% endfor %}</nav>
+  <div class="spacer"></div>
+  <div class="user">{{ g.padmin.full_name }} <a href="{{ url_for('platform.logout') }}">Log out</a></div>
+</header>
