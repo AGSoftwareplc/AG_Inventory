@@ -1,4 +1,4 @@
-# Mizan on cPanel web hosting (PostgreSQL)
+# Mizan Smart Business on cPanel web hosting (PostgreSQL)
 
 This guide puts Mizan online on a cPanel host, for example the account `appmizan` (home folder
 `/home/appmizan`). The data is kept in a **PostgreSQL** database that you create in cPanel. Each business

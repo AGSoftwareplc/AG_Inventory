@@ -135,7 +135,7 @@ class PDF:
                             % (self.W, self.H, res, c)))
         objs[0] = b'<< /Type /Catalog /Pages 2 0 R >>'
         objs[1] = ('<< /Type /Pages /Count %d /Kids [%s] >>' % (len(kids), ' '.join('%d 0 R' % k for k in kids))).encode()
-        info = add(('<< /Title (%s) /Producer (Mizan) >>' % _esc(self.title)).encode('latin-1'))
+        info = add(('<< /Title (%s) /Producer (Mizan Smart Business) >>' % _esc(self.title)).encode('latin-1'))
         out = bytearray(b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n')
         offsets = []
         for n, body in enumerate(objs, 1):

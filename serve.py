@@ -20,7 +20,7 @@ if __name__ == '__main__':
         s.close()
     except OSError:
         ip = '127.0.0.1'
-    print('Mizan is running.')
+    print('Mizan Smart Business is running.')
     print(f'  On this computer:      http://localhost:{port}')
     print(f'  Other devices (Wi-Fi): http://{ip}:{port}')
     print('Keep this window open. Press Ctrl+C to stop.')

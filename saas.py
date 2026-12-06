@@ -99,7 +99,7 @@ SETTINGS = {
     'company_phone': '',
     'company_email': '',
     'bank_details': '',
-    'invoice_note': 'Thank you for using Mizan.',
+    'invoice_note': 'Thank you for using Mizan Smart Business.',
 }
 SETTING_LABELS = [
     ('price_month', 'Price per month (ETB)'), ('vat_rate', 'VAT rate (%)'), ('trial_days', 'Free trial (days)'),
@@ -132,6 +132,9 @@ def init(pcon):
         pcon.execute('UPDATE businesses SET max_users=0, max_branches=0, max_storage_mb=0 WHERE end_date IS NULL')
     for k, v in SETTINGS.items():
         pcon.execute('INSERT OR IGNORE INTO platform_settings(key, value) VALUES (?, ?)', (k, v))
+    # the app is now "Mizan Smart Business": update the invoice note only if nobody changed it
+    pcon.execute("UPDATE platform_settings SET value=? WHERE key='invoice_note' AND value='Thank you for using Mizan.'",
+                 (SETTINGS['invoice_note'],))
 
 
 def first_admins(pcon, platform):
@@ -459,7 +462,7 @@ def invoice_pdf(pay, b):
         doc.text(x, y + 12.5, label, 8.5, True, al, dark)
     y += 18
     monthly = core.rnd(pay['amount'] / pay['months']) if pay['months'] else pay['amount']
-    doc.text(L + 4, y + 13, f"Mizan subscription, {pay['period_from']} to {pay['period_to']}", 9.5, color=dark)
+    doc.text(L + 4, y + 13, f"Mizan Smart Business subscription, {pay['period_from']} to {pay['period_to']}", 9.5, color=dark)
     doc.text(R - 200, y + 13, str(pay['months']), 9.5, align='right', color=dark)
     doc.text(R - 100, y + 13, fm(monthly), 9.5, align='right', color=dark)
     doc.text(R - 4, y + 13, fm(pay['amount']), 9.5, align='right', color=dark)
