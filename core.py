@@ -98,7 +98,7 @@ def connect(path):
     if pgdb.enabled():
         return pgdb.connect(path)
     con = sqlite3.connect(path, isolation_level=None, timeout=15)
-    con.row_factory = sqlite3.Row
+    con.row_factory = pgdb.data_row  # sqlite3.Row whose text is marked as data (see i18n.py)
     con.execute('PRAGMA foreign_keys = ON')
     con.execute('PRAGMA journal_mode = WAL')
     return con

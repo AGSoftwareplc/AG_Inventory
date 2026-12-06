@@ -263,12 +263,24 @@ def drop(path):
 
 
 # ---------------------------------------------------------------- rows and cursors like sqlite3
+class Data(str):
+    """Text read from a database (names, notes, statuses...). Behaves exactly like str; pages mark it so
+    the Amharic translation (i18n.py) never changes what users typed."""
+    __slots__ = ()
+
+
+def data_row(cursor, values):
+    """sqlite3 row factory: like sqlite3.Row, with its text values as Data."""
+    return sqlite3.Row(cursor, tuple(Data(v) if v.__class__ is str else v for v in values))
+
+
 class Row:
     """A result row like sqlite3.Row: row[0], row['name'] (any case), keys(), dict(row)."""
     __slots__ = ('_values', '_names', '_index')
 
     def __init__(self, values, names, index):
-        self._values, self._names, self._index = tuple(values), names, index
+        self._values = tuple(Data(v) if v.__class__ is str else v for v in values)
+        self._names, self._index = names, index
 
     def __getitem__(self, k):
         if isinstance(k, str):

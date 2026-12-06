@@ -9,7 +9,10 @@ The pages are written in English. lang/am.txt lists English texts with their Amh
 {} stands for a changing part (a number, a name); it is copied over, and translated too when it is
 itself a line in the file. When someone picks Amharic, each page's visible text (and its title,
 placeholder and aria-label attributes) is looked up in the file just before the page is sent, so the
-templates and the Python code stay in English. Text not in the file stays English. The file is read
+templates and the Python code stay in English. Text not in the file stays English. Text that comes from
+the database (names, usernames, roles, statuses, notes...) is never translated: every database text is
+a pgdb.Data, which the pages wrap in two invisible marks (DS ... DE); the translation skips what is
+between them and the marks are removed before the page is sent. The file is read
 again when it changes: edit it, save, and refresh the page. The help text has its own Amharic copy,
 templates/_help_am.html.
 """
@@ -19,6 +22,11 @@ import re
 from functools import lru_cache
 
 from flask import Blueprint, g, redirect, request, url_for
+
+from pgdb import Data
+
+DS, DE = '\ue000', '\ue001'  # around database text on a page (private-use characters, removed before sending)
+_DATA = re.compile('(' + DS + '[^' + DE + ']*' + DE + ')')
 
 LANGS = {'en': 'English', 'am': 'አማርኛ'}
 COOKIE = 'lang'
@@ -121,6 +129,9 @@ def _node(lang, m):
     raw = m.group(1)
     if not re.search('[A-Za-z]', raw):
         return m.group(0)
+    if DS in raw:  # translate only the template text around the database text
+        parts = _DATA.split(raw)
+        return '>' + ''.join(p if i % 2 else _node(lang, _Fake(p))[1:-1] for i, p in enumerate(parts)) + '<'
     s = ' '.join(html.unescape(raw).split())
     t = _text(lang, s)
     if t is None:
@@ -130,7 +141,18 @@ def _node(lang, m):
     return '>' + lead + html.escape(t, quote=False) + trail + '<'
 
 
+class _Fake:
+    """A piece of text between database text, handled like a whole text node."""
+    def __init__(self, text):
+        self.text = text
+
+    def group(self, i):
+        return '>' + self.text + '<' if i == 0 else self.text
+
+
 def _attr(lang, m):
+    if DS in m.group(2):
+        return m.group(0)
     s = ' '.join(html.unescape(m.group(2)).split())
     t = _text(lang, s) if re.search('[A-Za-z]', s) else None
     return m.group(0) if t is None else f'{m.group(1)}="{html.escape(t)}"'
@@ -159,9 +181,19 @@ def init_app(app):
 
     @app.after_request
     def translate(resp):
-        lang = g.get('lang', 'en')
-        if lang != 'en' and resp.mimetype == 'text/html' and not resp.direct_passthrough and resp.status_code != 304:
-            resp.set_data(page(resp.get_data(as_text=True), lang))
+        if resp.mimetype != 'text/html' or resp.direct_passthrough or resp.status_code == 304:
+            return resp
+        body = resp.get_data(as_text=True)
+        if g.get('lang', 'en') != 'en':
+            body = page(body, g.lang)
+        if DS in body:
+            body = body.replace(DS, '').replace(DE, '')
+        resp.set_data(body)
         return resp
+
+    def finalize(value):
+        # {{ ... }} that prints database text: mark it so the translation leaves it alone
+        return DS + value + DE if isinstance(value, Data) else value
+    app.jinja_env.finalize = finalize
 
     app.jinja_env.globals.update(LANGS=LANGS)
