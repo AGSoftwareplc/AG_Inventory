@@ -18,7 +18,7 @@
 <div><label>Paid on *</label><input type="date" name="paid_on" value="{{ kept('paid_on', today) }}" required></div>
 <div><label>Months *</label><input name="months" inputmode="numeric" value="{{ kept('months', '1') }}" required></div>
 <div><label>TT / transaction number *</label><input name="reference" value="{{ kept('reference') }}" required></div>
-<div><label>Method</label><select name="method">{% for m in ['Bank transfer', 'Bank deposit', 'Cheque', 'Cash'] %}<option>{{ m }}</option>{% endfor %}</select></div>
+<div><label>Method</label><select name="method">{% for m in ['Bank transfer', 'Bank deposit', 'telebirr', 'Cheque', 'Cash'] %}<option>{{ m }}</option>{% endfor %}</select></div>
 <div><label>Note</label><input name="note" value="{{ kept('note') }}"></div>
 </div><div class="actions"><button class="small">Record payment and make invoice</button></div></form>
 

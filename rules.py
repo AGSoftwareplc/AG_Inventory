@@ -578,7 +578,14 @@ def purchase_balance(pur):
     return pur['total'] - pur['returned_value'] - pur['paid']
 
 
+def need_reference(method, reference):
+    """telebirr payments are checked against the telebirr SMS, so they need its transaction number."""
+    if str(method or '').strip().lower().replace(' ', '') == 'telebirr' and not (reference or '').strip():
+        raise RuleError('Enter the telebirr transaction number (TT No. / reference).')
+
+
 def pay_purchase(db, pur_id, amount, method, date, uid, reference=''):
+    need_reference(method, reference)
     pur = _purchase(db, pur_id)
     if pur['status'] in ('Draft', 'Cancelled'):
         raise RuleError('Confirm the purchase before recording payments.')
@@ -665,6 +672,8 @@ def create_sale(db, lines, discount, tendered, method, customer_id, uid, date,
         raise RuleError('Discount cannot be larger than the subtotal.')
     total = subtotal - discount
     paid = min(tendered, total)
+    if paid > 0:
+        need_reference(method, reference)
     if paid < total and not customer_id:
         raise RuleError('Amount paid is less than the total. Choose a registered customer to '
                         'sell on credit.')
@@ -790,6 +799,7 @@ def cancel_sale(db, sid, reason, uid):
 
 def pay_sale(db, sid, amount, method, date, uid, reference=''):
     """A further payment against what the customer still owes (no new sale, no stock change)."""
+    need_reference(method, reference)
     s = _sale(db, sid)
     if s['status'] != 'Completed':
         raise RuleError('Cannot add payments to a cancelled sale.')

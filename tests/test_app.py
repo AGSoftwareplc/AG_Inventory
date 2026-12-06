@@ -1007,6 +1007,22 @@ class ShopTest(unittest.TestCase):
         self.assertIn('Paid', self.c.get('/sales/?status=paid&start=2000-01-01&end=2100-01-01').data.decode())
         self.assertEqual(self.one('SELECT paid FROM sales')['paid'], 30000)
 
+    def test_telebirr_payment_method_needs_transaction_number(self):
+        self.assertIn(b'>telebirr</option>', self.c.get('/sales/pos').data)
+        p = self.stocked_product()
+        self.post('/customers/new', {'name': 'Almaz', 'phone': '0922'}, once=False)
+        cid = self.one('SELECT id FROM customers')['id']
+        self.sell([(p['id'], 2)], tendered='0', customer=cid)
+        sid = self.one('SELECT id FROM sales')['id']
+        self.post(f"/sales/{sid}/pay", {'amount': '100', 'method': 'telebirr', 'reference': ''})  # refused
+        self.assertEqual(self.one('SELECT paid FROM sales')['paid'], 0)
+        self.post(f"/sales/{sid}/pay", {'amount': '100', 'method': 'telebirr', 'reference': 'DK41AB2CD3'})
+        pay = self.one('SELECT * FROM sale_payments')
+        self.assertEqual((pay['method'], pay['reference']), ('telebirr', 'DK41AB2CD3'))
+        import rules
+        self.assertRaises(rules.RuleError, rules.need_reference, 'Telebirr', ' ')
+        rules.need_reference('Cash', '')
+
     def test_credit_sales_need_permission(self):
         p = self.stocked_product()
         self.post('/customers/new', {'name': 'Almaz', 'phone': '0922'}, once=False)
