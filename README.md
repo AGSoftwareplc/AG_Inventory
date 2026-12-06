@@ -74,6 +74,8 @@ Keep the window open while the shop is working. The window shows the address tha
 
 The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* first, then *Selling*, *Projects & orders*, *Buying*, *Stock*, *Money & reports* and *Administration*. Each user sees only what their role allows. **Help** (top right, or the **F1** key) opens the user manual at the topic for the current page. The full manual can be printed from */manual*. Amount and quantity boxes add thousands commas by themselves while you type (12500 → 12,500).
 
+**Language:** the 🌐 list in the top bar and on the login page switches between English and **አማርኛ (Amharic)**; the choice is remembered in that browser. The Amharic is plain text in `lang/am.txt` (one line per text: `English = Amharic`, `{}` for a number or name that changes); edit it in Notepad, save as UTF-8 and reload the page. The Help manual has its own Amharic copy, `templates/_help_am.html`. Every password box has an 👁 button to show or hide what was typed.
+
 **Checks before saving:** a box that is needed but empty, or holds a wrong value, gets a red outline and a short message, and nothing is sent until it is corrected. If the server refuses something (for example a serial number already sold), the page shows why and keeps everything you typed. **Units** (pcs, kg, sack…) are chosen from the business's list; choose **+ New unit…** to add one, or manage the list in **⚙ Admin → Business profile → Units of measure**.
 
 
@@ -163,6 +165,7 @@ demo.py        demo businesses for showing the app (python demo.py / --remove)
 schema.sql     database tables                       templates/    one HTML file per screen
 static/        style.css, pos.js, forms.js (field checks)   tests/  automated tests
 templates/_help.html  the in-app user manual (one <section> per Help topic)
+i18n.py        English / Amharic switch; lang/am.txt the Amharic texts; templates/_help_am.html the Amharic manual
 ```
 
 - **Run the tests:** `python -m unittest discover tests`

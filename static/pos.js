@@ -182,21 +182,21 @@
     var noSn = cart.find(function (l) { return l.sn && !l.serials.length; });
     if (noSn) { e.preventDefault(); alert(noSn.name + ' needs a serial number for every item sold.'); return; }
     cart = cart.filter(function (l) { return l.qty > 0; });
-    if (!cart.length) { e.preventDefault(); alert('The cart is empty.'); return; }
+    if (!cart.length) { e.preventDefault(); alert(T('The cart is empty.')); return; }
     var grand = totals();
     if ($('tendered').value === '') $('tendered').value = money(grand);
     if (Math.round(num($('tendered').value) * 100) < grand && !$('credit_ok').value) {
       e.preventDefault();
-      alert('You are not allowed to sell on credit. The full amount must be paid.');
+      alert(T('You are not allowed to sell on credit. The full amount must be paid.'));
       return;
     }
     if (Math.round(num($('tendered').value) * 100) < grand && !$('cust').value) {
       e.preventDefault();
-      alert('Amount paid is less than the total. Choose a registered customer to sell on credit.');
+      alert(T('Amount paid is less than the total. Choose a registered customer to sell on credit.'));
       return;
     }
     $('paybtn').disabled = true;
-    $('paybtn').textContent = 'Saving…';
+    $('paybtn').textContent = T('Saving…');
   });
   // a sale that could not be saved: its cart comes back as it was, serial numbers and all
   (POS.restore || []).forEach(function (l) { cart.push(l); if (l.sn) loadSerials(l); });

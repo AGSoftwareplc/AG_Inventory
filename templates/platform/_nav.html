@@ -5,5 +5,6 @@
   <nav class="pnav">{% for ep, label in [('platform.dashboard', 'Dashboard'), ('platform.businesses', 'Businesses'), ('platform.payments', 'Payments & invoices'), ('platform.settings', 'Settings')] %}
     <a href="{{ url_for(ep) }}" class="{{ 'on' if pep == ep or (ep == 'platform.businesses' and pep == 'platform.business') }}">{{ label }}</a>{% endfor %}</nav>
   <div class="spacer"></div>
+  {% include '_lang.html' %}
   <div class="user">{{ g.padmin.full_name }} <a href="{{ url_for('platform.logout') }}">Log out</a></div>
 </header>

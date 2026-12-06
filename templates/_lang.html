@@ -1,0 +1,4 @@
+{# Language list (top bar and login page): /lang?to=am remembers the choice in this browser. Words come from lang/am.txt. #}
+<select class="langpick" aria-label="Language" onchange="location.href='{{ url_for('lang.switch') }}?to=' + this.value + '&next=' + encodeURIComponent(location.pathname + location.search)">
+  {% for code, name in LANGS.items() %}<option value="{{ code }}" {{ 'selected' if code == (g.lang or 'en') }}>🌐 {{ name }}</option>{% endfor %}
+</select>
