@@ -354,3 +354,17 @@ td.over { color: var(--err); font-weight: 700; }
 @media (max-width: 900px) { .pcols { grid-template-columns: minmax(0, 1fr); } }
 /* Mizan logo ring as a thin line under the top bar */
 .top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #1249e4, #05a8ed); }
+
+/* Language list (top bar, login page) and the eye on password boxes */
+.langpick { width: auto; background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 7px;
+  padding: .25rem .4rem; font-size: .85rem; }
+.langpick option { color: var(--text); background: #fff; }
+.loginlang { position: absolute; top: .8rem; right: .8rem; }
+.loginlang .langpick { background: #fff; color: var(--navy); border-color: #c3ccd5; }
+.pwwrap { position: relative; display: block; }
+.pwwrap input { padding-right: 2.4rem; }
+.pweye { position: absolute; right: .3rem; top: .3rem; width: 2rem; height: 1.9rem; padding: 0; background: transparent;
+  border: 0; color: var(--muted, #64748b); font-size: 1.05rem; line-height: 1; cursor: pointer; box-shadow: none; z-index: 1; }
+.pweye:hover { background: var(--tint, #eef4ff); }
+html[lang=am] body { font-family: system-ui, "Segoe UI", "Nyala", "Ebrima", "Abyssinica SIL", "Noto Sans Ethiopic", sans-serif; }
+@media (max-width: 760px) { .top .langpick { max-width: 4.5rem; } }

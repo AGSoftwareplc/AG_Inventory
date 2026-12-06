@@ -142,7 +142,8 @@ def create_app(database=None, testing=False):
                                  os.path.join(os.path.dirname(os.path.abspath(app.config['DATABASE'])), 'platform.db'))
     core.init_platform(app.config['PLATFORM_DB'], app.config['DATABASE'], app.config['BACKUP_DIR'])
 
-    import admin, contacts, expenses, inventory, mizan_platform, products, projects, purchases, reports, sales
+    import admin, contacts, expenses, i18n, inventory, mizan_platform, products, projects, purchases, reports, sales
+    i18n.init_app(app)  # English / Amharic (lang/am.txt)
     for bp in (auth, reports.dash, admin.bp, contacts.bp, expenses.bp, inventory.bp, mizan_platform.bp, products.bp,
                projects.bp, purchases.bp, reports.bp, sales.bp):
         app.register_blueprint(bp)

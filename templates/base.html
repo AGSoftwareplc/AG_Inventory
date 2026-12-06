@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ g.lang or 'en' }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -62,6 +62,7 @@
   {% else %}<span class="branchname" title="Branch you are working in">📍 {{ g.branch.name }}</span>{% endif %}{% endif %}
   <div class="spacer"></div>
   {% if g.user.role == 'Administrator' %}<a class="adminlink {{ 'on' if ep.startswith('admin.') }}" href="{{ url_for('admin.users') }}" title="Users, permissions, settings, backup">⚙ Admin</a>{% endif %}
+  {% include '_lang.html' %}
   <button type="button" class="helpbtn" onclick="openHelp()" title="Help (F1)">? Help</button>
   <div class="user">{{ g.user.full_name }} <a href="{{ url_for('auth.password') }}">Password</a> <a href="{{ url_for('auth.logout') }}">Log out</a></div>
 </header>
@@ -127,7 +128,7 @@ applyShut();
     <button type="button" class="small" onclick="document.getElementById('help').close()">Close</button></span></div>
   <div class="helpbody">
     <nav class="helpnav" id="helpnav"></nav>
-    <div class="helptext" id="helptext">{% include '_help.html' %}</div>
+    <div class="helptext" id="helptext">{% include '_help_am.html' if g.lang == 'am' else '_help.html' %}</div>
   </div>
 </dialog>
 <script>

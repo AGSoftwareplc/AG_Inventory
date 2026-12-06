@@ -28,7 +28,9 @@
   <li><b>Start working:</b> sell with <b>Sell (POS)</b>, and buy with <b>Purchases &amp; receiving</b>.</li>
 </ol>
 <p><b>The menu on the left</b> is in the order of daily work. It shows only what your role is allowed to do. On a phone, tap ☰ to open it. Each area has its own colour: <b style="color:#13795b">Selling</b> green, <b style="color:#0e7490">Projects &amp; orders</b> teal, <b style="color:#c2410c">Buying</b> orange, <b style="color:#1d63b8">Stock</b> blue, <b style="color:#6d3fc8">Money &amp; reports</b> purple and <b style="color:#475569">Administration</b> grey. Click a group title to fold it open or shut. Click <b>«</b> next to the blue <b>Sell (POS)</b> button to show icons only (point at an icon to see its name), and <b>»</b> to widen it again. The menu remembers your choice.</p>
-<p><b>The top bar</b> shows the business logo and name (set them in <b>⚙ Admin → Business profile &amp; backup</b>; until a logo is uploaded, the initials of the name are shown), the branch you are working in (📍), <b>⚙ Admin</b> for administrators, <b>? Help</b>, <b>Password</b> and <b>Log out</b>.</p>
+<p><b>The top bar</b> shows the business logo and name (set them in <b>⚙ Admin → Business profile &amp; backup</b>; until a logo is uploaded, the initials of the name are shown), the branch you are working in (📍), <b>⚙ Admin</b> for administrators, the <b>🌐 language</b> list, <b>? Help</b>, <b>Password</b> and <b>Log out</b>.</p>
+<p><b>Language:</b> choose <i>English</i> or <i>አማርኛ</i> (Amharic) in the <b>🌐</b> list in the top bar or on the login page. The choice is remembered on this computer or phone. The Amharic words of the pages are in the file <code>lang/am.txt</code> in the program folder, one line per text: the English = the Amharic. To improve a word, open the file in Notepad, change it, save, and reload the page. This manual has its own Amharic copy, <code>templates/_help_am.html</code>.</p>
+<p><b>Show password:</b> click the <b>👁</b> in any password box to see what you typed; click <b>🙈</b> to hide it again.</p>
 <p><b>Where to find things:</b></p>
 <table class="helpfind">
   <tr><td>Sell</td><td><b>Sell (POS)</b> (blue button at the top of the menu)</td></tr>
@@ -48,6 +50,7 @@
   <tr><td>Everything that happened today</td><td><b>Money &amp; reports → Daily report</b></td></tr>
   <tr><td>Any other report</td><td><b>Money &amp; reports → Reports</b>, then type in <i>Find a report</i></td></tr>
   <tr><td>Sample data to show customers</td><td><b>demo.bat</b> in the program folder (see <i>Demo data</i>)</td></tr>
+  <tr><td>Change the language</td><td>The <b>🌐</b> list in the top bar or on the login page</td></tr>
 </table>
 <p><b>Typing numbers:</b> commas for thousands appear by themselves while you type an amount or a quantity, for example <i>12500</i> shows as <i>12,500</i>. Type a dot for decimals, for example <i>2.5</i>. You don't need to type the commas yourself, but it does no harm if you do.</p>
 <p><b>Checks before saving:</b> when you click Save, a box that is empty but needed, or holds a wrong value (letters in a quantity, a price below 0, a quantity of 0), gets a <span style="color:var(--err)">red outline</span> with a short message under it, and nothing is sent yet. Correct the red boxes and click Save again: the red goes away as soon as the value is right. If the server still refuses something (for example a serial number that is already sold, or not enough stock), the page shows the reason and <b>everything you typed stays in the form</b>, including serial numbers and product lines, so you only fix the wrong part. On product lines (purchases, manual sales, transfers, proposals, orders and the several-products grid) the checks apply only to the rows you started filling in; empty rows are left out.</p>
@@ -370,5 +373,7 @@
   <dd>Run <code>start.bat</code> only once. If the app is already open, just use the browser. To restart, close the black window first.</dd>
   <dt><b>Forgot a password.</b></dt>
   <dd>Ask an administrator to open you in <i>⚙ Admin → Users</i> and click <b>Reset to default password</b>. Log in with <code>123456</code>, then choose a new password.</dd>
+  <dt><b>A word is not in Amharic, or should be better.</b></dt>
+  <dd>Open <code>lang/am.txt</code> in the program folder with Notepad. Each line is <i>English = Amharic</i>. Change the line or add one (copy the English exactly as the page shows it), save as UTF-8 and reload the page.</dd>
 </dl>
 </section>

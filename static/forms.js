@@ -13,6 +13,22 @@
    on the page; the server adds it to the business's list when the record is saved. */
 (function () {
   var NUM = /^[\d,]*\.?\d*$/;  // the server ignores the commas
+  // Amharic for the messages made here (page text comes from lang/am.txt on the server)
+  var AM = {
+    'Required': 'መሞላት አለበት', 'Choose one': 'አንዱን ይምረጡ', 'Enter a whole number': 'ሙሉ ቁጥር ያስገቡ',
+    'Enter a number': 'ቁጥር ያስገቡ', 'Cannot be below 0': 'ከ0 በታች መሆን አይችልም', 'Must be more than 0': 'ከ0 በላይ መሆን አለበት',
+    'At most ': 'ቢበዛ ', 'Check this value': 'ይህን ዋጋ ያረጋግጡ', '+ New unit…': '+ አዲስ መለኪያ…',
+    'New unit of measure (one short word, e.g. sack, roll, hour):': 'አዲስ የመለኪያ አሃድ (አንድ አጭር ቃል፣ ለምሳሌ ጆንያ፣ ጥቅል፣ ሰዓት):',
+    'A unit is one short word: up to 20 letters, no commas.': 'መለኪያ አንድ አጭር ቃል ነው፤ እስከ 20 ፊደላት፣ ያለ ኮማ።',
+    'Show password': 'የይለፍ ቃሉን አሳይ', 'Hide password': 'የይለፍ ቃሉን ደብቅ',
+    'The cart is empty.': 'ጋሪው ባዶ ነው።', 'Saving…': 'በማስቀመጥ ላይ…',
+    'Amount paid is less than the total. Choose a registered customer to sell on credit.':
+      'የተከፈለው ገንዘብ ከጠቅላላው ያነሰ ነው። በዱቤ ለመሸጥ የተመዘገበ ደንበኛ ይምረጡ።',
+    'You are not allowed to sell on credit. The full amount must be paid.':
+      'በዱቤ ለመሸጥ አልተፈቀደልዎትም። ሙሉው ገንዘብ መከፈል አለበት።'
+  };
+  function T(s) { return (document.documentElement.lang === 'am' && AM[s]) || s; }
+  window.T = T;
 
   function visible(el) {
     if (el.type === 'hidden' || el.disabled) return false;
@@ -30,19 +46,19 @@
   function problem(el) {
     var v = String(el.value || '').trim(), mode = el.getAttribute('inputmode');
     var need = el.required || (el.hasAttribute('data-need') && rowUsed(el));
-    if (el.type === 'checkbox' || el.type === 'radio') return el.checkValidity() ? '' : (el.validationMessage || 'Required');
-    if (!v) return need ? (el.tagName === 'SELECT' ? 'Choose one' : 'Required') : '';
+    if (el.type === 'checkbox' || el.type === 'radio') return el.checkValidity() ? '' : (el.validationMessage || T('Required'));
+    if (!v) return T(need ? (el.tagName === 'SELECT' ? 'Choose one' : 'Required') : '');
     if (mode === 'decimal' || mode === 'numeric') {
       var neg = v.charAt(0) === '-', body = neg ? v.slice(1) : v;
-      if (!NUM.test(body) || !/\d/.test(body)) return mode === 'numeric' ? 'Enter a whole number' : 'Enter a number';
-      if (mode === 'numeric' && body.indexOf('.') >= 0) return 'Enter a whole number';
+      if (!NUM.test(body) || !/\d/.test(body)) return T(mode === 'numeric' ? 'Enter a whole number' : 'Enter a number');
+      if (mode === 'numeric' && body.indexOf('.') >= 0) return T('Enter a whole number');
       var n = parseFloat(body.replace(/,/g, '')) * (neg ? -1 : 1);
-      if (n < 0 && !el.hasAttribute('data-allow-negative')) return 'Cannot be below 0';
-      if ((el.name === 'qty' || el.hasAttribute('data-positive')) && n <= 0) return 'Must be more than 0';
-      if (el.dataset.max !== undefined && n > parseFloat(el.dataset.max)) return 'At most ' + el.dataset.max;
+      if (n < 0 && !el.hasAttribute('data-allow-negative')) return T('Cannot be below 0');
+      if ((el.name === 'qty' || el.hasAttribute('data-positive')) && n <= 0) return T('Must be more than 0');
+      if (el.dataset.max !== undefined && n > parseFloat(el.dataset.max)) return T('At most ') + el.dataset.max;
       return '';
     }
-    if (!el.checkValidity()) return el.validationMessage || 'Check this value';
+    if (!el.checkValidity()) return el.validationMessage || T('Check this value');
     return '';
   }
   function show(el, msg) {
@@ -100,7 +116,7 @@
   var NEW = '__new_unit__';
   function addNewOption(sel) {
     if (sel.querySelector('option[value="' + NEW + '"]')) return;
-    var o = document.createElement('option'); o.value = NEW; o.textContent = '+ New unit…';
+    var o = document.createElement('option'); o.value = NEW; o.textContent = T('+ New unit…');
     sel.appendChild(o);
     sel.dataset.last = sel.value;
   }
@@ -114,10 +130,10 @@
     var sel = e.target;
     if (!sel.matches || !sel.matches('select[data-units]')) return;
     if (sel.value !== NEW) { sel.dataset.last = sel.value; return; }
-    var u = (window.prompt('New unit of measure (one short word, e.g. sack, roll, hour):') || '').replace(/\s+/g, ' ').trim();
+    var u = (window.prompt(T('New unit of measure (one short word, e.g. sack, roll, hour):')) || '').replace(/\s+/g, ' ').trim();
     if (!u) { sel.value = sel.dataset.last || ''; return; }
     if (u.indexOf(',') >= 0 || u.length > 20) {
-      alert('A unit is one short word: up to 20 letters, no commas.');
+      alert(T('A unit is one short word: up to 20 letters, no commas.'));
       sel.value = sel.dataset.last || ''; return;
     }
     document.querySelectorAll('select[data-units], template').forEach(function (s) {
@@ -135,7 +151,25 @@
     sel.dispatchEvent(new Event('input', {bubbles: true}));
   });
 
-  function init() { prepare(document); unitLists(document); }
+  // ---- an eye button on every password box shows or hides what was typed
+  function eyes(root) {
+    (root.querySelectorAll ? root : document).querySelectorAll('input[type=password]:not([data-eye])').forEach(function (el) {
+      el.setAttribute('data-eye', '1');
+      var wrap = document.createElement('span'); wrap.className = 'pwwrap';
+      el.parentNode.insertBefore(wrap, el);
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pweye'; b.tabIndex = -1;
+      b.textContent = '👁'; b.title = T('Show password'); b.setAttribute('aria-label', b.title);
+      b.onclick = function () {
+        var show = el.type === 'password';
+        el.type = show ? 'text' : 'password';
+        b.textContent = show ? '🙈' : '👁'; b.title = T(show ? 'Hide password' : 'Show password');
+        b.setAttribute('aria-label', b.title); el.focus();
+      };
+      wrap.appendChild(b); wrap.appendChild(el);  // button first, so a red-outline message still follows the box
+    });
+  }
+
+  function init() { prepare(document); unitLists(document); eyes(document); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   // rows and forms added later by page scripts (product lines, bulk rows) get the same treatment
   new MutationObserver(function (list) {
