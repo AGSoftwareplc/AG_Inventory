@@ -61,9 +61,9 @@
     <select name="branch" onchange="this.form.submit()" aria-label="Branch">{% for b in g.branches %}<option value="{{ b.id }}" {{ 'selected' if b.id == g.branch.id }}>📍 {{ b.name }}</option>{% endfor %}</select></form>
   {% else %}<span class="branchname" title="Branch you are working in">📍 {{ g.branch.name }}</span>{% endif %}{% endif %}
   <div class="spacer"></div>
-  {% if g.user.role == 'Administrator' %}<a class="adminlink {{ 'on' if ep.startswith('admin.') }}" href="{{ url_for('admin.users') }}" title="Users, permissions, settings, backup">⚙ Admin</a>{% endif %}
+  {% if g.user.role == 'Administrator' %}<a class="adminlink {{ 'on' if ep.startswith('admin.') }}" href="{{ url_for('admin.users') }}" title="Users, permissions, settings, backup">⚙ <span class="tl">Admin</span></a>{% endif %}
   {% include '_lang.html' %}
-  <button type="button" class="helpbtn" onclick="openHelp()" title="Help (F1)">? Help</button>
+  <button type="button" class="helpbtn" onclick="openHelp()" title="Help (F1)">? <span class="tl">Help</span></button>
   <div class="user">{{ g.user.full_name }} <a href="{{ url_for('auth.password') }}">Password</a> <a href="{{ url_for('auth.logout') }}">Log out</a></div>
 </header>
 <input type="checkbox" id="navtoggle" hidden>
