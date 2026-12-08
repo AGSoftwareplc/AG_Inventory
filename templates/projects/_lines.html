@@ -1,8 +1,8 @@
 {# Line editor shared by proposals and orders: equipment / materials from stock, and service charges.
-   Margin % = (price - cost) / price. Typing a margin works out the price; typing a price works out the margin. #}
+   Choosing a product fills in its current selling price, which can be changed for this line. #}
 <div class="card tablewrap">
 <table id="lines"><tr><th>Type</th><th>Product (equipment / material)</th><th>Description <span class="muted">(printed)</span></th><th class="n">Qty</th><th>Unit</th>
-<th class="n">Unit cost <span class="muted">(est.)</span></th><th class="n">Margin %</th><th class="n">Unit price ({{ currency }})</th><th class="n">Line total</th><th class="n">In stock</th><th></th></tr></table>
+<th class="n">Unit cost <span class="muted">(est.)</span></th><th class="n">Unit price ({{ currency }})</th><th class="n">Line total</th><th class="n">In stock</th><th></th></tr></table>
 <div class="actions"><button type="button" class="light small" onclick="addLine(['item']).querySelector('[name=kind]').focus()">+ Add row</button>
 <span class="muted">In each row choose <b>Equipment</b> (a product from stock) or <b>Service</b> (installation, maintenance, labour, …).</span></div>
 <div class="grid" style="margin-top:1rem">
@@ -12,7 +12,7 @@
   <div><label>Estimated cost</label><span id="t_cost">0.00</span></div>
   <div><label>Estimated profit · margin</label><span id="t_profit">0.00</span></div>
 </div>
-<p class="muted" style="margin-bottom:0">Costs and margins are for your shop only; the customer's PDF shows only prices. The cost of equipment starts at today's average cost; change it if you expect a different buying price.</p>
+<p class="muted" style="margin-bottom:0">Costs and profit are for your shop only; the customer's PDF shows only prices. When you choose a product, its unit price starts at the product's current selling price and its cost at today's average cost; change either one for this line if needed.</p>
 </div>
 <template id="tpl"><tr>
   <td><select name="kind" onchange="kindChanged(this)" style="width:auto"><option value="item">Equipment</option><option value="service">Service</option></select></td>
@@ -22,14 +22,12 @@
   <td class="n"><input name="qty" inputmode="decimal" data-need style="width:70px;text-align:right" oninput="calc()"></td>
   <td><select name="unit" data-units style="width:85px"><option value="">-</option>{% for u in units() %}<option>{{ u }}</option>{% endfor %}</select></td>
   <td class="n"><input name="cost" inputmode="decimal" style="width:95px;text-align:right" oninput="calc()"></td>
-  <td class="n"><input class="mg" inputmode="decimal" style="width:60px;text-align:right" oninput="fromMargin(this)"></td>
   <td class="n"><input name="price" inputmode="decimal" style="width:95px;text-align:right" oninput="calc()"></td>
   <td class="n lt"></td><td class="n st muted"></td>
   <td><button type="button" class="x" onclick="this.closest('tr').remove();calc()">×</button></td></tr></template>
 <script>
 function num(v) { v = parseFloat(String(v || '').replace(/,/g, '')); return isNaN(v) ? 0 : v; }
 function fmt(v) { return v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
-function f2(v) { return (Math.round(v * 100) / 100).toFixed(2); }
 function kindChanged(sel) {
   var tr = sel.closest('tr'), svc = sel.value === 'service', p = tr.querySelector('[name=pid]');
   p.style.visibility = svc ? 'hidden' : 'visible'; if (svc) p.value = '';
@@ -40,7 +38,7 @@ function pick(sel) {
   var tr = sel.closest('tr'), o = sel.selectedOptions[0];
   if (!o || !o.value) { calc(); return; }
   tr.querySelector('[name=cost]').value = o.dataset.cost || '';
-  if (!tr.querySelector('[name=price]').value) tr.querySelector('[name=price]').value = o.dataset.price || '';
+  tr.querySelector('[name=price]').value = o.dataset.price || '';  // the product's current selling price; edit it if needed
   setUnit(tr.querySelector('[name=unit]'), o.dataset.unit || '');
   calc();
 }
@@ -50,19 +48,13 @@ function setUnit(sel, u) {  // a unit that is no longer in the business's list i
   }
   sel.value = u;
 }
-function fromMargin(el) {
-  var tr = el.closest('tr'), m = num(el.value), c = num(tr.querySelector('[name=cost]').value);
-  if (m < 100 && c > 0) tr.querySelector('[name=price]').value = f2(c / (1 - m / 100));
-  calc(el);
-}
-function calc(skip) {
+function calc() {
   var t = {item: 0, service: 0, cost: 0};
   document.querySelectorAll('#lines tr').forEach(function (tr) {
     var q = tr.querySelector('[name=qty]'); if (!q) return;
     var kind = tr.querySelector('[name=kind]').value, c = num(tr.querySelector('[name=cost]').value), pr = num(tr.querySelector('[name=price]').value);
     var line = num(q.value) * pr; t[kind] += line; t.cost += num(q.value) * c;
     tr.querySelector('.lt').textContent = fmt(line);
-    var mg = tr.querySelector('.mg'); if (mg !== skip) mg.value = pr > 0 ? (Math.round((pr - c) / pr * 1000) / 10) : '';
     var o = tr.querySelector('[name=pid]').selectedOptions[0], st = tr.querySelector('.st');
     st.textContent = kind === 'item' && o && o.value ? o.dataset.stock : '';
     st.style.color = kind === 'item' && o && o.value && num(o.dataset.stock) < num(q.value) ? 'var(--err, #b42318)' : '';
