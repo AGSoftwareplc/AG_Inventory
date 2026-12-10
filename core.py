@@ -329,6 +329,7 @@ MIGRATIONS = [
     ('returns', 'branch_id', 'INTEGER NOT NULL DEFAULT 1'),
     ('audit_log', 'branch_id', 'INTEGER'),
     ('users', 'must_change', 'INTEGER NOT NULL DEFAULT 0'),   # 1 = password was reset; choose a new one at login
+    ('users', 'phone', "TEXT NOT NULL DEFAULT ''"),       # optional contact phone of the user
     # FIFO batches and payments: the TT number / bank or mobile reference of each payment
     ('sale_payments', 'reference', "TEXT NOT NULL DEFAULT ''"),
     ('purchase_payments', 'reference', "TEXT NOT NULL DEFAULT ''"),

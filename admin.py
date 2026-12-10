@@ -31,6 +31,7 @@ def user_edit(uid=None):
     if request.method == 'POST':
         f = request.form
         username, name, role = f.get('username', '').strip(), f.get('full_name', '').strip(), f.get('role')
+        phone = f.get('phone', '').strip()
         pw = f.get('password', '')
         active = 1 if f.get('active') else 0
         try:
@@ -52,15 +53,15 @@ def user_edit(uid=None):
                 branch_ids = open_ids  # a business with one branch: that branch
             with tx() as db:
                 if u:
-                    db.execute('UPDATE users SET username=?, full_name=?, role=?, active=? WHERE id=?',
-                               (username, name, role, active, uid))
+                    db.execute('UPDATE users SET username=?, full_name=?, phone=?, role=?, active=? WHERE id=?',
+                               (username, name, phone, role, active, uid))
                     if pw:
                         db.execute('UPDATE users SET password_hash=? WHERE id=?',
                                    (generate_password_hash(pw), uid))
                 else:
-                    uid = db.execute('INSERT INTO users(username, full_name, password_hash, role, active) '
-                                     'VALUES (?,?,?,?,?)', (username, name, generate_password_hash(pw),
-                                                            role, active)).lastrowid
+                    uid = db.execute('INSERT INTO users(username, full_name, phone, password_hash, role, active) '
+                                     'VALUES (?,?,?,?,?,?)', (username, name, phone, generate_password_hash(pw),
+                                                              role, active)).lastrowid
                 db.execute('DELETE FROM user_branches WHERE user_id=?', (uid,))
                 for b in (branch_ids or [1]):
                     db.execute('INSERT OR IGNORE INTO user_branches(user_id, branch_id) SELECT ?, id FROM branches '
