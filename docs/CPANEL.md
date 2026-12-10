@@ -117,6 +117,23 @@ choose a backup `.db` file made on the PC.
    The first start after the update that adds Mizan Platform copies each Super Admin's username and password
    to the `/platform` login; existing businesses get no end date and no limits until you set them there.
 
+## Keep it fast
+
+The host stops the app when nobody has used it for a few minutes and starts it again at the next visit, so
+the first page after a quiet spell is slower than the rest. Mizan starts in well under a second when nothing
+changed (it only checks every business after an update), keeps its database connections open between pages,
+and lets browsers keep the CSS, scripts and pictures. Three things in cPanel help too:
+
+1. **Keep the app awake.** cPanel → **Cron Jobs** → add a job *Once Per Five Minutes* (`*/5 * * * *`) with
+   the command
+   `curl -s -o /dev/null https://appmizan.org/login`
+   The app then never goes to sleep, so nobody waits for it to start.
+2. **Check the account's limits.** cPanel → **Resource Usage** (CPU and Memory). If it shows the account
+   hitting its CPU, memory or "entry processes" limit, the hosting plan is too small for the app: ask the
+   host for more, or move to a VPS.
+3. **After an update, open the site once yourself** (after **Restart**): that first start checks and updates
+   every business and takes a few seconds; later starts are quick.
+
 ## Troubleshooting
 
 | Problem | What to do |
@@ -127,6 +144,7 @@ choose a backup `.db` file made on the PC.
 | `the PostgreSQL driver is missing` | Run step 5 again (Run Pip Install for `requirements-postgres.txt`). |
 | The log says *citext is not available* | PostgreSQL is older than 13. Mizan works, but usernames, product codes and serial numbers become case-sensitive (`Admin` and `admin` are different). Ask the host for PostgreSQL 13+ or the `citext` extension. |
 | Times are a few hours off | Set `TZ` (step 4) and restart. |
+| The first page after a quiet spell is slow | See *Keep it fast* above (Cron Job that visits the site every 5 minutes). |
 
 Loading the demo businesses (`python demo.py`) also works here, but takes a few minutes, because a web
 database answers each step over a connection instead of from a local file.

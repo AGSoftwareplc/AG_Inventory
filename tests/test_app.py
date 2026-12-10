@@ -30,6 +30,13 @@ class ShopTest(unittest.TestCase):
     def db(self):
         return connect(self.dbfile)
 
+    def restart_after_update(self):
+        """Start the app as after a code update (hosted installs skip the set-up when nothing changed)."""
+        p = connect(self.app.config['PLATFORM_DB'])
+        p.execute("DELETE FROM platform_settings WHERE key='setup_stamp'")
+        p.close()
+        create_app(self.dbfile, testing=True)
+
     def one(self, sql, *args):
         con = self.db()
         r = con.execute(sql, args).fetchone()
@@ -459,7 +466,7 @@ class ShopTest(unittest.TestCase):
         con.execute("UPDATE settings SET value='5' WHERE key='seeded_role_users'")
         con.execute("DELETE FROM role_permissions WHERE role='Pharmacist' AND perm<>'pos'")  # set by the admin: left alone
         con.close()
-        create_app(self.dbfile, testing=True)
+        self.restart_after_update()
         self.assertIsNotNone(self.one("SELECT 1 FROM role_permissions WHERE role='Accountant' AND perm='reports'"))
         self.assertIsNone(self.one("SELECT 1 FROM role_permissions WHERE role='Pharmacist' AND perm='products'"))
         self.assertIsNone(self.one("SELECT 1 FROM role_permissions WHERE role='Sales Attendant' AND perm='credit'"))
@@ -470,7 +477,7 @@ class ShopTest(unittest.TestCase):
         con = self.db()
         con.execute("DELETE FROM role_permissions WHERE role='Viewer'")
         con.close()
-        create_app(self.dbfile, testing=True)
+        self.restart_after_update()
         self.assertIsNone(self.one("SELECT 1 FROM role_permissions WHERE role='Viewer'"))
 
     def test_new_starter_users_added_to_existing_shop(self):
@@ -480,21 +487,32 @@ class ShopTest(unittest.TestCase):
         con.execute("DELETE FROM users WHERE username IN ('cashier2', 'cashier3')")
         con.execute("UPDATE settings SET value='1' WHERE key='seeded_role_users'")
         con.close()
-        create_app(self.dbfile, testing=True)
+        self.restart_after_update()
         self.assertEqual(self.one("SELECT COUNT(*) FROM users WHERE role='Sales Attendant'")[0], 3)
         con = self.db()
         con.execute("DELETE FROM user_branches WHERE user_id IN (SELECT id FROM users WHERE username='cashier3')")
         con.execute("DELETE FROM users WHERE username='cashier3'")
         con.close()
-        create_app(self.dbfile, testing=True)
+        self.restart_after_update()
         self.assertIsNone(self.one("SELECT 1 FROM users WHERE username='cashier3'"))
+
+    def test_static_files_cached_by_version(self):
+        """CSS/JS links carry the file's version, so browsers keep them and still get updates."""
+        html = self.c.get('/').data.decode()
+        self.assertRegex(html, r'/static/style\.css\?v=\d+')
+        r = self.c.get('/static/style.css?v=1')
+        self.assertIn('max-age=31536000', r.headers['Cache-Control'])
+        r.close()
+        r = self.c.get('/static/style.css')
+        self.assertNotIn('max-age=31536000', r.headers['Cache-Control'])
+        r.close()
 
     def test_upgrade_old_database(self):
         """A database from version 1.0 (no expenses.reversal_of) is upgraded on start."""
         con = self.db()
         con.execute('ALTER TABLE expenses DROP COLUMN reversal_of')
         con.close()
-        create_app(self.dbfile, testing=True)
+        self.restart_after_update()
         con = self.db()
         cols = [r['name'] for r in con.execute('PRAGMA table_info(expenses)')]
         con.close()

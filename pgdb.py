@@ -39,6 +39,9 @@ _ready = {}          # url -> {'citext': bool}
 _schemas = set()     # (url, schema) known to exist
 _cache = {}          # (schema, sql, has_params) -> translated statement
 _meta = {}           # (url, schema, table) -> (column names, primary key columns)
+_idle = []           # [((url, schema), connection)], oldest first: ready to use again (connect / Connection.close)
+_idle_pid = [os.getpid()]
+IDLE_MAX = 8         # connections kept per process (the oldest is closed first); hosts limit how many are open
 
 
 def url():
@@ -228,16 +231,75 @@ if psycopg2 is not None:
     psycopg2.extensions.register_type(NUM)
 
 
+def _session_sql(schema):
+    return f'''SET search_path TO "{schema}", mizan, public; SET TIME ZONE INTERVAL '{_tz_offset()}' HOUR TO MINUTE'''
+
+
 def connect(path):
+    """A connection to one business's schema. Connections are reused: opening a new one (log-in to the
+    database server and a new server process) costs more than most pages of the app."""
     schema = schema_for(path)
+    key = (url(), schema)
+    if _idle_pid[0] != os.getpid():  # a new process (a server that forks): never share the parent's connections
+        _idle.clear()
+        _idle_pid[0] = os.getpid()
+    while True:
+        raw = None
+        with _lock:
+            for i in range(len(_idle) - 1, -1, -1):
+                if _idle[i][0] == key:
+                    raw = _idle.pop(i)[1]
+                    break
+        if raw is None:
+            break
+        try:  # also checks that the server did not close it while it waited
+            raw.cursor().execute(_session_sql(schema))
+            return Connection(raw, schema, _ready[key[0]]['citext'])
+        except psycopg2.Error:
+            _close(raw)
     raw = _raw_connect()
     info = _setup(raw)
     cur = raw.cursor()
-    if (url(), schema) not in _schemas:
+    if key not in _schemas:
         cur.execute(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
-        _schemas.add((url(), schema))
-    cur.execute(f'''SET search_path TO "{schema}", mizan, public; SET TIME ZONE INTERVAL '{_tz_offset()}' HOUR TO MINUTE''')
+        _schemas.add(key)
+    cur.execute(_session_sql(schema))
     return Connection(raw, schema, info['citext'])
+
+
+def _close(raw):
+    try:
+        raw.close()
+    except psycopg2.Error:
+        pass
+
+
+def _release(raw, schema):
+    """Keep a closed Connection's database connection for the next request, clean: no open transaction,
+    no temporary views (the reports make their own), the branch setting cleared."""
+    try:
+        if raw.closed:
+            return
+        if raw.status != psycopg2.extensions.STATUS_READY:
+            raw.rollback()
+        raw.cursor().execute("DISCARD TEMP; SELECT set_config('mizan.branch', '', false)")
+    except psycopg2.Error:
+        _close(raw)
+        return
+    with _lock:
+        _idle.append(((url(), schema), raw))
+        old = _idle.pop(0)[1] if len(_idle) > IDLE_MAX else None
+    if old is not None:
+        _close(old)
+
+
+def close_idle(schema=None):
+    """Close the kept connections (of one schema, or all)."""
+    with _lock:
+        gone = [c for k, c in _idle if schema is None or k[1] == schema]
+        _idle[:] = [(k, c) for k, c in _idle if not (schema is None or k[1] == schema)]
+    for c in gone:
+        _close(c)
 
 
 def schema_exists(path):
@@ -252,6 +314,7 @@ def schema_exists(path):
 
 def drop(path):
     schema = schema_for(path)
+    close_idle(schema)
     raw = _raw_connect()
     try:
         raw.cursor().execute(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
@@ -615,7 +678,9 @@ class Connection:
             self.raw.rollback()
 
     def close(self):
-        self.raw.close()
+        raw, self.raw = self.raw, None
+        if raw is not None:
+            _release(raw, self.schema)
 
     def __enter__(self):
         return self
