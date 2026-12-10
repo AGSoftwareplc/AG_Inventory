@@ -511,6 +511,41 @@ def create_business(name, code, admin_username, admin_name, admin_password, tria
     return bid
 
 
+REG_FIELDS = ('name', 'code', 'contact', 'phone', 'email', 'tin', 'address', 'notes')
+REG_TO_SETTING = {'name': 'shop_name', 'phone': 'shop_phone', 'email': 'shop_email', 'tin': 'shop_tin',
+                  'address': 'shop_address'}  # registration fields the business shows on receipts and its profile
+
+
+def save_registration(bid, form):
+    """Edit a business's registration details (Mizan Platform or Super Admin). The name, phone, e-mail,
+    TIN and address are copied to the business's own profile so receipts and the top bar match."""
+    p = get_platform()
+    b = p.execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+    if not b:
+        raise RuleError('Business not found.')
+    v = {k: (form.get(k) if form.get(k) is not None else (b[k] or '')).strip() for k in REG_FIELDS}
+    v['code'] = v['code'].upper()
+    if not v['name'] or not v['code']:
+        raise RuleError('The business name and code are required.')
+    if not v['code'].isalnum() or len(v['code']) > 10:
+        raise RuleError('The business code must be letters and digits only, up to 10.')
+    if p.execute('SELECT 1 FROM businesses WHERE code=? AND id<>?', (v['code'], bid)).fetchone():
+        raise RuleError('Another business already uses this code.')
+    p.execute('UPDATE businesses SET name=?, code=?, contact=?, phone=?, email=?, tin=?, address=?, notes=? '
+              'WHERE id=?', tuple(v[k] for k in REG_FIELDS) + (bid,))
+    path = business_file(platform_path(), b)
+    if db_exists(path):
+        con = connect(path)
+        try:
+            for k, key in REG_TO_SETTING.items():
+                con.execute('UPDATE settings SET value=? WHERE key=?', (v[k], key))
+        finally:
+            con.close()
+    if g.get('business') and g.business['id'] == bid:
+        g.pop('settings', None)
+    return v
+
+
 def logo_path():
     """Absolute path of the current business's logo file, or None."""
     name = setting('logo_file')

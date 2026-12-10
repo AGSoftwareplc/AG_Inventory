@@ -276,5 +276,54 @@ class PlatformTest(unittest.TestCase):
         self.assertEqual(self.state(b), 'Active')
 
 
+    # ---------------------------------------------------------------- edit business registration
+    def bset(self, bid, key):
+        con = core.connect(core.business_file(self.app.config['PLATFORM_DB'], self.biz(bid)))
+        try:
+            return con.execute('SELECT value FROM settings WHERE key=?', (key,)).fetchone()[0]
+        finally:
+            con.close()
+
+    def test_edit_registration_in_platform(self):
+        bid = self.new_business()
+        page = self.c.get(f'/platform/businesses/{bid}').data.decode()
+        self.assertIn('Business registration', page)
+        self.assertIn('#registration', self.c.get('/platform/businesses').data.decode())
+        r = self.post(f'/platform/businesses/{bid}', {'what': 'profile', 'name': 'Second Shop PLC', 'code': 'sec2',
+                                                     'contact': 'Abe', 'phone': '0922', 'email': 'a@b.et',
+                                                     'tin': '0012345678', 'address': 'Bole', 'notes': 'n'})
+        self.assertEqual(r.status_code, 302)
+        b = self.biz(bid)
+        self.assertEqual((b['name'], b['code'], b['tin'], b['address'], b['phone']),
+                         ('Second Shop PLC', 'SEC2', '0012345678', 'Bole', '0922'))
+        self.assertEqual(self.bset(bid, 'shop_name'), 'Second Shop PLC')  # the business's own profile follows
+        self.assertEqual(self.bset(bid, 'shop_tin'), '0012345678')
+        # code must stay unique, name is required
+        r = self.post(f'/platform/businesses/{bid}', {'what': 'profile', 'name': 'X', 'code': 'MAIN'},
+                      follow_redirects=True)
+        self.assertIn(b'Another business already uses this code', r.data)
+        r = self.post(f'/platform/businesses/{bid}', {'what': 'profile', 'name': ' ', 'code': 'SEC2'},
+                      follow_redirects=True)
+        self.assertIn(b'name and code are required', r.data)
+        self.assertEqual(self.biz(bid)['code'], 'SEC2')
+
+    def test_super_admin_edits_registration_and_profile_syncs_back(self):
+        bid = self.new_business()
+        self.shop_login('admin', 'admin123')
+        self.assertIn(f'/admin/businesses/{bid}/edit', self.c.get('/admin/businesses').data.decode())
+        self.assertEqual(self.c.get(f'/admin/businesses/{bid}/edit').status_code, 200)
+        r = self.post(f'/admin/businesses/{bid}/edit', {'name': 'Renamed', 'code': 'REN', 'tin': '999'})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual((self.biz(bid)['name'], self.biz(bid)['code'], self.biz(bid)['tin']), ('Renamed', 'REN', '999'))
+        self.assertEqual(self.biz(bid)['phone'], '0911')  # a field not sent is kept
+        # the business's own administrator edits its profile: the registration follows
+        self.shop_login('owner2', 'secret2')
+        self.assertEqual(self.c.get(f'/admin/businesses/{bid}/edit').status_code, 403)  # not a Super Admin
+        self.post('/admin/settings', {'shop_name': 'Own Name', 'shop_phone': '0933', 'shop_email': '',
+                                      'shop_tin': '111', 'shop_address': 'Piassa'})
+        b = self.biz(bid)
+        self.assertEqual((b['name'], b['phone'], b['tin'], b['address']), ('Own Name', '0933', '111', 'Piassa'))
+
+
 if __name__ == '__main__':
     unittest.main()
