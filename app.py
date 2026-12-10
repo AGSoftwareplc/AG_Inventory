@@ -160,6 +160,7 @@ def create_app(database=None, testing=False):
     app.config['PLATFORM_DB'] = ('pg:platform' if str(app.config['DATABASE']).startswith('pg:') else
                                  os.path.join(os.path.dirname(os.path.abspath(app.config['DATABASE'])), 'platform.db'))
     core.init_platform(app.config['PLATFORM_DB'], app.config['DATABASE'], app.config['BACKUP_DIR'])
+    pgdb.close_idle()  # no open connection is carried into the worker processes a host may fork from here
 
     import admin, contacts, expenses, i18n, inventory, mizan_platform, products, projects, purchases, reports, sales
     i18n.init_app(app)  # English / Amharic (lang/am.txt)
