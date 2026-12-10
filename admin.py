@@ -202,9 +202,13 @@ def settings():
             elif request.form.get('remove_logo'):
                 db.execute("UPDATE settings SET value='' WHERE key='logo_file'")
         g.pop('settings', None)
-        if request.form.get('shop_name', '').strip():  # keep the business list (Super Admin) in step
-            core.get_platform().execute('UPDATE businesses SET name=? WHERE id=?',
-                                        (request.form['shop_name'].strip(), g.business['id']))
+        f = request.form  # keep the business registration (Super Admin, Mizan Platform) in step
+        reg = {k: f.get(key, '').strip() for k, key in core.REG_TO_SETTING.items() if key in f}
+        if not reg.get('name', 'x'):
+            reg.pop('name')
+        if reg:
+            core.get_platform().execute(f"UPDATE businesses SET {', '.join(k + '=?' for k in reg)} WHERE id=?",
+                                        list(reg.values()) + [g.business['id']])
         flash('Business profile saved.', 'ok')
         return redirect(url_for('admin.settings'))
     bdir = core.current_app.config['BACKUP_DIR']
@@ -291,6 +295,26 @@ def businesses():
                 con.close()
         rows.append(dict(b, **info))
     return render_template('admin/businesses.html', rows=rows, f=request.form)
+
+
+@bp.route('/businesses/<int:bid>/edit', methods=['GET', 'POST'])
+@admin_required
+def business_edit(bid):
+    """Super Admin: edit a business's registration details (name, code, contact, TIN, address...)."""
+    if not g.is_super:
+        abort(403)
+    b = core.get_platform().execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+    if not b:
+        abort(404)
+    if request.method == 'POST':
+        try:
+            v = core.save_registration(bid, request.form)
+            audit('business_edit', f"{v['code']} {v['name']}")
+            flash('Business registration saved.', 'ok')
+            return redirect(url_for('admin.businesses'))
+        except RuleError as e:
+            return core.fail(e, 'admin.business_edit', bid=bid)
+    return render_template('admin/business_edit.html', b=b)
 
 
 # ---------------------------------------------------------------- subscription (Mizan as a service)

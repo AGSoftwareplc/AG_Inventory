@@ -1503,3 +1503,18 @@ Also give the new trial length to businesses on trial now (counted from the day 
 Every new business starts on the free trial. A new trial length applies to businesses registered from now on; tick the box above to give it to the businesses on trial now as well. When a trial ends, the business keeps working for the days set above, then becomes read-only until it pays. Price changes apply to the next payment of every business without its own price. A business's own price is set on its page. = እያንዳንዱ አዲስ ንግድ በነፃ ሙከራ ይጀምራል። አዲስ የሙከራ ርዝመት ከአሁን በኋላ ለሚመዘገቡ ንግዶች ይሠራል፤ አሁን በሙከራ ላይ ላሉ ንግዶችም ለመስጠት ከላይ ያለውን ሳጥን ምልክት ያድርጉ። ሙከራ ሲያበቃ ንግዱ ከላይ ለተቀመጡት ቀናት መስራቱን ይቀጥላል፣ ከዚያ እስኪከፍል ድረስ ለንባብ ብቻ ይሆናል። የዋጋ ለውጦች የራሱ ዋጋ ለሌለው ለእያንዳንዱ ንግድ በሚቀጥለው ክፍያ ላይ ይሠራሉ። የንግድ የራሱ ዋጋ በገጹ ላይ ይቀመጣል።
 The free trial must be 1 to 365 days. = ነፃ ሙከራው ከ1 እስከ 365 ቀናት መሆን አለበት።
 New trial length applied to {} business(es) on trial now. = አዲሱ የሙከራ ርዝመት አሁን በሙከራ ላይ ላሉ {} ንግድ(ዶች) ተሰጥቷል።
+
+# ---- edit business registration (Mizan Platform and Super Admin)
+Edit registration = ምዝገባን አስተካክል
+Business registration = የንግድ ምዝገባ
+Edit business = ንግድ አስተካክል
+Edit business registration = የንግድ ምዝገባን አስተካክል
+Save registration = ምዝገባን አስቀምጥ
+Business registration saved. = የንግድ ምዝገባ ተቀምጧል።
+Code * (letters and digits, up to 10) = ኮድ * (ፊደላትና ቁጥሮች፣ እስከ 10)
+Notes (only Mizan Platform sees them) = ማስታወሻ (ሚዛን ፕላትፎርም ብቻ ያያቸዋል)
+Created {}. Name, phone, e-mail, TIN and address also change in the business's own profile (top bar, receipts, invoices). Its logo is changed by its administrator in Admin, Settings. = የተፈጠረው {}። ስም፣ ስልክ፣ ኢሜይል፣ የግብር ከፋይ መለያ ቁጥር (TIN) እና አድራሻ በንግዱ የራሱ መገለጫ ውስጥም ይቀየራሉ (የላይኛው አሞሌ፣ ደረሰኞች፣ ኢንቮይሶች)። አርማውን አስተዳዳሪው በአስተዳደር፣ ቅንብሮች ይቀይረዋል።
+Created {} · data file = የተፈጠረው {} · የመረጃ ፋይል
+Name, phone, e-mail, TIN and address also change in the business's own profile (top bar, receipts, invoices). The logo is changed by the business's administrator in Admin, Settings. = ስም፣ ስልክ፣ ኢሜይል፣ የግብር ከፋይ መለያ ቁጥር (TIN) እና አድራሻ በንግዱ የራሱ መገለጫ ውስጥም ይቀየራሉ (የላይኛው አሞሌ፣ ደረሰኞች፣ ኢንቮይሶች)። አርማውን የንግዱ አስተዳዳሪ በአስተዳደር፣ ቅንብሮች ይቀይረዋል።
+The business name and code are required. = የንግድ ስም እና ኮድ ያስፈልጋሉ።
+Business not found. = ንግዱ አልተገኘም።

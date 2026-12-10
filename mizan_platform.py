@@ -141,14 +141,9 @@ def business(bid):
         f, what = request.form, request.form.get('what')
         try:
             if what == 'profile':
-                name = f.get('name', '').strip()
-                if not name:
-                    raise RuleError('The business name is required.')
-                p.execute('UPDATE businesses SET name=?, contact=?, phone=?, email=?, tin=?, address=?, notes=? WHERE id=?',
-                          (name, f.get('contact', '').strip(), f.get('phone', '').strip(), f.get('email', '').strip(),
-                           f.get('tin', '').strip(), f.get('address', '').strip(), f.get('notes', '').strip(), bid))
-                saas.log('business_profile', name, bid)
-                flash('Business details saved.', 'ok')
+                v = core.save_registration(bid, f)
+                saas.log('business_profile', f"{v['code']} {v['name']}", bid)
+                flash('Business registration saved.', 'ok')
             elif what == 'subscription':
                 end = f.get('end_date', '').strip()
                 if end and not saas.day(end):

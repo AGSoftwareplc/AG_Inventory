@@ -7,7 +7,8 @@
 {% for b in rows %}<tr><td>{{ b.code }}</td><td>{{ b.name }}{% if b.id == g.business.id %} <span class="badge">yours</span>{% endif %}</td><td><code>{{ b.db_file }}</code></td>
 <td class="n">{{ b.branches|num }}</td><td class="n">{{ b.users|num }}</td><td>{{ b.created_at[:10] }}</td>
 <td><span class="badge {{ 'ok' if b.active else 'err' }}">{{ 'Active' if b.active else 'Closed' }}</span></td>
-<td>{% if b.id != g.business.id %}<form method="post" style="margin:0">{{ csrf() }}<button name="toggle" value="{{ b.id }}" class="light small">{{ 'Close' if b.active else 'Reopen' }}</button></form>{% endif %}</td></tr>{% endfor %}</table></div>
+<td><a class="btn light small" href="{{ url_for('admin.business_edit', bid=b.id) }}">Edit</a>
+{% if b.id != g.business.id %}<form method="post" style="margin:0;display:inline">{{ csrf() }}<button name="toggle" value="{{ b.id }}" class="light small">{{ 'Close' if b.active else 'Reopen' }}</button></form>{% endif %}</td></tr>{% endfor %}</table></div>
 <h2>Add a business</h2>
 <form method="post" class="card">{{ csrf() }}<div class="grid">
 <div><label>Business name *</label><input name="name" value="{{ f.name }}" required></div>
