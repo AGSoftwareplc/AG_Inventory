@@ -39,9 +39,13 @@ _ready = {}          # url -> {'citext': bool}
 _schemas = set()     # (url, schema) known to exist
 _cache = {}          # (schema, sql, has_params) -> translated statement
 _meta = {}           # (url, schema, table) -> (column names, primary key columns)
-_idle = []           # [((url, schema), connection)], oldest first: ready to use again (connect / Connection.close)
+_idle = []           # [((url, schema), connection, time kept)], oldest first: ready to use again (connect / Connection.close)
 _idle_pid = [os.getpid()]
-IDLE_MAX = 8         # connections kept per process (the oldest is closed first); hosts limit how many are open
+# Connections kept open between pages, per app process (the oldest is closed first), and for how many seconds.
+# A shared host's PostgreSQL has few connection slots for everybody, and runs several app processes,
+# so keep this small. AGINV_PG_KEEP=0 turns keeping off (every page opens and closes its own).
+IDLE_MAX = int(os.environ.get('AGINV_PG_KEEP', '2') or 0)
+IDLE_SECONDS = 60
 
 
 def url():
@@ -246,10 +250,13 @@ def connect(path):
     while True:
         raw = None
         with _lock:
+            stale = _drop_stale()
             for i in range(len(_idle) - 1, -1, -1):
                 if _idle[i][0] == key:
                     raw = _idle.pop(i)[1]
                     break
+        for c in stale:
+            _close(c)
         if raw is None:
             break
         try:  # also checks that the server did not close it while it waited
@@ -274,9 +281,21 @@ def _close(raw):
         pass
 
 
+def _drop_stale():
+    """(Under _lock) take kept connections that waited too long out of the list; the caller closes them."""
+    now = time.monotonic()
+    stale = [c for _k, c, t in _idle if now - t > IDLE_SECONDS]
+    if stale:
+        _idle[:] = [e for e in _idle if now - e[2] <= IDLE_SECONDS]
+    return stale
+
+
 def _release(raw, schema):
     """Keep a closed Connection's database connection for the next request, clean: no open transaction,
     no temporary views (the reports make their own), the branch setting cleared."""
+    if IDLE_MAX <= 0:
+        _close(raw)
+        return
     try:
         if raw.closed:
             return
@@ -287,17 +306,19 @@ def _release(raw, schema):
         _close(raw)
         return
     with _lock:
-        _idle.append(((url(), schema), raw))
-        old = _idle.pop(0)[1] if len(_idle) > IDLE_MAX else None
-    if old is not None:
-        _close(old)
+        _idle.append(((url(), schema), raw, time.monotonic()))
+        gone = _drop_stale()
+        while len(_idle) > IDLE_MAX:
+            gone.append(_idle.pop(0)[1])
+    for c in gone:
+        _close(c)
 
 
 def close_idle(schema=None):
     """Close the kept connections (of one schema, or all)."""
     with _lock:
-        gone = [c for k, c in _idle if schema is None or k[1] == schema]
-        _idle[:] = [(k, c) for k, c in _idle if not (schema is None or k[1] == schema)]
+        gone = [e[1] for e in _idle if schema is None or e[0][1] == schema]
+        _idle[:] = [e for e in _idle if not (schema is None or e[0][1] == schema)]
     for c in gone:
         _close(c)
 

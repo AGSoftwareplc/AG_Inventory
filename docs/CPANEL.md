@@ -144,6 +144,7 @@ and lets browsers keep the CSS, scripts and pictures. Three things in cPanel hel
 | `the PostgreSQL driver is missing` | Run step 5 again (Run Pip Install for `requirements-postgres.txt`). |
 | The log says *citext is not available* | PostgreSQL is older than 13. Mizan works, but usernames, product codes and serial numbers become case-sensitive (`Admin` and `admin` are different). Ask the host for PostgreSQL 13+ or the `citext` extension. |
 | Times are a few hours off | Set `TZ` (step 4) and restart. |
+| `remaining connection slots are reserved` (in stderr.log) | The PostgreSQL server has no free connections. On the app page click **Stop App**, wait one minute, then **Start App**. If it comes back, ask the host's support to check the PostgreSQL connection limit (shared servers share it with other accounts). Adding the environment variable `AGINV_PG_KEEP` = `0` makes Mizan keep no connections open between pages. |
 | The first page after a quiet spell is slow | See *Keep it fast* above (Cron Job that visits the site every 5 minutes). |
 
 Loading the demo businesses (`python demo.py`) also works here, but takes a few minutes, because a web
