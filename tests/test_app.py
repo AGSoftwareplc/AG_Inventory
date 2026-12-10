@@ -297,6 +297,17 @@ class ShopTest(unittest.TestCase):
         self.c.get('/logout')
         self.assertEqual(self.c.get('/inventory/').status_code, 302)  # not logged in -> login page
 
+    def test_user_phone(self):
+        self.post('/admin/users/new', {'username': 'hana', 'full_name': 'Hana', 'phone': ' +251 911 223344 ',
+                                       'role': 'Sales Attendant', 'password': 'secret1', 'active': '1'}, once=False)
+        u = self.one("SELECT * FROM users WHERE username='hana'")
+        self.assertEqual(u['phone'], '+251 911 223344')
+        self.assertIn('+251 911 223344', self.c.get('/admin/users').data.decode())
+        self.assertIn('value="+251 911 223344"', self.c.get(f"/admin/users/{u['id']}").data.decode())
+        self.post(f"/admin/users/{u['id']}", {'username': 'hana', 'full_name': 'Hana', 'phone': '',
+                                               'role': 'Sales Attendant', 'active': '1'}, once=False)
+        self.assertEqual(self.one("SELECT phone FROM users WHERE username='hana'")['phone'], '')
+
     def test_csrf_required(self):
         r = self.c.post('/expenses/', data={'category_id': 1, 'amount': '5'})
         self.assertEqual(r.status_code, 400)
