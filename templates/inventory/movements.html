@@ -5,6 +5,7 @@
   <div><label>Type</label><select name="type"><option value="">All</option>{% for k,l in labels.items() %}<option value="{{ k }}" {{ 'selected' if mtype == k }}>{{ l }}</option>{% endfor %}</select></div>
   {% if request.args.pid %}<input type="hidden" name="pid" value="{{ request.args.pid }}">{% endif %}
   <div style="flex:0"><button>Show</button></div></form>
+{% include '_find.html' %}
 <div class="card tablewrap" style="padding:0"><table>
 <tr><th>Date/time</th><th>Product</th><th>Type</th><th class="n">Qty</th><th class="n">Balance</th><th>Reference</th><th>Reason</th><th>User</th></tr>
 {% for m in rows %}<tr><td>{{ m.at }}</td><td>{{ m.name }} <span class="muted">{{ m.code }}</span></td><td>{{ labels.get(m.move_type, m.move_type) }}</td>

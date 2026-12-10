@@ -20,6 +20,7 @@
     'At most ': 'ቢበዛ ', 'Check this value': 'ይህን ዋጋ ያረጋግጡ', '+ New unit…': '+ አዲስ መለኪያ…',
     'New unit of measure (one short word, e.g. sack, roll, hour):': 'አዲስ የመለኪያ አሃድ (አንድ አጭር ቃል፣ ለምሳሌ ጆንያ፣ ጥቅል፣ ሰዓት):',
     'A unit is one short word: up to 20 letters, no commas.': 'መለኪያ አንድ አጭር ቃል ነው፤ እስከ 20 ፊደላት፣ ያለ ኮማ።',
+    'No matching rows.': 'የሚዛመድ መስመር የለም።', '{} of {} rows': '{} / {} መስመሮች',
     'Show password': 'የይለፍ ቃሉን አሳይ', 'Hide password': 'የይለፍ ቃሉን ደብቅ',
     'The cart is empty.': 'ጋሪው ባዶ ነው።', 'Saving…': 'በማስቀመጥ ላይ…',
     'Amount paid is less than the total. Choose a registered customer to sell on credit.':
@@ -169,7 +170,40 @@
     });
   }
 
-  function init() { prepare(document); unitLists(document); eyes(document); }
+  /* Search boxes on list pages (templates/_find.html): hide the rows of the next table that do not contain
+     every typed word. Header rows, the "nothing yet" row and total rows are left alone. */
+  function finds(root) {
+    (root.querySelectorAll ? root.querySelectorAll('input[data-find]') : []).forEach(function (inp) {
+      if (inp.dataset.ready) return; inp.dataset.ready = '1';
+      var box = inp.closest('.find'), next = box && box.nextElementSibling;
+      var table = next && (next.tagName === 'TABLE' ? next : next.querySelector('table'));
+      if (!table) return;
+      var note = document.createElement('div'); note.className = 'muted findnote'; box.appendChild(note);
+      function rowText(tr) {
+        var t = tr.textContent;
+        tr.querySelectorAll('input:not([type=hidden]), select, textarea').forEach(function (x) {
+          t += ' ' + (x.tagName === 'SELECT' ? (x.options[x.selectedIndex] || {}).text || '' : x.value);
+        });
+        return t.toLowerCase();
+      }
+      function run() {
+        var words = inp.value.toLowerCase().split(/\s+/).filter(Boolean), shown = 0, all = 0;
+        Array.prototype.forEach.call(table.rows, function (tr) {
+          if (tr.querySelector('th') || tr.classList.contains('total')) return;
+          if (tr.cells.length === 1 && tr.cells[0].colSpan > 1 && tr.cells[0].classList.contains('muted')) return;
+          all++;
+          var t = rowText(tr), ok = words.every(function (w) { return t.indexOf(w) >= 0 || t.replace(/,/g, '').indexOf(w) >= 0; });
+          tr.style.display = ok ? '' : 'none'; if (ok) shown++;
+        });
+        note.textContent = !words.length ? '' : (shown ? T('{} of {} rows').replace('{}', shown).replace('{}', all) : T('No matching rows.'));
+      }
+      inp.addEventListener('input', run);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); if (e.key === 'Escape') { inp.value = ''; run(); } });
+      if (inp.value) run();  // the browser kept the typed words after "Back"
+    });
+  }
+
+  function init() { prepare(document); unitLists(document); eyes(document); finds(document); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   // rows and forms added later by page scripts (product lines, bulk rows) get the same treatment
   new MutationObserver(function (list) {

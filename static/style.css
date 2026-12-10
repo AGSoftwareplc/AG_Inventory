@@ -405,3 +405,8 @@ html[lang=am] body { font-family: system-ui, "Segoe UI", "Nyala", "Ebrima", "Aby
   .paybox .grand { font-size: 1.35rem; }
   .head h1 { font-size: 1.25rem; }
 }
+
+/* search box above a list (templates/_find.html) */
+.filters.find { align-items: center; }
+.filters.find > div.grow { flex: 1 1 260px; max-width: 420px; }
+.findnote { font-size: .85rem; }
