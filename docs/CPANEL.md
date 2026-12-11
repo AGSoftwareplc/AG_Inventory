@@ -121,8 +121,8 @@ choose a backup `.db` file made on the PC.
 
 The host stops the app when nobody has used it for a few minutes and starts it again at the next visit, so
 the first page after a quiet spell is slower than the rest. Mizan starts in well under a second when nothing
-changed (it only checks every business after an update), keeps its database connections open between pages,
-and lets browsers keep the CSS, scripts and pictures. Three things in cPanel help too:
+changed (it only checks every business after an update), and lets browsers keep the CSS, scripts and pictures. (On a VPS, the environment variable `AGINV_PG_KEEP` = `2`
+also keeps database connections open between pages.) Three things in cPanel help too:
 
 1. **Keep the app awake.** cPanel → **Cron Jobs** → add a job *Once Per Five Minutes* (`*/5 * * * *`) with
    the command
@@ -144,8 +144,23 @@ and lets browsers keep the CSS, scripts and pictures. Three things in cPanel hel
 | `the PostgreSQL driver is missing` | Run step 5 again (Run Pip Install for `requirements-postgres.txt`). |
 | The log says *citext is not available* | PostgreSQL is older than 13. Mizan works, but usernames, product codes and serial numbers become case-sensitive (`Admin` and `admin` are different). Ask the host for PostgreSQL 13+ or the `citext` extension. |
 | Times are a few hours off | Set `TZ` (step 4) and restart. |
-| `remaining connection slots are reserved` (in stderr.log) | The PostgreSQL server has no free connections. On the app page click **Stop App**, wait one minute, then **Start App**. If it comes back, ask the host's support to check the PostgreSQL connection limit (shared servers share it with other accounts). Adding the environment variable `AGINV_PG_KEEP` = `0` makes Mizan keep no connections open between pages. |
+| `remaining connection slots are reserved` (in stderr.log) | The PostgreSQL server has no free connections. On the app page click **Stop App**, wait one minute, then **Start App**. If it comes back, ask the host's support to check the PostgreSQL connection limit (shared servers share it with other accounts). Mizan opens and closes its connections on every page unless the environment variable `AGINV_PG_KEEP` is set; leave it out on shared hosting (on a VPS, `2` makes pages faster). If it keeps happening, use SQLite instead (see *PostgreSQL keeps running out of connections* below). |
 | The first page after a quiet spell is slow | See *Keep it fast* above (Cron Job that visits the site every 5 minutes). |
 
 Loading the demo businesses (`python demo.py`) also works here, but takes a few minutes, because a web
 database answers each step over a connection instead of from a local file.
+
+## PostgreSQL keeps running out of connections
+
+On shared hosting the PostgreSQL server is shared with every other account, and when the other accounts use up
+its connections Mizan cannot start (`remaining connection slots are reserved` in stderr.log). Mizan runs
+just as well on SQLite files on the same hosting, which need no database server:
+
+1. While the site works, log in to each business and download a backup (⚙ Admin → Business profile & backup).
+2. On the app page (Setup Python App), delete the environment variable `AGINV_DATABASE_URL`, click **Save**, then
+   **Restart**. Mizan now keeps its data in `/home/appmizan/mizan/data` (back up that folder).
+3. Log in with `admin` / `admin123` and change the password. Restore the first business's backup on its
+   Business profile & backup page. Create each other business again (⚙ Admin → Businesses), log in to it and
+   restore its backup. Mizan Platform settings and payments are not in these backups: enter them again.
+
+Later, on a VPS, `python move_to_postgres.py` moves the SQLite data to PostgreSQL.

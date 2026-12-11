@@ -42,9 +42,10 @@ _meta = {}           # (url, schema, table) -> (column names, primary key column
 _idle = []           # [((url, schema), connection, time kept)], oldest first: ready to use again (connect / Connection.close)
 _idle_pid = [os.getpid()]
 # Connections kept open between pages, per app process (the oldest is closed first), and for how many seconds.
-# A shared host's PostgreSQL has few connection slots for everybody, and runs several app processes,
-# so keep this small. AGINV_PG_KEEP=0 turns keeping off (every page opens and closes its own).
-IDLE_MAX = int(os.environ.get('AGINV_PG_KEEP', '2') or 0)
+# Off unless AGINV_PG_KEEP is set (2 is a good value on a VPS): on shared hosting the PostgreSQL server has
+# few connection slots for all its accounts, and the host keeps many quiet app processes alive, which
+# would each hold their kept connections.
+IDLE_MAX = int(os.environ.get('AGINV_PG_KEEP', '0') or 0)
 IDLE_SECONDS = 60
 
 

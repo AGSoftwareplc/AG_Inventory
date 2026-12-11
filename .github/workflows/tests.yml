@@ -31,6 +31,7 @@ jobs:
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       AGINV_DATABASE_URL: postgresql://mizan:mizan@localhost:5432/mizan
+      AGINV_PG_KEEP: '2'   # also test kept connections (off by default)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
