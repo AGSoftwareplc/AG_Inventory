@@ -1,4 +1,5 @@
 """Shared helpers: database access, money/quantity parsing, login and permission checks."""
+import hashlib
 import os
 import secrets
 import shutil
@@ -308,13 +309,22 @@ def seed_users(con):
                     (str(len(STARTER_USERS)),))
 
 
+_starter_checked = {}  # (username, password hash) -> bool; a new password means a new hash
+
+
 def uses_starter_password(user):
-    """True while a starter login still has its starter password."""
+    """True while a starter login still has its starter password.
+
+    Checking a password hash is slow on purpose (about 0.1 s, more on shared hosting), so the answer is
+    remembered for as long as the user's password stays the same."""
     from werkzeug.security import check_password_hash
-    for username, _n, _r, pw in STARTER_USERS:
-        if user['username'].lower() == username:
-            return check_password_hash(user['password_hash'], pw)
-    return False
+    key = (user['username'].lower(), user['password_hash'])
+    if key not in _starter_checked:
+        if len(_starter_checked) > 1000:
+            _starter_checked.clear()
+        pw = next((pw for username, _n, _r, pw in STARTER_USERS if key[0] == username), None)
+        _starter_checked[key] = bool(pw) and check_password_hash(user['password_hash'], pw)
+    return _starter_checked[key]
 
 
 # Columns added after version 1.0: (table, column, definition). Applied once to older databases.
@@ -438,11 +448,37 @@ def sync_logins(pcon, business_id, bcon):
                      (u['username'], business_id))
 
 
+def code_stamp(pcon):
+    """Fingerprint of the code that sets up the databases, and of the list of businesses."""
+    h = hashlib.sha256()
+    for name in ('schema.sql', 'core.py', 'saas.py', 'pgdb.py'):
+        with open(os.path.join(BASE_DIR, name), 'rb') as f:
+            h.update(f.read())
+    for b in pcon.execute('SELECT id, db_file FROM businesses ORDER BY id'):
+        h.update(f'{b["id"]}:{b["db_file"]};'.encode())
+    return h.hexdigest()
+
+
+def _stamp_done(pcon):
+    try:
+        row = pcon.execute("SELECT value FROM platform_settings WHERE key='setup_stamp'").fetchone()
+    except sqlite3.Error:  # first start: no settings table yet
+        return False
+    return bool(row) and row['value'] == code_stamp(pcon)
+
+
 def init_platform(platform, first_db, backup_dir=None):
     """Create the platform file. The first time, the existing shop becomes business 1 and its
-    administrators become Super Admins. Then bring every business database up to date."""
+    administrators become Super Admins. Then bring every business database up to date.
+
+    With PostgreSQL (web hosting) this is skipped when nothing changed since the last start (same code,
+    same businesses): hosts such as cPanel start the app again after every quiet spell, and checking each
+    business takes time there. A PC with SQLite files always checks: a file may have been swapped by hand."""
     pcon = connect(platform)
     pcon.executescript(PLATFORM_SCHEMA)
+    if pgdb.enabled() and _stamp_done(pcon):
+        pcon.close()
+        return
     if not pcon.execute('SELECT 1 FROM businesses LIMIT 1').fetchone():
         try:
             rel = (first_db if str(first_db).startswith('pg:') else
@@ -466,6 +502,7 @@ def init_platform(platform, first_db, backup_dir=None):
     import saas  # subscriptions, payments and the Mizan Platform administrators
     saas.init(pcon)
     saas.first_admins(pcon, platform)
+    pcon.execute("INSERT OR REPLACE INTO platform_settings(key, value) VALUES ('setup_stamp', ?)", (code_stamp(pcon),))
     pcon.close()
 
 

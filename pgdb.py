@@ -39,6 +39,14 @@ _ready = {}          # url -> {'citext': bool}
 _schemas = set()     # (url, schema) known to exist
 _cache = {}          # (schema, sql, has_params) -> translated statement
 _meta = {}           # (url, schema, table) -> (column names, primary key columns)
+_idle = []           # [((url, schema), connection, time kept)], oldest first: ready to use again (connect / Connection.close)
+_idle_pid = [os.getpid()]
+# Connections kept open between pages, per app process (the oldest is closed first), and for how many seconds.
+# Off unless AGINV_PG_KEEP is set (2 is a good value on a VPS): on shared hosting the PostgreSQL server has
+# few connection slots for all its accounts, and the host keeps many quiet app processes alive, which
+# would each hold their kept connections.
+IDLE_MAX = int(os.environ.get('AGINV_PG_KEEP', '0') or 0)
+IDLE_SECONDS = 60
 
 
 def url():
@@ -228,16 +236,92 @@ if psycopg2 is not None:
     psycopg2.extensions.register_type(NUM)
 
 
+def _session_sql(schema):
+    return f'''SET search_path TO "{schema}", mizan, public; SET TIME ZONE INTERVAL '{_tz_offset()}' HOUR TO MINUTE'''
+
+
 def connect(path):
+    """A connection to one business's schema. Connections are reused: opening a new one (log-in to the
+    database server and a new server process) costs more than most pages of the app."""
     schema = schema_for(path)
+    key = (url(), schema)
+    if _idle_pid[0] != os.getpid():  # a new process (a server that forks): never share the parent's connections
+        _idle.clear()
+        _idle_pid[0] = os.getpid()
+    while True:
+        raw = None
+        with _lock:
+            stale = _drop_stale()
+            for i in range(len(_idle) - 1, -1, -1):
+                if _idle[i][0] == key:
+                    raw = _idle.pop(i)[1]
+                    break
+        for c in stale:
+            _close(c)
+        if raw is None:
+            break
+        try:  # also checks that the server did not close it while it waited
+            raw.cursor().execute(_session_sql(schema))
+            return Connection(raw, schema, _ready[key[0]]['citext'])
+        except psycopg2.Error:
+            _close(raw)
     raw = _raw_connect()
     info = _setup(raw)
     cur = raw.cursor()
-    if (url(), schema) not in _schemas:
+    if key not in _schemas:
         cur.execute(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
-        _schemas.add((url(), schema))
-    cur.execute(f'''SET search_path TO "{schema}", mizan, public; SET TIME ZONE INTERVAL '{_tz_offset()}' HOUR TO MINUTE''')
+        _schemas.add(key)
+    cur.execute(_session_sql(schema))
     return Connection(raw, schema, info['citext'])
+
+
+def _close(raw):
+    try:
+        raw.close()
+    except psycopg2.Error:
+        pass
+
+
+def _drop_stale():
+    """(Under _lock) take kept connections that waited too long out of the list; the caller closes them."""
+    now = time.monotonic()
+    stale = [c for _k, c, t in _idle if now - t > IDLE_SECONDS]
+    if stale:
+        _idle[:] = [e for e in _idle if now - e[2] <= IDLE_SECONDS]
+    return stale
+
+
+def _release(raw, schema):
+    """Keep a closed Connection's database connection for the next request, clean: no open transaction,
+    no temporary views (the reports make their own), the branch setting cleared."""
+    if IDLE_MAX <= 0:
+        _close(raw)
+        return
+    try:
+        if raw.closed:
+            return
+        if raw.status != psycopg2.extensions.STATUS_READY:
+            raw.rollback()
+        raw.cursor().execute("DISCARD TEMP; SELECT set_config('mizan.branch', '', false)")
+    except psycopg2.Error:
+        _close(raw)
+        return
+    with _lock:
+        _idle.append(((url(), schema), raw, time.monotonic()))
+        gone = _drop_stale()
+        while len(_idle) > IDLE_MAX:
+            gone.append(_idle.pop(0)[1])
+    for c in gone:
+        _close(c)
+
+
+def close_idle(schema=None):
+    """Close the kept connections (of one schema, or all)."""
+    with _lock:
+        gone = [e[1] for e in _idle if schema is None or e[0][1] == schema]
+        _idle[:] = [e for e in _idle if not (schema is None or e[0][1] == schema)]
+    for c in gone:
+        _close(c)
 
 
 def schema_exists(path):
@@ -252,6 +336,7 @@ def schema_exists(path):
 
 def drop(path):
     schema = schema_for(path)
+    close_idle(schema)
     raw = _raw_connect()
     try:
         raw.cursor().execute(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
@@ -615,7 +700,9 @@ class Connection:
             self.raw.rollback()
 
     def close(self):
-        self.raw.close()
+        raw, self.raw = self.raw, None
+        if raw is not None:
+            _release(raw, self.schema)
 
     def __enter__(self):
         return self

@@ -136,11 +136,31 @@ def create_app(database=None, testing=False):
         SESSION_COOKIE_SAMESITE='Lax',
         SEND_FILE_MAX_AGE_DEFAULT=0,  # browsers re-check CSS/JS, so updates show without clearing the cache
     )
+
+    # CSS, scripts and pictures: each link carries the file's change time (?v=...), so a browser can keep
+    # the file for a year without asking again, and still gets a changed file at once after an update
+    static_dir = app.static_folder
+    stamps = {}
+
+    @app.url_defaults
+    def static_version(endpoint, values):
+        if endpoint == 'static' and 'filename' in values and 'v' not in values:
+            name = values['filename']
+            if name not in stamps:
+                try:
+                    stamps[name] = int(os.path.getmtime(os.path.join(static_dir, name)))
+                except OSError:
+                    return
+            values['v'] = stamps[name]
+
+    default_max_age = app.get_send_file_max_age
+    app.get_send_file_max_age = lambda name: 31536000 if request.args.get('v') else default_max_age(name)
     core.backup_before_upgrade(app.config['DATABASE'], app.config['BACKUP_DIR'])
     # one small platform file lists the businesses; each business has its own database file
     app.config['PLATFORM_DB'] = ('pg:platform' if str(app.config['DATABASE']).startswith('pg:') else
                                  os.path.join(os.path.dirname(os.path.abspath(app.config['DATABASE'])), 'platform.db'))
     core.init_platform(app.config['PLATFORM_DB'], app.config['DATABASE'], app.config['BACKUP_DIR'])
+    pgdb.close_idle()  # no open connection is carried into the worker processes a host may fork from here
 
     import admin, contacts, expenses, i18n, inventory, mizan_platform, products, projects, purchases, reports, sales
     i18n.init_app(app)  # English / Amharic (lang/am.txt)
