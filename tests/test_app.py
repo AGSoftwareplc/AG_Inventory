@@ -828,6 +828,27 @@ class ShopTest(unittest.TestCase):
         self.assertIn('class="headlogo"', html)
         self.assertIn('Branch: Main branch', html)
 
+    def test_receipt_size_a4_default_and_80mm(self):
+        p = self.product(price='100', cost='50', opening='5')
+        self.sell([(p['id'], 2)], tendered='200')
+        sid = self.one('SELECT id FROM sales ORDER BY id DESC')['id']
+        html = self.c.get(f'/sales/{sid}/receipt').data.decode()  # A4 stays the default
+        self.assertIn('class="receipt"', html)
+        self.assertIn('size=80mm', html)
+        html = self.c.get(f'/sales/{sid}/receipt?size=80mm').data.decode()  # one receipt on the roll
+        self.assertIn('class="r80"', html)
+        self.assertIn('size: 80mm', html)
+        self.assertIn('200.00', html)
+        self.assertIn('Powered by', html)
+        # the business picks 80 mm: every receipt prints on the roll unless ?size=A4
+        data = {'shop_name': 'My Shop', 'currency': 'ETB', 'payment_methods': 'Cash', 'receipt_size': '80mm'}
+        self.post('/admin/settings', data, once=False)
+        self.assertEqual(self.one("SELECT value FROM settings WHERE key='receipt_size'")['value'], '80mm')
+        self.assertIn('class="r80"', self.c.get(f'/sales/{sid}/receipt').data.decode())
+        self.assertIn('class="receipt"', self.c.get(f'/sales/{sid}/receipt?size=A4').data.decode())
+        self.post('/admin/settings', dict(data, receipt_size='letter'), once=False)  # unknown size: A4
+        self.assertEqual(self.one("SELECT value FROM settings WHERE key='receipt_size'")['value'], 'A4')
+
     # ---------------------------------------------------------------- side menu and help
     def test_side_menu_order_and_help(self):
         html = self.c.get('/').data.decode()

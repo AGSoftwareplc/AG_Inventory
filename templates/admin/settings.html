@@ -24,6 +24,9 @@
   <div class="unitadd"><input id="newunit" placeholder="New unit, e.g. sack" maxlength="20" autocomplete="off">
     <button type="button" class="light small" onclick="addUnit()">+ Add unit</button></div>
   <div class="muted" style="font-size:.85rem">Removing a unit takes it off the lists only: products that use it keep it.</div></div>
+<div><label>Receipt size</label><select name="receipt_size">
+  <option value="A4" {{ 'selected' if setting('receipt_size') != '80mm' }}>A4 page</option>
+  <option value="80mm" {{ 'selected' if setting('receipt_size') == '80mm' }}>80 mm thermal roll (POS printer)</option></select></div>
 <div class="wide"><label>Receipt footer</label><input name="receipt_footer" value="{{ setting('receipt_footer') }}"></div>
 <div class="wide"><label><input type="checkbox" name="allow_negative" value="1" {{ 'checked' if setting('allow_negative') == '1' }}> Allow selling below zero stock (not recommended)</label></div>
 </div><div class="actions"><button>Save</button></div></form>
