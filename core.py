@@ -500,7 +500,7 @@ def init_platform(platform, first_db, backup_dir=None):
         sync_logins(pcon, b['id'], bcon)
         bcon.close()
     import saas  # subscriptions, payments and the Mizan Platform administrators
-    saas.init(pcon)
+    saas.init(pcon, platform)
     saas.first_admins(pcon, platform)
     pcon.execute("INSERT OR REPLACE INTO platform_settings(key, value) VALUES ('setup_stamp', ?)", (code_stamp(pcon),))
     pcon.close()
@@ -866,6 +866,12 @@ def use_business(bid):
             g.pop('settings', None)
         g.business, g.business_db = b, business_file(platform_path(), b)
     return b
+
+
+def addon(key):
+    """Is this paid add-on (e.g. 'projects') turned on for the current business? Set in Mizan Platform."""
+    b = g.get('business')
+    return bool(b and f'addon_{key}' in b.keys() and b[f'addon_{key}'])
 
 
 def user_branches(user):

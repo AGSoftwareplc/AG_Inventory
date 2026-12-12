@@ -4,7 +4,7 @@
 <div class="tiles">
   <div class="tile t-stock"><div class="k">{{ 'Free trial until' if i.trial else 'Paid until' }}</div><div class="v">{{ i.end.strftime('%d %b %Y') if i.end else 'No end date' }}</div>
     <div class="muted">{% if i.days_left is not none %}{% if i.days_left >= 0 %}{{ i.days_left }} day{{ 's' if i.days_left != 1 }} left{% else %}ended {{ -i.days_left }} days ago{% endif %}{% endif %}</div></div>
-  <div class="tile t-money"><div class="k">Price per month</div><div class="v">{{ due[2]|money }} ETB</div><div class="muted">{{ due[0]|money }} + VAT {{ s.vat_rate }}% {{ due[1]|money }}</div></div>
+  <div class="tile t-money"><div class="k">Price per month</div><div class="v">{{ due[2]|money }} ETB</div><div class="muted">{{ due[0]|money }} + VAT {{ s.vat_rate }}% {{ due[1]|money }}{% for n, pr in addons %}<br>includes {{ n }} add-on {{ pr|money }}{% endfor %}</div></div>
   <div class="tile t-sell"><div class="k">Active users</div><div class="v">{{ u.users }}{% if lim.users %} / {{ lim.users }}{% endif %}</div><div class="muted">{{ 'allowed' if lim.users else 'no limit' }}</div></div>
   <div class="tile t-buy"><div class="k">Active branches</div><div class="v">{{ u.branches }}{% if lim.branches %} / {{ lim.branches }}{% endif %}</div><div class="muted">Storage {{ u.storage|mb }} MB{% if lim.storage_mb %} of {{ lim.storage_mb }} MB{% endif %}</div></div>
 </div>

@@ -7,7 +7,7 @@
 <button class="small">Show</button></form>
 <div class="card tablewrap" style="padding:0"><table><tr><th>Business</th><th>Status</th><th>End date</th><th class="n">Price / month</th><th class="n">Users</th><th class="n">Branches</th><th class="n">Products</th><th class="n">Sales this month</th><th class="n">Storage (MB)</th><th>Last login</th></tr>
 {% for b in rows %}{% set u = b.usage %}<tr>
-<td><a href="{{ url_for('platform.business', bid=b.id) }}"><b>{{ b.name }}</b></a> <span class="muted">{{ b.code }}</span></td>
+<td><a href="{{ url_for('platform.business', bid=b.id) }}"><b>{{ b.name }}</b></a> <span class="muted">{{ b.code }}</span>{% if b.addon_projects %} <span class="badge manual" title="Projects &amp; orders add-on">+ Projects</span>{% endif %}</td>
 <td><span class="badge {{ b.badge }}">{{ b.state }}</span></td><td>{{ b.end or '' }}</td><td class="n">{{ b.price|money }}</td>
 <td class="n {{ 'over' if b.lim.users and u.users > b.lim.users }}">{{ u.users|num }}{% if b.lim.users %} / {{ b.lim.users }}{% endif %}</td>
 <td class="n {{ 'over' if b.lim.branches and u.branches > b.lim.branches }}">{{ u.branches|num }}{% if b.lim.branches %} / {{ b.lim.branches }}{% endif %}</td>

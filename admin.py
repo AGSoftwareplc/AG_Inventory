@@ -318,7 +318,7 @@ def subscription():
     lim = {k: saas.limit(b, k) for k in ('users', 'branches', 'storage_mb')}
     pays = p.execute('SELECT * FROM payments WHERE business_id=? ORDER BY id DESC', (bid,)).fetchall()
     return render_template('admin/subscription.html', b=b, i=i, lim=lim, u=saas.usage(b), pays=pays,
-                           s=saas.settings(), due=saas.amounts(saas.price_of(b), 1), today=core.today())
+                           addons=saas.addons_of(b), s=saas.settings(), due=saas.amounts(saas.price_of(b), 1), today=core.today())
 
 
 @bp.route('/subscription/invoice/<int:pid>')

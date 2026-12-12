@@ -180,6 +180,13 @@ def business(bid):
                           vals + [bid])
                 saas.log('limits', f'users={vals[0]} branches={vals[1]} storage_mb={vals[2]}', bid)
                 flash('Limits saved.', 'ok')
+            elif what == 'addons':
+                on = 1 if f.get('addon_projects') else 0
+                if on != b['addon_projects']:
+                    p.execute('UPDATE businesses SET addon_projects=? WHERE id=?', (on, bid))
+                    saas.log('addon', f"Projects & orders {'on' if on else 'off'}", bid)
+                flash('Projects & orders add-on is ' + ('on: the next payment includes its price.' if on else
+                      'off. The business\'s projects, proposals and orders are kept, only hidden.'), 'ok')
             elif what in ('suspend', 'unsuspend', 'deactivate', 'reactivate'):
                 if what in ('suspend', 'unsuspend'):
                     p.execute('UPDATE businesses SET suspended=? WHERE id=?', (1 if what == 'suspend' else 0, bid))
@@ -206,7 +213,8 @@ def business(bid):
     i = saas.info(b)
     lim = {k: saas.limit(b, k) for k in ('users', 'branches', 'storage_mb')}
     return render_template('platform/business.html', b=b, i=i, u=saas.usage(b), lim=lim, pays=pays, logs=logs,
-                           s=saas.settings(), today=date.today().isoformat(),
+                           s=saas.settings(), today=date.today().isoformat(), base=saas.base_price(b),
+                           addons=saas.addons_of(b),
                            due=saas.amounts(saas.price_of(b), 1))
 
 

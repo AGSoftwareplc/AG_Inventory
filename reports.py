@@ -815,8 +815,10 @@ def totals(cols, rows):
 
 
 def shown_categories():
-    """Categories this user sees: By branch only when they work in two or more branches."""
-    return [c for c in CATEGORIES if c[0] != 'branch' or len(g.branches) > 1]
+    """Categories this user sees: By branch only when they work in two or more branches, Projects & orders
+    only when the business has that add-on."""
+    return [c for c in CATEGORIES if (c[0] != 'branch' or len(g.branches) > 1)
+            and (c[0] != 'projects' or core.addon('projects'))]
 
 
 def note_use(key):
@@ -838,7 +840,8 @@ def my_reports():
 @requires('reports')
 def index():
     key = request.args.get('r', '')
-    if key not in ALL or (key in BY_BRANCH and len(g.branches) < 2):
+    if key not in ALL or (key in BY_BRANCH and len(g.branches) < 2) or \
+            (CATEGORY_OF[key][0] == 'projects' and not core.addon('projects')):
         cats = shown_categories()
         titles = dict(ALL_TITLES)
         pins = {k for k, pinned in my_reports() if pinned}

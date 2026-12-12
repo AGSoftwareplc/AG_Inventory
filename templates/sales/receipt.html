@@ -24,6 +24,7 @@
   {% if s.total - s.refunded - s.paid > 0 %}<tr><td colspan="3" class="n">Balance owed ({{ 'Unpaid' if s.paid <= 0 else 'Partially paid' }})</td><td class="n">{{ (s.total - s.refunded - s.paid)|money }}</td></tr>{% endif %}
   </table>
   <p style="text-align:center;margin-top:1.2rem">{{ setting('receipt_footer') }}</p>
+  <p class="poweredline" style="text-align:center;margin-top:.6rem;font-size:.8rem;color:#555">Powered by © AG Software PLC</p>
 </div>
 {% endblock %}
 {% block scripts %}{% if new %}<script>document.getElementById('printbtn').focus();</script>{% endif %}{% endblock %}
