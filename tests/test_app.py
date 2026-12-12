@@ -1461,6 +1461,21 @@ class ShopTest(unittest.TestCase):
         self.assertIn('ABC Wholesale', r)
         self.assertEqual(self.c.get(f"/products/{p['id']}?tab=moves&all=1").status_code, 200)
 
+    def test_phone_install_files(self):  # installable on phones (manifest + service worker)
+        r = self.c.get('/manifest.webmanifest')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('application/manifest+json', r.content_type)
+        self.assertEqual(r.get_json()['short_name'], 'Mizan')
+        r = self.c.get('/sw.js')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('javascript', r.content_type)
+        self.c.get('/logout')
+        page = self.c.get('/login').get_data(as_text=True)
+        self.assertIn('rel="manifest"', page)
+        self.assertIn('apple-touch-icon', page)
+        for name in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'):
+            self.assertEqual(self.c.get('/static/' + name).status_code, 200)
+
     @staticmethod
     def _today():
         from datetime import date
@@ -1469,3 +1484,4 @@ class ShopTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
