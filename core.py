@@ -628,6 +628,26 @@ def audit(action, details='', db=None):
                               g.branch['id'] if g.get('branch') else None))
 
 
+def _tables():
+    """Every business table, in schema.sql order."""
+    import re
+    with open(os.path.join(BASE_DIR, 'schema.sql'), encoding='utf-8') as f:
+        return re.findall(r'CREATE TABLE IF NOT EXISTS (\w+)', f.read())
+
+
+def used_in(db, rid, columns, skip=()):
+    """Safe delete: the first table that still has a row pointing at record `rid` through one of `columns`
+    (a set of column names, or a function name -> True), or None when nothing uses it and it may be deleted."""
+    match = columns if callable(columns) else columns.__contains__
+    for t in _tables():
+        if t in skip:
+            continue
+        for c in db.execute(f'PRAGMA table_info({t})'):
+            if match(c['name']) and db.execute(f'SELECT 1 FROM {t} WHERE {c["name"]}=? LIMIT 1', (rid,)).fetchone():
+                return t
+    return None
+
+
 def next_no(db, prefix, table, col):
     """Next document number like MAIN-S-000042 (branch code first). Call inside tx() so numbers never collide."""
     if g.get('branch'):

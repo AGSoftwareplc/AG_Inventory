@@ -6,4 +6,5 @@
 <input name="{{ k }}" value="{{ request.form.get(k) or (r[k] if r else '') }}" {{ 'required' if k == 'name' }} {{ 'type=email' if k == 'email' }}></div>{% endfor %}
 {% if has_active and r %}<div><label><input type="checkbox" name="active" value="1" {{ 'checked' if r.active }}> Active</label></div>{% endif %}
 </div><div class="actions"><button>Save</button> <a class="btn light" href="{{ url_for('contacts.suppliers' if kind == 'Supplier' else 'contacts.customers') }}">Cancel</a></div></form>
+{% if r %}{% set del = 'contacts.supplier_delete' if kind == 'Supplier' else 'contacts.customer_delete' %}<form method="post" action="{{ url_for(del, rid=r.id) }}" onsubmit="return confirm('Delete permanently?')">{{ csrf() }}<button class="light small">Delete {{ kind|lower }} (only if never used)</button></form>{% endif %}
 {% endblock %}

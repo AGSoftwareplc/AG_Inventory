@@ -2,7 +2,7 @@
 {% macro val(k, default='') %}{{ f.get(k) if f.get(k) is not none else (p[k] if p and p[k] is not none else default) }}{% endmacro %}
 {% block content %}
 <h1>{{ 'Edit product: ' ~ p.name if p else 'New product' }}</h1>
-<form method="post" class="card">{{ csrf() }}
+<form method="post" class="card" data-autosave="product-{{ g.business.id if g.business else 0 }}-{{ g.user.id }}-{{ p.id if p else 'new' }}">{{ csrf() }}
 <div class="grid">
   <div><label>Product code / SKU *</label><input name="code" value="{{ val('code') }}" required></div>
   <div class="wide" style="grid-column:span 2"><label>Name *</label><input name="name" value="{{ val('name') }}" required></div>

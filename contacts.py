@@ -1,7 +1,8 @@
 """Suppliers and customers."""
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
-from core import fail, get_db, requires, tx
+import core
+from core import audit, fail, get_db, requires, tx
 
 bp = Blueprint('contacts', __name__)
 
@@ -36,6 +37,23 @@ def _save(table, fields, rid, endpoint, has_active):
     return redirect(url_for(endpoint, rid=rid))
 
 
+def _delete(table, rid, column, list_endpoint, edit_endpoint, kind):
+    """Delete a supplier or customer that no purchase, sale, payment or project uses."""
+    db = get_db()
+    r = db.execute(f'SELECT * FROM {table} WHERE id=?', (rid,)).fetchone()
+    if not r:
+        return fail(f'{kind} not found.', list_endpoint)
+    if core.used_in(db, rid, {column}):
+        hint = ' Untick Active and save to hide it instead.' if table == 'suppliers' else ''
+        return fail(f"{r['name']} has history (purchases, sales or other records) and cannot be deleted.{hint}",
+                    edit_endpoint, rid=rid)
+    with tx() as db:
+        db.execute(f'DELETE FROM {table} WHERE id=?', (rid,))
+        audit(f'{kind.lower()}_delete', r['name'], db)
+    flash(f"{kind} {r['name']} deleted.", 'ok')
+    return redirect(url_for(list_endpoint))
+
+
 # ---------------------------------------------------------------- suppliers
 @bp.route('/suppliers')
 @requires('suppliers', 'purchases')
@@ -60,6 +78,12 @@ def supplier_edit(rid=None):
             return resp
     return render_template('contacts/edit.html', r=r, kind='Supplier', fields=SUPPLIER_FIELDS,
                            has_active=True)
+
+
+@bp.route('/suppliers/<int:rid>/delete', methods=['POST'])
+@requires('suppliers')
+def supplier_delete(rid):
+    return _delete('suppliers', rid, 'supplier_id', 'contacts.suppliers', 'contacts.supplier_edit', 'Supplier')
 
 
 @bp.route('/suppliers/<int:rid>')
@@ -102,6 +126,12 @@ def customer_edit(rid=None):
             return resp
     return render_template('contacts/edit.html', r=r, kind='Customer', fields=CUSTOMER_FIELDS,
                            has_active=False)
+
+
+@bp.route('/customers/<int:rid>/delete', methods=['POST'])
+@requires('customers')
+def customer_delete(rid):
+    return _delete('customers', rid, 'customer_id', 'contacts.customers', 'contacts.customer_edit', 'Customer')
 
 
 @bp.route('/customers/<int:rid>')

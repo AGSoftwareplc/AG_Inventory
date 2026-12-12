@@ -175,6 +175,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'F1') { e.prev
 })();
 </script>
 {% endif %}
+<script src="{{ url_for('static', filename='autosave.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

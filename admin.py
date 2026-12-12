@@ -82,6 +82,30 @@ def user_edit(uid=None):
                            default_password=core.DEFAULT_PASSWORD)
 
 
+@bp.route('/users/<int:uid>/delete', methods=['POST'])
+@admin_required
+def user_delete(uid):
+    """Delete a user who never did anything (e.g. typed by mistake). A user with history is deactivated instead."""
+    db = get_db()
+    u = db.execute('SELECT * FROM users WHERE id=?', (uid,)).fetchone()
+    if not u:
+        return core.fail('User not found.', 'admin.users')
+    if u['id'] == g.user['id']:
+        return core.fail('You cannot delete yourself.', 'admin.user_edit', uid=uid)
+    if core.used_in(db, uid, lambda c: c == 'user_id' or c.endswith('_by'), skip=('user_branches', 'report_use')):
+        return core.fail(f"{u['username']} has history (logins, sales or other records) and cannot be deleted. "
+                         'Untick Active and save to deactivate instead.', 'admin.user_edit', uid=uid)
+    with tx() as db:
+        db.execute('DELETE FROM user_branches WHERE user_id=?', (uid,))
+        db.execute('DELETE FROM report_use WHERE user_id=?', (uid,))
+        db.execute('DELETE FROM users WHERE id=?', (uid,))
+        core.get_platform().execute('DELETE FROM logins WHERE username=? AND business_id=?',
+                                    (u['username'], g.business['id']))
+        audit('user_delete', u['username'], db)
+    flash(f"User {u['username']} deleted.", 'ok')
+    return redirect(url_for('admin.users'))
+
+
 @bp.route('/users/<int:uid>/reset-password', methods=['POST'])
 @admin_required
 def user_reset_password(uid):

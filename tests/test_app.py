@@ -440,6 +440,56 @@ class ShopTest(unittest.TestCase):
         self.login('cashier3', 'sales333')
         self.assertEqual(self.c.get('/sales/pos').status_code, 200)
 
+    def test_safe_delete_users_contacts_categories(self):
+        # a user who never logged in can be deleted; one with a login cannot (deactivate instead)
+        self.post('/admin/users/new', {'username': 'typo', 'full_name': 'Typo', 'role': 'Administrator',
+                                       'password': 'secret1', 'active': '1'}, once=False)
+        uid = self.one("SELECT id FROM users WHERE username='typo'")['id']
+        self.assertIn('Delete user', self.c.get(f'/admin/users/{uid}').get_data(as_text=True))
+        self.post(f'/admin/users/{uid}/delete', once=False)
+        self.assertIsNone(self.one('SELECT id FROM users WHERE id=?', uid))
+        p = connect(self.app.config['PLATFORM_DB'])
+        self.assertIsNone(p.execute("SELECT 1 FROM logins WHERE username='typo'").fetchone())
+        p.close()
+        me = self.one("SELECT id FROM users WHERE username='admin'")['id']
+        self.post(f'/admin/users/{me}/delete', once=False)
+        self.assertIsNotNone(self.one('SELECT id FROM users WHERE id=?', me))      # never yourself
+        self.post('/admin/users/new', {'username': 'used', 'full_name': 'Used', 'role': 'Administrator',
+                                       'password': 'secret1', 'active': '1'}, once=False)
+        self.login('used', 'secret1')
+        self.login('admin', 'admin123')
+        uid = self.one("SELECT id FROM users WHERE username='used'")['id']
+        self.post(f'/admin/users/{uid}/delete', once=False)
+        self.assertIsNotNone(self.one('SELECT id FROM users WHERE id=?', uid))     # has history
+        # supplier: unused one goes, one with a purchase stays
+        sup = self.supplier()
+        self.post(f'/suppliers/{sup}/delete', once=False)
+        self.assertIsNone(self.one('SELECT id FROM suppliers WHERE id=?', sup))
+        pid = self.product()['id']
+        self.purchase(pid, '2', '100')
+        sup = self.one('SELECT supplier_id FROM purchases')['supplier_id']
+        self.post(f'/suppliers/{sup}/delete', once=False)
+        self.assertIsNotNone(self.one('SELECT id FROM suppliers WHERE id=?', sup))
+        # customer
+        self.post('/customers/new', {'name': 'Walk-in typo'}, once=False)
+        cid = self.one("SELECT id FROM customers WHERE name='Walk-in typo'")['id']
+        self.assertIn('Delete customer', self.c.get(f'/customers/{cid}/edit').get_data(as_text=True))
+        self.post(f'/customers/{cid}/delete', once=False)
+        self.assertIsNone(self.one('SELECT id FROM customers WHERE id=?', cid))
+        # category: only when no product uses it
+        cat = self.one("SELECT id FROM categories WHERE name='Drinks'")['id']
+        self.post(f'/products/categories/{cat}/delete', once=False)
+        self.assertIsNotNone(self.one('SELECT id FROM categories WHERE id=?', cat))
+        self.post('/products/categories', {'name': 'Empty'}, once=False)
+        cat = self.one("SELECT id FROM categories WHERE name='Empty'")['id']
+        self.post(f'/products/categories/{cat}/delete', once=False)
+        self.assertIsNone(self.one('SELECT id FROM categories WHERE id=?', cat))
+
+    def test_product_form_has_auto_save(self):
+        html = self.c.get('/products/new').get_data(as_text=True)
+        self.assertRegex(html, r'data-autosave="product-\d+-\d+-new"')
+        self.assertIn('autosave.js', html)
+
     def test_v12_roles_and_sample_users(self):
         # (username, password, page, expected status)
         checks = [('manager', 'manager123', '/sales/pos', 200), ('manager', 'manager123', '/purchases/', 200),
