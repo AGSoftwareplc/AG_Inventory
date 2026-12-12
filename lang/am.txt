@@ -1511,3 +1511,4 @@ Add-ons = ተጨማሪ አገልግሎቶች
 Save add-ons = ተጨማሪ አገልግሎቶችን አስቀምጥ
 Projects & orders add-on, extra per month (ETB) = የፕሮጀክቶች እና ትዕዛዞች ተጨማሪ አገልግሎት፣ በወር ተጨማሪ (ብር)
 includes {} add-on {} = {} ተጨማሪ አገልግሎት {} ያካትታል
+Powered by © AG Software PLC = የተሰራው በ© AG Software PLC
