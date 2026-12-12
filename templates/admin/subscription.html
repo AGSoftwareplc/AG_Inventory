@@ -31,6 +31,7 @@
 </div>
 <div>
 <h2>Payments and invoices</h2>
+{% include '_find.html' %}
 <div class="card tablewrap" style="padding:0"><table><tr><th>Paid on</th><th>Status</th><th>Invoice</th><th>Period</th><th class="n">Total</th><th>Reference</th></tr>
 {% for y in pays %}<tr><td>{{ y.paid_on }}</td>
 <td><span class="badge {{ {'confirmed':'ok','pending':'warn','rejected':'err'}[y.status] }}">{{ {'confirmed':'Confirmed','pending':'Being checked','rejected':'Not found'}[y.status] }}</span>{% if y.status == 'rejected' and y.note %}<div class="muted">{{ y.note }}</div>{% endif %}</td>

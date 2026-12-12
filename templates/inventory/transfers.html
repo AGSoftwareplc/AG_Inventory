@@ -3,6 +3,7 @@
 <div class="head"><h1>Transfers between branches</h1>
 <a class="btn" href="{{ url_for('inventory.transfer_new') }}">+ Send stock to another branch</a></div>
 <p class="muted">Transfers sent from or to <b>{{ g.branch.name if g.branch else 'this branch' }}</b>. Stock leaves the sending branch when sent and arrives when the other branch receives it.</p>
+{% include '_find.html' %}
 <div class="card tablewrap" style="padding:0"><table><tr><th>No.</th><th>Date</th><th>From</th><th>To</th><th class="n">Lines</th><th class="n">Value at cost</th><th>Status</th><th>By</th></tr>
 {% for t in rows %}<tr><td><a href="{{ url_for('inventory.transfer', tid=t.id) }}">{{ t.ref_no }}</a></td><td>{{ t.date }}</td><td>{{ t.from_name }}</td><td>{{ t.to_name }}</td>
 <td class="n">{{ t.n|num }}</td><td class="n">{{ t.value|money }}</td>

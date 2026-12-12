@@ -24,6 +24,7 @@
 
 <h2>Invoices and payments</h2>
 <form class="filters" method="get"><label>Month paid</label><input type="month" name="month" value="{{ month }}"><button class="small">Show</button>{% if month %}<a href="{{ url_for('platform.payments') }}">All</a>{% endif %}</form>
+{% include '_find.html' %}
 <div class="card tablewrap" style="padding:0"><table><tr><th>Invoice</th><th>Business</th><th>Paid on</th><th>Period</th><th class="n">Before VAT</th><th class="n">VAT</th><th class="n">Total</th><th>Reference</th><th>Status</th></tr>
 {% for y in rows %}<tr><td>{% if y.invoice_no %}<a href="{{ url_for('platform.invoice', pid=y.id) }}" target="_blank">{{ y.invoice_no }}</a>{% endif %}</td>
 <td><a href="{{ url_for('platform.business', bid=y.business_id) }}">{{ y.name }}</a></td><td>{{ y.paid_on }}</td>

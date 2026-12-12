@@ -16,6 +16,7 @@
 <form class="filters">{% include '_range.html' %}
 <div><label>Category</label><select name="cat"><option value="">All</option>{% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if cat == c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
 <div style="flex:0"><button>Show</button></div></form>
+{% include '_find.html' %}
 <div class="card tablewrap" style="padding:0"><table><tr><th>Ref</th><th>Date</th><th>Category</th><th>Description</th><th>Method</th><th>By</th><th class="n">Amount</th><th class="noprint"></th></tr>
 {% for e in rows %}<tr><td>{{ e.ref_no }}</td><td>{{ e.date }}</td><td>{{ e.cat }}</td><td>{{ e.description }}</td><td>{{ e.method }}</td><td>{{ e.username }}</td><td class="n">{{ e.amount|money }}</td>
 <td class="noprint">{% if e.reversed_by %}<span class="badge">reversed by {{ e.reversed_by }}</span>{% elif not e.reversal_of and e.amount > 0 %}
