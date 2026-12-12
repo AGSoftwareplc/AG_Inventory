@@ -9,7 +9,7 @@
   <div><label>Date</label>{{ s.date if s.manual else s.created_at }}</div><div><label>Sold by</label>{{ s.cashier }}</div>
   {% if s.manual %}<div><label>Recorded by</label>{{ s.recorder }} on {{ s.created_at }}</div>
   <div><label>Stock</label>{{ 'Already deducted before recording (not changed by this sale)' if s.no_stock else 'Deducted when recorded (FIFO)' }}</div>{% endif %}
-  {% if order %}<div><label>Order</label><a href="{{ url_for('projects.order', oid=order.id) }}">{{ order.ref_no }}</a></div>{% endif %}
+  {% if order %}<div><label>Order</label>{% if addon('projects') %}<a href="{{ url_for('projects.order', oid=order.id) }}">{{ order.ref_no }}</a>{% else %}{{ order.ref_no }}{% endif %}</div>{% endif %}
   {% if s.notes %}<div class="wide"><label>Notes</label>{{ s.notes }}</div>{% endif %}
   <div><label>Customer</label>{% if s.customer_id %}<a href="{{ url_for('contacts.customer', rid=s.customer_id) }}">{{ s.customer }}</a>{% else %}Walk-in{% endif %}</div>
   <div><label>Payment</label>{{ s.method }}{% if s.refs %} · TT No. {{ s.refs }}{% endif %}</div>

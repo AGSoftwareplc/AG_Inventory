@@ -1503,3 +1503,11 @@ Also give the new trial length to businesses on trial now (counted from the day 
 Every new business starts on the free trial. A new trial length applies to businesses registered from now on; tick the box above to give it to the businesses on trial now as well. When a trial ends, the business keeps working for the days set above, then becomes read-only until it pays. Price changes apply to the next payment of every business without its own price. A business's own price is set on its page. = እያንዳንዱ አዲስ ንግድ በነፃ ሙከራ ይጀምራል። አዲስ የሙከራ ርዝመት ከአሁን በኋላ ለሚመዘገቡ ንግዶች ይሠራል፤ አሁን በሙከራ ላይ ላሉ ንግዶችም ለመስጠት ከላይ ያለውን ሳጥን ምልክት ያድርጉ። ሙከራ ሲያበቃ ንግዱ ከላይ ለተቀመጡት ቀናት መስራቱን ይቀጥላል፣ ከዚያ እስኪከፍል ድረስ ለንባብ ብቻ ይሆናል። የዋጋ ለውጦች የራሱ ዋጋ ለሌለው ለእያንዳንዱ ንግድ በሚቀጥለው ክፍያ ላይ ይሠራሉ። የንግድ የራሱ ዋጋ በገጹ ላይ ይቀመጣል።
 The free trial must be 1 to 365 days. = ነፃ ሙከራው ከ1 እስከ 365 ቀናት መሆን አለበት።
 New trial length applied to {} business(es) on trial now. = አዲሱ የሙከራ ርዝመት አሁን በሙከራ ላይ ላሉ {} ንግድ(ዶች) ተሰጥቷል።
+
+# ---- Projects & orders paid add-on
+Projects & orders add-on = የፕሮጀክቶች እና ትዕዛዞች ተጨማሪ አገልግሎት
+Projects, proposals and orders are an add-on that is not turned on for this business. Please contact AG Software PLC to add it to your subscription. = ፕሮጀክቶች፣ የዋጋ ማቅረቢያዎች እና ትዕዛዞች ለዚህ ንግድ ያልበራ ተጨማሪ አገልግሎት ናቸው። ወደ ምዝገባዎ ለማከል እባክዎ AG Software PLCን ያነጋግሩ።
+Add-ons = ተጨማሪ አገልግሎቶች
+Save add-ons = ተጨማሪ አገልግሎቶችን አስቀምጥ
+Projects & orders add-on, extra per month (ETB) = የፕሮጀክቶች እና ትዕዛዞች ተጨማሪ አገልግሎት፣ በወር ተጨማሪ (ብር)
+includes {} add-on {} = {} ተጨማሪ አገልግሎት {} ያካትታል

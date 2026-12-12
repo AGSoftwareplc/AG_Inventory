@@ -79,11 +79,15 @@ BUSINESS_COLUMNS = [
     ('tin', "TEXT NOT NULL DEFAULT ''"),
     ('address', "TEXT NOT NULL DEFAULT ''"),
     ('notes', "TEXT NOT NULL DEFAULT ''"),
+    ('addon_projects', 'INTEGER NOT NULL DEFAULT 0'),  # paid add-on: projects, proposals and orders (off by default)
 ]
+# paid add-ons a business can have on top of the subscription: key -> (name, setting with its price per month)
+ADDONS = {'projects': ('Projects & orders', 'addon_projects_price')}
 
 SETTINGS = {
     'price_month': '100000',        # 1,000.00 ETB a month (cents)
     'price_includes_vat': '0',      # 0 = VAT is added on top of the price
+    'addon_projects_price': '0',    # Projects & orders add-on, extra per month (cents); 0 until the price is set
     'vat_rate': '15',
     'trial_days': '30',
     'trial_grace_days': '0',        # days a business may keep working after its free trial (0 = read-only at once)
@@ -102,7 +106,8 @@ SETTINGS = {
     'invoice_note': 'Thank you for using Mizan Smart Business.',
 }
 SETTING_LABELS = [
-    ('price_month', 'Price per month (ETB)'), ('vat_rate', 'VAT rate (%)'), ('trial_days', 'Free trial (days)'),
+    ('price_month', 'Price per month (ETB)'),
+    ('addon_projects_price', 'Projects & orders add-on, extra per month (ETB)'), ('vat_rate', 'VAT rate (%)'), ('trial_days', 'Free trial (days)'),
     ('trial_grace_days', 'Days to keep working after the trial ends (0 = read-only at once)'),
     ('grace_days', 'Grace period after the end date (days)'), ('due_soon_days', 'Warn before the end date (days)'),
     ('max_users', 'Default maximum users (0 = no limit)'), ('max_branches', 'Default maximum branches (0 = no limit)'),
@@ -119,7 +124,7 @@ READ_ONLY_ALLOWED = {'auth.login', 'auth.logout', 'auth.password', 'auth.switch_
                      'admin.backup'}
 
 
-def init(pcon):
+def init(pcon, platform=None):
     """Create the subscription tables. Run on every start (safe to repeat)."""
     pcon.executescript(PLATFORM_TABLES)
     have = {r['name'] for r in pcon.execute('PRAGMA table_info(businesses)')}
@@ -127,14 +132,34 @@ def init(pcon):
     for col, definition in BUSINESS_COLUMNS:
         if col not in have:
             pcon.execute(f'ALTER TABLE businesses ADD COLUMN {col} {definition}')
-            added = True
+            added = added or col != 'addon_projects'
     if added:  # businesses that existed before subscriptions keep working as they did: no limits
         pcon.execute('UPDATE businesses SET max_users=0, max_branches=0, max_storage_mb=0 WHERE end_date IS NULL')
+    if 'addon_projects' not in have:  # the add-on is new: businesses already using projects or orders keep them
+        keep_projects_on(pcon, platform)
+    if 'addons' not in {r['name'] for r in pcon.execute('PRAGMA table_info(payments)')}:
+        pcon.execute("ALTER TABLE payments ADD COLUMN addons TEXT NOT NULL DEFAULT ''")  # add-ons paid for
     for k, v in SETTINGS.items():
         pcon.execute('INSERT OR IGNORE INTO platform_settings(key, value) VALUES (?, ?)', (k, v))
     # the app is now "Mizan Smart Business": update the invoice note only if nobody changed it
     pcon.execute("UPDATE platform_settings SET value=? WHERE key='invoice_note' AND value='Thank you for using Mizan.'",
                  (SETTINGS['invoice_note'],))
+
+
+def keep_projects_on(pcon, platform):
+    """Turn the Projects & orders add-on on for every business that already has a project, proposal or order."""
+    for b in pcon.execute('SELECT * FROM businesses').fetchall():
+        try:
+            bcon = core.connect(core.business_file(platform, b))
+            try:
+                used = any(bcon.execute(f'SELECT 1 FROM {t} LIMIT 1').fetchone()
+                           for t in ('projects', 'proposals', 'orders'))
+            finally:
+                bcon.close()
+        except Exception:  # a business file that cannot be read: leave it as it is
+            continue
+        if used:
+            pcon.execute('UPDATE businesses SET addon_projects=1 WHERE id=?', (b['id'],))
 
 
 def first_admins(pcon, platform):
@@ -271,8 +296,20 @@ def banner(i, is_admin):
 
 
 # ---------------------------------------------------------------- prices and limits
-def price_of(b):
+def base_price(b):
     return b['price'] if b['price'] is not None else num('price_month', 100000)
+
+
+def addons_of(b):
+    """[(name, price per month)] of the paid add-ons this business has on."""
+    keys = b.keys()
+    return [(name, num(price_key, 0)) for key, (name, price_key) in ADDONS.items()
+            if f'addon_{key}' in keys and b[f'addon_{key}']]
+
+
+def price_of(b):
+    """Price per month: the subscription (default or the business's own) plus its add-ons."""
+    return base_price(b) + sum(p for _n, p in addons_of(b))
 
 
 def amounts(monthly, months):
@@ -388,8 +425,10 @@ def confirm_payment(pid, months=None, admin=''):
         while p.execute('SELECT 1 FROM payments WHERE invoice_no=?', (f'INV-{n:06d}',)).fetchone():
             n += 1
         p.execute("UPDATE payments SET status='confirmed', months=?, amount=?, vat=?, total=?, invoice_no=?, "
-                  "period_from=?, period_to=?, confirmed_by=?, confirmed_at=datetime('now','localtime') WHERE id=?",
-                  (months, amount, vat, total, f'INV-{n:06d}', start.isoformat(), end.isoformat(), admin, pid))
+                  "period_from=?, period_to=?, confirmed_by=?, confirmed_at=datetime('now','localtime'), addons=? "
+                  "WHERE id=?",
+                  (months, amount, vat, total, f'INV-{n:06d}', start.isoformat(), end.isoformat(), admin,
+                   ', '.join(nm for nm, _p in addons_of(b)), pid))
         p.execute('UPDATE businesses SET end_date=?, trial=0 WHERE id=?', (end.isoformat(), b['id']))
     return f'INV-{n:06d}', end
 
@@ -462,11 +501,15 @@ def invoice_pdf(pay, b):
         doc.text(x, y + 12.5, label, 8.5, True, al, dark)
     y += 18
     monthly = core.rnd(pay['amount'] / pay['months']) if pay['months'] else pay['amount']
-    doc.text(L + 4, y + 13, f"Mizan Smart Business subscription, {pay['period_from']} to {pay['period_to']}", 9.5, color=dark)
+    with_addons = f" with {pay['addons']} add-on" if 'addons' in pay.keys() and pay['addons'] else ''
+    desc = pdfout.wrap(f"Mizan Smart Business subscription{with_addons}, {pay['period_from']} to {pay['period_to']}",
+                       9.5, R - 230 - L)
+    for k, t in enumerate(desc):
+        doc.text(L + 4, y + 13 + 12 * k, t, 9.5, color=dark)
     doc.text(R - 200, y + 13, str(pay['months']), 9.5, align='right', color=dark)
     doc.text(R - 100, y + 13, fm(monthly), 9.5, align='right', color=dark)
     doc.text(R - 4, y + 13, fm(pay['amount']), 9.5, align='right', color=dark)
-    y += 22
+    y += 22 + 12 * (len(desc) - 1)
     doc.line(L, y, R, y, 0.4, (0.85, 0.86, 0.88))
     y += 16
     for label, v in (('Subtotal (before VAT)', pay['amount']), (f"VAT {s['vat_rate']}%", pay['vat'])):
@@ -495,6 +538,8 @@ def platform_settings_save(form):
         v = form.get(k, '').strip()
         if k == 'price_month':
             v = str(core.parse_money(v, 'Price per month', allow_zero=False))
+        elif k == 'addon_projects_price':
+            v = str(core.parse_money(v or '0', 'Projects & orders add-on price'))
         elif k == 'price_includes_vat':
             v = '1' if v else '0'
         elif k == 'trial_days' and (not v.isdigit() or not 1 <= int(v) <= 365):

@@ -6,6 +6,15 @@ from core import RuleError, branch_id, can, claim_once, fail, get_db, parse_mone
 import rules_orders as ro
 
 bp = Blueprint('projects', __name__)
+
+
+@bp.before_request
+def addon_needed():
+    """Projects, proposals and orders are a paid add-on, turned on per business in Mizan Platform."""
+    if g.get('user') and not core.addon('projects'):
+        return render_template('error.html', title='Projects & orders add-on',
+                               msg='Projects, proposals and orders are an add-on that is not turned on for this '
+                                   'business. Please contact AG Software PLC to add it to your subscription.'), 403
 ANY = ('projects', 'proposals', 'proposal_approve', 'orders')
 
 

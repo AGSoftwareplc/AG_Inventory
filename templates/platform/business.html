@@ -4,7 +4,7 @@
 <div class="head"><h1>{{ b.name }} <span class="badge {{ i.badge }}">{{ i.state }}</span></h1><a class="btn light small" href="{{ url_for('platform.businesses') }}">All businesses</a></div>
 <div class="tiles">
   <div class="tile t-stock"><div class="k">End date</div><div class="v">{{ i.end.strftime('%d %b %Y') if i.end else 'None' }}</div><div class="muted">{% if i.days_left is not none %}{% if i.days_left >= 0 %}{{ i.days_left }} days left{% else %}ended {{ -i.days_left }} days ago{% endif %}{% if i.trial %} · free trial{% endif %}{% else %}no time limit{% endif %}</div></div>
-  <div class="tile t-money"><div class="k">Price per month</div><div class="v">{{ i.price|money }}</div><div class="muted">+ VAT {{ due[1]|money }} = {{ due[2]|money }} ETB{{ ' (own price)' if b.price is not none }}</div></div>
+  <div class="tile t-money"><div class="k">Price per month</div><div class="v">{{ i.price|money }}</div><div class="muted">+ VAT {{ due[1]|money }} = {{ due[2]|money }} ETB{{ ' (own price)' if b.price is not none }}{% for n, pr in addons %} · incl. {{ n }} {{ pr|money }}{% endfor %}</div></div>
   <div class="tile t-sell"><div class="k">Sales this month</div><div class="v">{{ u.sales|num }}</div><div class="muted">{{ u.sales_total|money }} ETB</div></div>
   <div class="tile t-low"><div class="k">Last login</div><div class="v" style="font-size:1rem">{{ (u.last_login or 'never')[:16] }}</div></div>
 </div>
@@ -20,6 +20,12 @@
 <form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="extend">
 <label>Extend the end date free of charge (for example a goodwill week)</label>
 <div class="unitadd"><input name="days" inputmode="numeric" value="7" style="max-width:90px"> days <button class="small light">Extend</button></div></form>
+
+<h2>Add-ons</h2>
+<form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="addons">
+<label><input type="checkbox" name="addon_projects" value="1" {{ 'checked' if b.addon_projects }}> <b>Projects &amp; orders</b>: projects, proposals (quotations with PDF), orders and stock issued to jobs, with their reports. Extra {{ s.addon_projects_price|int|money }} ETB per month + VAT.</label>
+<p class="muted">Off: the menu, pages, reports and help for it are hidden for this business. Anything it already recorded is kept and comes back when you turn it on again. Subscription price {{ base|money }} + add-ons = {{ i.price|money }} ETB per month before VAT.</p>
+<div class="actions"><button class="small">Save add-ons</button></div></form>
 
 <h2>Limits</h2>
 <form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="limits">

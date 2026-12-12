@@ -6,6 +6,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from core import connect  # noqa: E402
 import test_app  # noqa: E402  (the module, not the class, so its tests are not run twice)
 
 # the shop test helpers (log in, post forms, add products and purchases), without its tests
@@ -16,12 +17,18 @@ Helpers = type('Helpers', (unittest.TestCase,), {k: v for k, v in vars(test_app.
 class ProjectTest(Helpers):
     def setUp(self):
         test_app.ShopTest.setUp(self)
+        self.set_addon(1)                                           # a paid add-on: off for a new business
         self.p = self.product('SW1', price='5000')                  # switch, 10 in stock at 4000
         self.purchase(self.p['id'], '10', '4000')
         self.cable = self.product('CB1', price='60')                # cable per metre, 100 at 40
         self.purchase(self.cable['id'], '100', '40')
         self.post('/customers/new', {'name': 'Awash Bank', 'phone': '0911'}, once=False)
         self.cust = self.one('SELECT id FROM customers ORDER BY id DESC')['id']
+
+    def set_addon(self, on):
+        p = connect(self.app.config['PLATFORM_DB'])
+        p.execute('UPDATE businesses SET addon_projects=? WHERE id=1', (on,))
+        p.close()
 
     def lines(self, rows):
         """rows: (kind, product id or '', description, qty, cost, price)"""
@@ -247,6 +254,67 @@ class ProjectTest(Helpers):
             r = self.c.get(f'/reports/?r={k}&start=2000-01-01&end=2099-12-31')
             self.assertEqual(r.status_code, 200, k)
         self.assertIn(b'Accepted', self.c.get('/reports/?r=proposal_log&start=2000-01-01&end=2099-12-31').data)
+
+    def test_addon_off(self):
+        """Projects & orders is a paid add-on: off = no menu, pages, reports or help for it; data is kept."""
+        prj = self.new_project()
+        self.set_addon(0)
+        home = self.c.get('/').data.decode()
+        self.assertNotIn('/proposals', home)
+        self.assertNotIn('gtitle">Projects', home)
+        for url in ('/projects', '/proposals', '/orders/new', f"/projects/{prj['id']}"):
+            self.assertEqual(self.c.get(url).status_code, 403, url)
+        self.assertEqual(self.post('/projects/new', {'name': 'X', 'customer_id': self.cust}, once=False).status_code,
+                         403)
+        self.assertNotIn(b'Proposals by status', self.c.get('/reports/').data)
+        self.assertNotIn(b'Proposals by status', self.c.get('/reports/?r=proposals').data)  # back to the list
+        self.assertIn(b'paid add-on', self.c.get('/manual').data)
+        self.set_addon(1)                                               # on again: everything is back
+        self.assertIn(b'Head office network', self.c.get('/projects').data)
+
+    def test_platform_switch_and_price(self):
+        import saas
+        self.set_addon(0)
+        self.c.get('/platform/logout')
+        self.post('/platform/login', {'username': 'admin', 'password': 'admin123'}, once=False)
+        self.post('/platform/settings', {'what': 'settings', 'price_month': '1,000', 'addon_projects_price': '500',
+                                         'vat_rate': '15', 'trial_days': '30', 'trial_grace_days': '0',
+                                         'grace_days': '7', 'due_soon_days': '7', 'max_users': '10',
+                                         'max_branches': '3', 'max_storage_mb': '500'}, once=False)
+        self.post('/platform/businesses/1', {'what': 'addons', 'addon_projects': '1'}, once=False)
+        p = connect(self.app.config['PLATFORM_DB'])
+        b = p.execute('SELECT * FROM businesses WHERE id=1').fetchone()
+        self.assertEqual(b['addon_projects'], 1)
+        self.assertIn('+ Projects', self.c.get('/platform/businesses').data.decode())
+        with self.app.test_request_context():
+            self.assertEqual(saas.price_of(b), 150000)                  # 1,000 + 500 add-on
+        page = self.c.get('/platform/businesses/1').data.decode()
+        self.assertIn('Projects &amp; orders 500.00', page)
+        self.post('/platform/businesses/1', {'what': 'payment', 'paid_on': '2026-12-01', 'months': '1',
+                                             'reference': 'TT1'}, once=False)
+        pay = p.execute('SELECT * FROM payments ORDER BY id DESC').fetchone()
+        p.close()
+        self.assertEqual((pay['amount'], pay['addons']), (150000, 'Projects & orders'))
+        self.assertEqual(self.c.get(f"/platform/invoice/{pay['id']}").status_code, 200)
+        self.post('/platform/businesses/1', {'what': 'addons'}, once=False)  # box not ticked = off
+        self.assertEqual(self.one_platform('SELECT addon_projects FROM businesses WHERE id=1')[0], 0)
+
+    def one_platform(self, sql):
+        p = connect(self.app.config['PLATFORM_DB'])
+        try:
+            return p.execute(sql).fetchone()
+        finally:
+            p.close()
+
+    def test_existing_users_keep_it(self):
+        """Updating a business that already has projects keeps the add-on on (nothing disappears)."""
+        self.new_project()
+        p = connect(self.app.config['PLATFORM_DB'])
+        p.execute('UPDATE businesses SET addon_projects=0')
+        p.execute('ALTER TABLE businesses DROP COLUMN addon_projects')  # as before this update
+        p.close()
+        self.restart_after_update()
+        self.assertEqual(self.one_platform('SELECT addon_projects FROM businesses WHERE id=1')[0], 1)
 
 
 if __name__ == '__main__':

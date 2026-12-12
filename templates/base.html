@@ -26,9 +26,9 @@
     ('products.serial', 'Check serial / warranty', can('pos') or can('sales_view') or can('products') or can('inventory'), ep == 'products.serial', '', '🔎'),
   ]),
   ('Projects & orders', 'projects', [
-    ('projects.proposals', 'Proposals (quotations)', can('proposals') or can('proposal_approve') or can('orders') or can('projects'), ep.startswith('projects.proposal'), '', '📝'),
-    ('projects.orders', 'Orders', can('orders') or can('proposals') or can('proposal_approve') or can('projects'), ep.startswith('projects.order') or ep == 'projects.issue', '', '📑'),
-    ('projects.projects', 'Projects', can('projects') or can('orders') or can('proposals') or can('proposal_approve'), ep.startswith('projects.project'), '', '🏗️'),
+    ('projects.proposals', 'Proposals (quotations)', addon('projects') and (can('proposals') or can('proposal_approve') or can('orders') or can('projects')), ep.startswith('projects.proposal'), '', '📝'),
+    ('projects.orders', 'Orders', addon('projects') and (can('orders') or can('proposals') or can('proposal_approve') or can('projects')), ep.startswith('projects.order') or ep == 'projects.issue', '', '📑'),
+    ('projects.projects', 'Projects', addon('projects') and (can('projects') or can('orders') or can('proposals') or can('proposal_approve')), ep.startswith('projects.project'), '', '🏗️'),
   ]),
   ('Buying', 'buying', [
     ('purchases.index', 'Purchases & receiving', can('purchases') or can('receive'), ep.startswith('purchases.'), '', '📦'),
