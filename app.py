@@ -85,6 +85,19 @@ def favicon():
     return send_file(os.path.join(BASE_DIR, 'static', 'favicon.ico'), mimetype='image/x-icon', max_age=0)
 
 
+@auth.route('/manifest.webmanifest')
+def manifest():
+    # lets phones install Mizan on the home screen (name, icon, colours)
+    return send_file(os.path.join(BASE_DIR, 'static', 'manifest.webmanifest'),
+                     mimetype='application/manifest+json', max_age=0)
+
+
+@auth.route('/sw.js')
+def service_worker():
+    # served from the top of the site so it covers every page; online only, it keeps no data on the phone
+    return send_file(os.path.join(BASE_DIR, 'static', 'sw.js'), mimetype='text/javascript', max_age=0)
+
+
 @auth.route('/logo')
 @login_required
 def logo():
