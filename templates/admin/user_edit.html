@@ -14,5 +14,6 @@
 {% if u %}<form method="post" action="{{ url_for('admin.user_reset_password', uid=u.id) }}" class="card filters">{{ csrf() }}
   <div class="grow"><b>Forgot password?</b> <span class="muted">Reset it to the default password <code>{{ default_password }}</code>. {{ u.username }} must choose a new one at the next login.</span></div>
   <div style="flex:0"><button class="light">Reset to default password</button></div></form>{% endif %}
+{% if u and u.id != g.user.id %}<form method="post" action="{{ url_for('admin.user_delete', uid=u.id) }}" onsubmit="return confirm('Delete this user permanently?')">{{ csrf() }}<button class="light small">Delete user (only if they never logged in or recorded anything)</button></form>{% endif %}
 <p class="muted">What each role may do is set under <a href="{{ url_for('admin.roles') }}">Role permissions</a>. Administrators can do everything.</p>
 {% endblock %}

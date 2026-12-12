@@ -169,7 +169,7 @@
 
 <section id="help-suppliers" data-title="Suppliers">
 <h2>Suppliers</h2>
-<p>Add each supplier with a contact person and phone number. The supplier page shows all purchases, the payments made to them (with TT No.) and the total amount the shop still owes them. The <i>Outstanding supplier balances</i> report lists every supplier the shop owes. You can deactivate a supplier you no longer use.</p>
+<p>Add each supplier with a contact person and phone number. The supplier page shows all purchases, the payments made to them (with TT No.) and the total amount the shop still owes them. The <i>Outstanding supplier balances</i> report lists every supplier the shop owes. You can deactivate a supplier you no longer use. A supplier or customer added by mistake, never used in a purchase, sale or payment, can be deleted with the <b>Delete</b> button on its edit page.</p>
 </section>
 
 <section id="help-inventory" data-title="Stock levels & movements">
@@ -205,8 +205,9 @@
   <li><b>Opening stock:</b> for goods already in the shop, enter the quantity and purchase cost once, when you create the product. It goes into the branch you are working in.</li>
   <li><b>Shared by all branches:</b> the product list and selling prices are the same in every branch. Each branch has its own stock of them.</li>
   <li><b>Change a price:</b> edit the product. Old sales keep their old prices, and price changes are logged.</li>
+  <li><b>Auto save:</b> while you type a new product or edit one, Mizan keeps your typing in this browser. If the page is closed, the power goes off or you are logged out before you click <b>Save product</b>, open the same form again: a yellow note says your typing was restored. Check it and click <b>Save product</b>, or click <b>Discard</b> to start again. The kept copy is removed when the product is saved. It stays only on that computer or phone, for up to 30 days.</li>
   <li><b>Stop selling a product:</b> untick <i>Active</i>. A product that has been used can't be deleted.</li>
-  <li><b>Categories:</b> group products, for example Drinks or Food. Use them in searches and reports.</li>
+  <li><b>Categories:</b> group products, for example Drinks or Food. Use them in searches and reports. A category with no products has a <b>Delete</b> button.</li>
   <li><b>Import from Excel:</b> on Products (or Categories) click <b>⬆ Import from Excel</b>, download the template, fill it in and upload it (Excel .xlsx or CSV). The file is checked first: every row shows <i>OK</i>, <i>Duplicate</i> (code or barcode already used) or <i>Error</i> with the reason, and a summary counts them. Click <b>Import</b> to save the correct rows. Download <b>Rows to correct</b>, fix them in Excel and upload that file again.</li>
   <li><b>Product page:</b> click a product name to see its stock and batches, every sale (date, receipt, quantity, price sold and difference from the default price, seller, TT No. and batches used), every purchase, all stock movements and its serial numbers.</li>
   <li><b>Serial numbers and warranty:</b> tick <i>Track serial numbers</i> on the product for goods where every item has its own number, and type the warranty months. See <i>Serial numbers &amp; warranty</i>.</li>
@@ -376,6 +377,8 @@
   <dd>Run <code>start.bat</code> only once. If the app is already open, just use the browser. To restart, close the black window first.</dd>
   <dt><b>Forgot a password.</b></dt>
   <dd>Ask an administrator to open you in <i>⚙ Admin → Users</i> and click <b>Reset to default password</b>. Log in with <code>123456</code>, then choose a new password.</dd>
+  <dt><b>How do I edit or delete a user?</b></dt>
+  <dd>In <i>⚙ Admin → Users</i>, click the username to change their name, role, branches or password. <b>Delete user</b> at the bottom works only for a user who never logged in or recorded anything (for example one added by mistake); anyone else keeps their history: untick <i>Active</i> to deactivate them.</dd>
   <dt><b>A word is not in Amharic, or should be better.</b></dt>
   <dd>Open <code>lang/am.txt</code> in the program folder with Notepad. Each line is <i>English = Amharic</i>. Change the line or add one (copy the English exactly as the page shows it), save as UTF-8 and reload the page.</dd>
 </dl>

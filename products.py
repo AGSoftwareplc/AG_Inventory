@@ -325,6 +325,24 @@ def cats():
     return render_template('products/categories.html', rows=rows)
 
 
+@bp.route('/categories/<int:cid>/delete', methods=['POST'])
+@requires('products')
+def cat_delete(cid):
+    """Delete a category no product uses (move or re-categorise its products first)."""
+    db = get_db()
+    c = db.execute('SELECT * FROM categories WHERE id=?', (cid,)).fetchone()
+    if not c:
+        return fail('Category not found.', 'products.cats')
+    if db.execute('SELECT 1 FROM products WHERE category_id=? LIMIT 1', (cid,)).fetchone():
+        return fail(f"Category {c['name']} has products and cannot be deleted. Give them another category first, "
+                    'or untick Active.', 'products.cats')
+    with tx() as db:
+        db.execute('DELETE FROM categories WHERE id=?', (cid,))
+        audit('category_delete', c['name'], db)
+    flash(f"Category {c['name']} deleted.", 'ok')
+    return redirect(url_for('products.cats'))
+
+
 # ---------------------------------------------------------------- import from Excel (update section 1.1)
 PRODUCT_COLS = [  # (field, header in the template, other accepted headers)
     ('code', 'Code *', ['code', 'product code', 'sku', 'item code']),
