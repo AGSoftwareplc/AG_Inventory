@@ -2,6 +2,7 @@
 {% block content %}
 <div class="actions noprint" style="justify-content:center;margin:0 0 1rem">
   <button onclick="window.print()" class="big" id="printbtn">Print receipt</button>
+  <a class="btn big light" href="{{ url_for('sales.receipt', sid=s.id, size='80mm') }}" title="Print this receipt on an 80 mm thermal (POS) printer">80 mm receipt</a>
   {% if can('pos') %}<a class="btn big light" href="{{ url_for('sales.pos') }}">New sale</a>{% endif %}
   {% if can('sales_view') %}<a class="btn big light" href="{{ url_for('sales.view', sid=s.id) }}">Sale details</a>{% endif %}
 </div>

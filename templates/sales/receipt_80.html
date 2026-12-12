@@ -1,0 +1,87 @@
+{% extends 'base.html' %}{% block title %}Receipt {{ s.receipt_no }}{% endblock %}
+{# 80 mm thermal receipt (roll printers: USB / network / Bluetooth, and Android POS devices that print
+   from the browser). 72 mm printable width; the roll is cut after the last line (@page height auto). #}
+{% block content %}
+<style>
+.r80 { width: 72mm; margin: 0 auto; background: #fff; color: #000; padding: 3mm; border: 1px solid var(--line);
+  font: 12px/1.35 "Consolas", "DejaVu Sans Mono", "Courier New", monospace; }
+.r80 .c { text-align: center; } .r80 .n { text-align: right; white-space: nowrap; }
+.r80 .logo { max-height: 14mm; max-width: 40mm; display: block; margin: 0 auto 1mm; object-fit: contain; }
+.r80 .name { font-size: 15px; font-weight: 700; }
+.r80 .hr { border-top: 1px dashed #000; margin: 2mm 0; }
+.r80 table { width: 100%; border-collapse: collapse; font: inherit; }
+.r80 td { padding: .4mm 0; border: none; vertical-align: top; background: none; }
+.r80 .item td { padding-top: 1mm; } .r80 .sub td { padding-left: 2mm; font-size: 11px; }
+.r80 .total td { font-size: 15px; font-weight: 700; padding-top: 1mm; }
+.r80 .small { font-size: 10px; }
+@media print {
+  @page { size: 80mm 297mm; margin: 0; }  /* the script below sets the exact length */
+  body, body.app { width: 80mm; margin: 0; }
+  main { padding: 0 !important; margin: 0 !important; }
+  .r80 { border: none; padding: 2mm 4mm; margin: 0; }
+}
+</style>
+<div class="actions noprint" style="justify-content:center;margin:0 0 1rem">
+  <button onclick="window.print()" class="big" id="printbtn">Print receipt</button>
+  <a class="btn big light" href="{{ url_for('sales.receipt', sid=s.id, size='A4') }}" title="Print this receipt on A4 paper">A4 receipt</a>
+  {% if can('pos') %}<a class="btn big light" href="{{ url_for('sales.pos') }}">New sale</a>{% endif %}
+  {% if can('sales_view') %}<a class="btn big light" href="{{ url_for('sales.view', sid=s.id) }}">Sale details</a>{% endif %}
+</div>
+<div class="r80">
+  <div class="c">
+    {% if setting('logo_file') %}<img src="{{ url_for('auth.logo') }}" alt="" class="logo">{% endif %}
+    <div class="name">{{ setting('shop_name') }}</div>
+    {% if setting('shop_address') %}<div>{{ setting('shop_address') }}</div>{% endif %}
+    {% if setting('shop_phone') %}<div>Tel: {{ setting('shop_phone') }}</div>{% endif %}
+    {% if setting('shop_tin') %}<div>TIN: {{ setting('shop_tin') }}</div>{% endif %}
+    {% if g.branch %}<div>Branch: {{ g.branch.name }}</div>{% endif %}
+  </div>
+  <div class="hr"></div>
+  <table>
+    <tr><td>Receipt:</td><td class="n">{{ s.receipt_no }}</td></tr>
+    <tr><td>Date:</td><td class="n">{{ s.date if s.manual else s.created_at }}</td></tr>
+    {% if s.manual %}<tr><td colspan="2" class="c">(manual sale)</td></tr>{% endif %}
+    <tr><td>Cashier:</td><td class="n">{{ s.cashier }}</td></tr>
+    <tr><td>Customer:</td><td class="n">{{ s.customer or 'Walk-in' }}</td></tr>
+    {% if order %}<tr><td>Order:</td><td class="n">{{ order.ref_no }}</td></tr>{% endif %}
+  </table>
+  {% if s.status == 'Cancelled' %}<div class="hr"></div><div class="c"><b>CANCELLED: {{ s.cancel_reason }}</b></div>{% endif %}
+  <div class="hr"></div>
+  <table>
+  {% for i in items %}
+    <tr class="item"><td colspan="2"><b>{{ i.name }}</b></td></tr>
+    <tr class="sub"><td>{{ i.qty|qty }} {{ i.unit }} × {{ i.price|money }}</td><td class="n">{{ (i.qty*i.price)|money }}</td></tr>
+    {% if i.serials %}<tr class="sub"><td colspan="2">S/N: {{ i.serials }}</td></tr>{% endif %}
+    {% if i.warranty_end %}<tr class="sub"><td colspan="2">Warranty until {{ i.warranty_end }}</td></tr>{% endif %}
+  {% endfor %}
+  {% for v in services %}
+    <tr class="item"><td colspan="2"><b>{{ v.description }}</b> (service)</td></tr>
+    <tr class="sub"><td>{{ v.qty|qty }} × {{ v.price|money }}</td><td class="n">{{ (v.qty*v.price)|money }}</td></tr>
+  {% endfor %}
+  </table>
+  <div class="hr"></div>
+  <table>
+    <tr><td>Subtotal</td><td class="n">{{ s.subtotal|money }}</td></tr>
+    {% if s.discount %}<tr><td>Discount</td><td class="n">−{{ s.discount|money }}</td></tr>{% endif %}
+    <tr class="total"><td>TOTAL ({{ currency }})</td><td class="n">{{ s.total|money }}</td></tr>
+    <tr><td>Paid ({{ s.method }})</td><td class="n">{{ s.tendered|money }}</td></tr>
+    {% if s.refs %}<tr><td>TT No.</td><td class="n">{{ s.refs }}</td></tr>{% endif %}
+    {% if s.change_due %}<tr><td>Change</td><td class="n">{{ s.change_due|money }}</td></tr>{% endif %}
+    {% if s.total - s.refunded - s.paid > 0 %}<tr><td>Balance owed ({{ 'Unpaid' if s.paid <= 0 else 'Partially paid' }})</td><td class="n">{{ (s.total - s.refunded - s.paid)|money }}</td></tr>{% endif %}
+  </table>
+  <div class="hr"></div>
+  {% if setting('receipt_footer') %}<div class="c">{{ setting('receipt_footer') }}</div>{% endif %}
+  <div class="c small" style="margin-top:1.5mm">Powered by © AG Software PLC</div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+/* Page length = receipt length, so the roll is cut right after the last line (no blank paper). */
+function fitRoll() {
+  var r = document.querySelector('.r80'), mm = r.getBoundingClientRect().height * 25.4 / 96 + 6;
+  var st = document.getElementById('rollsize') || document.body.appendChild(document.createElement('style'));  // last, so it wins
+  st.id = 'rollsize';
+  st.textContent = '@media print { @page { size: 80mm ' + Math.max(60, Math.ceil(mm)) + 'mm; margin: 0; } }';
+}
+window.addEventListener('load', fitRoll); window.addEventListener('beforeprint', fitRoll);
+{% if new %}document.getElementById('printbtn').focus();{% endif %}
+</script>{% endblock %}

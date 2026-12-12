@@ -184,8 +184,11 @@ def settings():
                 v = request.form.get(k, '')
                 if k == 'allow_negative':
                     v = '1' if v else '0'
+                if k == 'receipt_size' and v not in core.RECEIPT_SIZES:
+                    v = 'A4'
                 if k == 'units':  # the managed list: no blanks or repeats, at least one unit
                     v = ','.join(core.split_units(v)) or 'pcs'
+                db.execute('INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)', (k, ''))  # new keys
                 db.execute('UPDATE settings SET value=? WHERE key=?', (v.strip(), k))
             audit('settings_change', '', db)
             if logo and logo.filename:

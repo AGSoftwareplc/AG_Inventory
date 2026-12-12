@@ -72,6 +72,7 @@ DEFAULT_SETTINGS = {
     'payment_methods': 'Cash,Bank transfer,Mobile banking,telebirr',
     'units': 'pcs,kg,g,litre,ml,metre,box,pack,dozen,carton,bag,bottle,set,roll,hour,day,job',
     'receipt_footer': 'Thank you for shopping with us!',
+    'receipt_size': 'A4',    # or '80mm' for thermal roll printers (see RECEIPT_SIZES)
     'allow_negative': '0',
     'proposal_days': '30',   # a new proposal is valid for this many days
     'proposal_terms': 'Prices are in the currency shown and valid until the date above.\n'
@@ -79,6 +80,7 @@ DEFAULT_SETTINGS = {
                       'Payment: 50% advance, the balance on completion.',
     'last_backup': '',
 }
+RECEIPT_SIZES = ('A4', '80mm')
 EXPENSE_CATEGORIES = ['Rent', 'Electricity', 'Water', 'Transportation', 'Salary',
                       'Maintenance', 'Other']
 

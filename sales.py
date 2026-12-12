@@ -194,8 +194,10 @@ def receipt(sid):
     if not s:
         return fail('Sale not found.', 'sales.index')
     services, order = _services(sid)
-    return render_template('sales/receipt.html', s=s, items=items, new=request.args.get('new'), services=services,
-                           order=order)
+    # A4 page or 80 mm thermal roll: the business's choice (Admin > Settings), or ?size= for this print only
+    size = request.args.get('size') if request.args.get('size') in core.RECEIPT_SIZES else core.setting('receipt_size')
+    page = 'sales/receipt_80.html' if size == '80mm' else 'sales/receipt.html'
+    return render_template(page, s=s, items=items, new=request.args.get('new'), services=services, order=order)
 
 
 @bp.route('/')
