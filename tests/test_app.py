@@ -989,6 +989,8 @@ class ShopTest(unittest.TestCase):
         try:
             create_app(self.dbfile, testing=True)
             self.assertEqual(calls, [])  # same code, same business files: no checking of each business
+            if core.pgdb.enabled():  # PostgreSQL has no business files to swap
+                return
             con = connect(self.dbfile)  # a business file swapped or restored by hand is checked again
             con.execute('PRAGMA user_version = 0')
             con.close()
