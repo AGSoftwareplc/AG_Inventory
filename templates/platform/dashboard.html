@@ -3,8 +3,8 @@
 {% block content %}
 <div class="head"><h1>Dashboard</h1><a class="btn small" href="{{ url_for('platform.businesses') }}#new">+ New business</a></div>
 <div class="tiles">
-  {% for st in ['Trial', 'Active', 'Due soon', 'Grace', 'Read-only', 'Suspended', 'Deactivated', 'No end date'] %}
-  <a class="tile pstate" href="{{ url_for('platform.businesses', state=st) }}"><div class="k"><span class="badge {{ {'Trial':'manual','Active':'ok','No end date':'ok','Due soon':'warn','Grace':'warn','Read-only':'err','Suspended':'err'}.get(st, '') }}">{{ st }}</span></div><div class="v">{{ counts[st]|num }}</div></a>{% endfor %}
+  {% for st in ['Waiting approval', 'Trial', 'Active', 'Due soon', 'Grace', 'Read-only', 'Suspended', 'Deactivated', 'No end date'] %}
+  <a class="tile pstate" href="{{ url_for('platform.businesses', state=st) }}"><div class="k"><span class="badge {{ {'Waiting approval':'warn','Trial':'manual','Active':'ok','No end date':'ok','Due soon':'warn','Grace':'warn','Read-only':'err','Suspended':'err'}.get(st, '') }}">{{ st }}</span></div><div class="v">{{ counts[st]|num }}</div></a>{% endfor %}
 </div>
 <div class="tiles">
   <div class="tile t-money"><div class="k">Revenue {{ this_m.strftime('%B %Y') }} (before VAT)</div><div class="v">{{ revenue.this[0]|money }}</div><div class="muted">VAT {{ revenue.this[1]|money }} · total {{ revenue.this[2]|money }} ETB</div></div>
@@ -12,6 +12,10 @@
   <div class="tile t-low"><div class="k">Payments to confirm</div><div class="v">{{ pending|length }}</div><div class="muted"><a href="{{ url_for('platform.payments') }}">Open payments</a></div></div>
   <div class="tile t-stock"><div class="k">Businesses</div><div class="v">{{ total|num }}</div></div>
 </div>
+
+{% if waiting %}<h2>Registrations waiting for approval</h2>
+<div class="card tablewrap" style="padding:0"><table><tr><th>Business</th><th>Registered</th><th>Contact</th><th>Phone</th><th>Address</th><th></th></tr>
+{% for b in waiting %}<tr><td>{{ b.name }}</td><td>{{ b.created_at[:16] }}</td><td>{{ b.contact }}</td><td>{{ b.phone }}</td><td>{{ b.address }}</td><td><a class="btn small" href="{{ url_for('platform.business', bid=b.id) }}">Check and approve</a></td></tr>{% endfor %}</table></div>{% endif %}
 
 <h2>Payments to confirm</h2>
 {% if pending %}<div class="card tablewrap" style="padding:0"><table><tr><th>Business</th><th>Paid on</th><th class="n">Months</th><th class="n">Amount sent</th><th>TT / reference</th><th></th></tr>

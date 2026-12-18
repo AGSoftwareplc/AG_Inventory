@@ -55,8 +55,9 @@ def login():
         if login and core.use_business(login['business_id']):
             u = get_db().execute('SELECT * FROM users WHERE username=?', (name,)).fetchone()
         if u and u['active'] and check_password_hash(u['password_hash'], request.form.get('password', '')):
-            if g.business['suspended']:
-                flash('This business account is suspended. Please contact AG Software PLC.', 'error')
+            blocked = saas.login_block(g.business)  # waiting for approval, not approved or suspended
+            if blocked:
+                flash(blocked, 'error')
                 return render_template('login.html')
             with _fails_lock:
                 _fails.pop(key, None)
@@ -69,6 +70,59 @@ def login():
         _add_fail(key)
         flash('Wrong username or password, or the account is deactivated.', 'error')
     return render_template('login.html')
+
+
+# Self registration: a new business fills in the form on its own; it waits for AG Software to approve it.
+SIGNUPS_PER_HOUR = 5  # from one address (kept in memory, like the password lockout)
+_signups = {}
+
+
+def _signup_code(p, name):
+    """A short free business code made from the name, e.g. 'Selam Supermarket' -> SELAMS, SELAMS2..."""
+    base = ''.join(ch for ch in name.upper() if ch.isascii() and ch.isalnum())[:6] or 'BIZ'
+    code, n = base, 1
+    while p.execute('SELECT 1 FROM businesses WHERE code=?', (code,)).fetchone():
+        n += 1
+        code = f'{base[:10 - len(str(n))]}{n}'
+    return code
+
+
+@auth.route('/register', methods=['GET', 'POST'])
+def register():
+    if saas.settings().get('self_signup') != '1':
+        flash('Registration is closed. Please contact AG Software PLC to open an account.', 'error')
+        return redirect(url_for('auth.login'))
+    f = request.form
+    if request.method == 'POST':
+        now, ip = time.time(), request.remote_addr
+        with _fails_lock:
+            recent = [t for t in _signups.get(ip, []) if now - t < 3600]
+            _signups[ip] = recent
+        try:
+            if f.get('website'):  # a hidden box that only robots fill in
+                raise core.RuleError('Registration refused.')
+            if len(recent) >= SIGNUPS_PER_HOUR:
+                raise core.RuleError('Too many registrations from this connection. Please try again later.')
+            name, phone, contact = f.get('name', '').strip(), f.get('phone', '').strip(), f.get('admin_name', '').strip()
+            if not name or not phone or not contact:
+                raise core.RuleError('Business name, phone and your full name are required.')
+            if f.get('admin_password', '') != f.get('confirm', ''):
+                raise core.RuleError('The two passwords are not the same.')
+            p = core.get_platform()
+            code = _signup_code(p, name)
+            bid = core.create_business(name, code, f.get('admin_username', ''), contact, f.get('admin_password', ''),
+                                       trial=False)
+            p.execute("UPDATE businesses SET approval='pending' WHERE id=?", (bid,))
+            reg = {k: f.get(k, '') for k in ('phone', 'email', 'tin', 'address', 'notes')}
+            core.save_registration(bid, dict(reg, name=name, code=code, contact=contact))
+            saas.log('signup', f"{code} {name} ({f.get('admin_username', '').strip()}, {phone})", bid)
+            with _fails_lock:
+                _signups.setdefault(ip, []).append(now)
+            return render_template('register_done.html', name=name, username=f.get('admin_username', '').strip(),
+                                   s=saas.settings())
+        except core.RuleError as e:
+            flash(str(e), 'error')
+    return render_template('register.html', f=f)
 
 
 @auth.route('/logout')
@@ -250,7 +304,8 @@ def create_app(database=None, testing=False):
 
     app.jinja_env.filters.update(money=fmt_money, qty=fmt_qty, num=core.fmt_num, money_input=money_input, signed=core.fmt_signed)
     app.jinja_env.globals.update(csrf=csrf_field, once=once_field, can=can, setting=setting, kept=core.kept,
-                            units=core.units, addon=core.addon)
+                            units=core.units, addon=core.addon,
+                            signup_open=lambda: saas.settings().get('self_signup') == '1')
 
     @app.context_processor
     def ctx():
