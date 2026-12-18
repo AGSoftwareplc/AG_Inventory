@@ -334,6 +334,7 @@ class Builder:
         self.log(f"Creating {p['name']} ...")
         bid = core.create_business(p['name'], p['code'], f"{p['prefix']}.admin", USERS[0][1], PASSWORD,
                                    trial=False)  # demo businesses never expire
+        core.get_platform().execute('UPDATE businesses SET addon_projects=1 WHERE id=?', (bid,))  # shows projects too
         core.use_business(bid)
         self.db = core.get_db()
         self.db.execute('PRAGMA synchronous = OFF')

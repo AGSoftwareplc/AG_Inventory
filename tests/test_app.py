@@ -201,6 +201,7 @@ class ShopTest(unittest.TestCase):
         receipt = self.c.get(f"/sales/{s['id']}/receipt").data
         self.assertIn(b'420.00', receipt)
         self.assertIn(b'80.00', receipt)
+        self.assertIn('Powered by © AG Software PLC'.encode(), receipt)  # footer on every business's receipt
 
     def test_percent_discount(self):
         p = self.stocked_product()
@@ -303,6 +304,17 @@ class ShopTest(unittest.TestCase):
         self.assertNotIn(b'Gross profit', self.c.get('/').data)
         self.c.get('/logout')
         self.assertEqual(self.c.get('/inventory/').status_code, 302)  # not logged in -> login page
+
+    def test_user_phone(self):
+        self.post('/admin/users/new', {'username': 'hana', 'full_name': 'Hana', 'phone': ' +251 911 223344 ',
+                                       'role': 'Sales Attendant', 'password': 'secret1', 'active': '1'}, once=False)
+        u = self.one("SELECT * FROM users WHERE username='hana'")
+        self.assertEqual(u['phone'], '+251 911 223344')
+        self.assertIn('+251 911 223344', self.c.get('/admin/users').data.decode())
+        self.assertIn('value="+251 911 223344"', self.c.get(f"/admin/users/{u['id']}").data.decode())
+        self.post(f"/admin/users/{u['id']}", {'username': 'hana', 'full_name': 'Hana', 'phone': '',
+                                               'role': 'Sales Attendant', 'active': '1'}, once=False)
+        self.assertEqual(self.one("SELECT phone FROM users WHERE username='hana'")['phone'], '')
 
     def test_csrf_required(self):
         r = self.c.post('/expenses/', data={'category_id': 1, 'amount': '5'})
@@ -778,6 +790,30 @@ class ShopTest(unittest.TestCase):
         self.assertIn(b'Wrong username or password', r.data)
         r = self.post('/admin/businesses', {'toggle': '1'}, once=False, follow_redirects=True)
         self.assertIn(b'cannot close your own business', r.data)
+
+    def test_only_super_admin_changes_super_admin(self):
+        sup = self.one("SELECT id FROM users WHERE username='admin'")['id']
+        self.post('/admin/users/new', {'username': 'boss2', 'full_name': 'Boss Two', 'role': 'Administrator',
+                                       'password': 'secret2', 'active': '1', 'branch': '1'}, once=False)
+        self.login('boss2', 'secret2')
+        html = self.c.get(f'/admin/users/{sup}').get_data(as_text=True)
+        self.assertIn('This is the Super Admin account', html)
+        self.assertNotIn('Save user', html)
+        self.assertNotIn(f'/admin/users/{sup}/reset-password', html)
+        self.assertNotIn(f'/admin/users/{sup}/delete', html)
+        r = self.post(f'/admin/users/{sup}', {'username': 'admin', 'full_name': 'X', 'role': 'Administrator',
+                                              'password': ''}, once=False, follow_redirects=True)  # untick Active
+        self.assertIn(b'Only the Super Admin can change', r.data)
+        self.post(f'/admin/users/{sup}/reset-password', once=False)
+        self.post(f'/admin/users/{sup}/delete', once=False)
+        u = self.one('SELECT * FROM users WHERE id=?', sup)
+        self.assertEqual((u['active'], u['role'], u['must_change']), (1, 'Administrator', 0))
+        self.login('admin', 'admin123')  # still works; the Super Admin can edit the account
+        r = self.post(f'/admin/users/{sup}', {'username': 'admin', 'full_name': 'Super', 'role': 'Administrator',
+                                              'password': '', 'active': '1'}, once=False, follow_redirects=True)
+        self.assertIn(b'User saved', r.data)
+        boss2 = self.one("SELECT id FROM users WHERE username='boss2'")['id']
+        self.assertNotIn('This is the Super Admin', self.c.get(f'/admin/users/{boss2}').get_data(as_text=True))
 
     def test_unit_choices(self):
         html = self.c.get('/products/new').data.decode()
@@ -1532,11 +1568,67 @@ class ShopTest(unittest.TestCase):
         self.assertIn('ABC Wholesale', r)
         self.assertEqual(self.c.get(f"/products/{p['id']}?tab=moves&all=1").status_code, 200)
 
+    def test_phone_install_files(self):  # installable on phones (manifest + service worker)
+        r = self.c.get('/manifest.webmanifest')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('application/manifest+json', r.content_type)
+        self.assertEqual(r.get_json()['short_name'], 'Mizan')
+        r = self.c.get('/sw.js')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('javascript', r.content_type)
+        self.c.get('/logout')
+        page = self.c.get('/login').get_data(as_text=True)
+        self.assertIn('rel="manifest"', page)
+        self.assertIn('apple-touch-icon', page)
+        for name in ('icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'):
+            self.assertEqual(self.c.get('/static/' + name).status_code, 200)
+
     @staticmethod
     def _today():
         from datetime import date
         return date.today().isoformat()
 
+    # ---------------------------------------------------------------- security
+
+    def test_logo_setting_cannot_point_outside_logos(self):
+        import shutil
+        import sqlite3
+        os.makedirs(os.path.join(self.tmp, 'logos'), exist_ok=True)
+        crafted = os.path.join(self.tmp, 'crafted.db')
+        shutil.copy(self.dbfile, crafted)
+        for bad in ('../platform.db', '../secret.key', 'business-2.png'):
+            con = sqlite3.connect(crafted)
+            con.execute("UPDATE settings SET value=? WHERE key='logo_file'", (bad,))
+            con.commit()
+            con.close()
+            with open(crafted, 'rb') as fh:
+                self.post('/admin/restore', {'file': (fh, 'backup.db')}, once=False, content_type='multipart/form-data')
+            self.login('admin', 'admin123')
+            r = self.c.get('/logo')
+            self.assertEqual(r.status_code, 404, bad)
+            self.assertNotIn(b'SQLite', r.data)
+        # the business's own uploaded logo still works
+        png = b'\x89PNG\r\n\x1a\n' + b'0' * 50
+        self.post('/admin/settings', {'shop_name': 'My Shop', 'logo': (io.BytesIO(png), 'logo.png')}, once=False,
+                  content_type='multipart/form-data')
+        self.assertEqual(self.c.get('/logo').status_code, 200)
+
+    def test_login_locked_after_ten_wrong_passwords(self):
+        self.c.get('/logout')
+        for _ in range(10):
+            r = self.post('/login', {'username': 'cashier', 'password': 'wrong'}, once=False)
+            self.assertEqual(r.status_code, 200)
+        r = self.post('/login', {'username': 'cashier', 'password': 'cashier123'}, once=False)
+        self.assertEqual(r.status_code, 429)  # even the right password waits now
+        self.assertIn(b'Too many wrong passwords', r.data)
+        self.login('admin', 'admin123')  # other usernames are not affected
+
+    def test_safety_headers(self):
+        r = self.c.get('/')
+        self.assertEqual(r.headers.get('X-Frame-Options'), 'SAMEORIGIN')
+        self.assertEqual(r.headers.get('X-Content-Type-Options'), 'nosniff')
+
 
 if __name__ == '__main__':
     unittest.main()
+

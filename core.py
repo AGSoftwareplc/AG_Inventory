@@ -341,6 +341,7 @@ MIGRATIONS = [
     ('returns', 'branch_id', 'INTEGER NOT NULL DEFAULT 1'),
     ('audit_log', 'branch_id', 'INTEGER'),
     ('users', 'must_change', 'INTEGER NOT NULL DEFAULT 0'),   # 1 = password was reset; choose a new one at login
+    ('users', 'phone', "TEXT NOT NULL DEFAULT ''"),       # optional contact phone of the user
     # FIFO batches and payments: the TT number / bank or mobile reference of each payment
     ('sale_payments', 'reference', "TEXT NOT NULL DEFAULT ''"),
     ('purchase_payments', 'reference', "TEXT NOT NULL DEFAULT ''"),
@@ -502,7 +503,7 @@ def init_platform(platform, first_db, backup_dir=None):
         sync_logins(pcon, b['id'], bcon)
         bcon.close()
     import saas  # subscriptions, payments and the Mizan Platform administrators
-    saas.init(pcon)
+    saas.init(pcon, platform)
     saas.first_admins(pcon, platform)
     pcon.execute("INSERT OR REPLACE INTO platform_settings(key, value) VALUES ('setup_stamp', ?)", (code_stamp(pcon),))
     pcon.close()
@@ -550,10 +551,48 @@ def create_business(name, code, admin_username, admin_name, admin_password, tria
     return bid
 
 
+REG_FIELDS = ('name', 'code', 'contact', 'phone', 'email', 'tin', 'address', 'notes')
+REG_TO_SETTING = {'name': 'shop_name', 'phone': 'shop_phone', 'email': 'shop_email', 'tin': 'shop_tin',
+                  'address': 'shop_address'}  # registration fields the business shows on receipts and its profile
+
+
+def save_registration(bid, form):
+    """Edit a business's registration details (Mizan Platform or Super Admin). The name, phone, e-mail,
+    TIN and address are copied to the business's own profile so receipts and the top bar match."""
+    p = get_platform()
+    b = p.execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+    if not b:
+        raise RuleError('Business not found.')
+    v = {k: (form.get(k) if form.get(k) is not None else (b[k] or '')).strip() for k in REG_FIELDS}
+    v['code'] = v['code'].upper()
+    if not v['name'] or not v['code']:
+        raise RuleError('The business name and code are required.')
+    if not v['code'].isalnum() or len(v['code']) > 10:
+        raise RuleError('The business code must be letters and digits only, up to 10.')
+    if p.execute('SELECT 1 FROM businesses WHERE code=? AND id<>?', (v['code'], bid)).fetchone():
+        raise RuleError('Another business already uses this code.')
+    p.execute('UPDATE businesses SET name=?, code=?, contact=?, phone=?, email=?, tin=?, address=?, notes=? '
+              'WHERE id=?', tuple(v[k] for k in REG_FIELDS) + (bid,))
+    path = business_file(platform_path(), b)
+    if db_exists(path):
+        con = connect(path)
+        try:
+            for k, key in REG_TO_SETTING.items():
+                con.execute('UPDATE settings SET value=? WHERE key=?', (v[k], key))
+        finally:
+            con.close()
+    if g.get('business') and g.business['id'] == bid:
+        g.pop('settings', None)
+    return v
+
+
 def logo_path():
     """Absolute path of the current business's logo file, or None."""
     name = setting('logo_file')
-    if not name:
+    # only this business's own logo file: a value such as '../platform.db' (from a crafted backup)
+    # must never let one business read another business's data or the secret key
+    b = g.get('business')
+    if not b or not name or name not in {f"business-{b['id']}{e}" for e in ('.png', '.jpg', '.jpeg')}:
         return None
     path = os.path.join(files_dir(), 'logos', name)
     return path if os.path.exists(path) else None
@@ -888,6 +927,12 @@ def use_business(bid):
             g.pop('settings', None)
         g.business, g.business_db = b, business_file(platform_path(), b)
     return b
+
+
+def addon(key):
+    """Is this paid add-on (e.g. 'projects') turned on for the current business? Set in Mizan Platform."""
+    b = g.get('business')
+    return bool(b and f'addon_{key}' in b.keys() and b[f'addon_{key}'])
 
 
 def user_branches(user):

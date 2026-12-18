@@ -1,19 +1,21 @@
 {% extends 'base.html' %}{% block title %}User{% endblock %}
 {% block content %}{% include 'admin/_tabs.html' %}
 <h1>{{ 'Edit user ' ~ u.username if u else 'New user' }}</h1>
-<form method="post" class="card">{{ csrf() }}<div class="grid">
+{% if locked %}<div class="flash">This is the Super Admin account. Only the Super Admin can change it, reset its password, deactivate it or delete it.</div>{% endif %}
+<form method="post" class="card">{{ csrf() }}<fieldset {{ 'disabled' if locked }} style="border:0;padding:0;margin:0"><div class="grid">
 <div><label>Username *</label><input name="username" value="{{ f.username or (u.username if u else '') }}" required></div>
 <div><label>Full name *</label><input name="full_name" value="{{ f.full_name or (u.full_name if u else '') }}" required></div>
+<div><label>Phone</label><input name="phone" type="tel" value="{{ f.phone or (u.phone if u else '') }}" placeholder="+251 9..."></div>
 <div><label>Role *</label><select name="role">{% for r in roles %}<option {{ 'selected' if (f.role or (u.role if u else 'Sales Attendant')) == r }}>{{ r }}</option>{% endfor %}</select></div>
 <div><label>{{ 'New password (leave empty to keep)' if u else 'Password * (6+ characters)' }}</label><input type="password" name="password" autocomplete="new-password" {{ '' if u else 'required' }}></div>
 <div><label><input type="checkbox" name="active" value="1" {{ 'checked' if (not u or u.active) }}> Active (can log in)</label></div>
 <div class="wide"><label>Works in these branches{{ ' *' }}</label>
   <div class="checks">{% for br in branches %}<label class="inline"><input type="checkbox" name="branch" value="{{ br.id }}" {{ 'checked' if br.id in mine }}> {{ br.name }}{% if not br.active %} (closed){% endif %}</label>{% endfor %}</div>
   <small class="muted">Administrators can work in every branch.</small></div>
-</div><div class="actions"><button>Save user</button> <a class="btn light" href="{{ url_for('admin.users') }}">Cancel</a></div></form>
-{% if u %}<form method="post" action="{{ url_for('admin.user_reset_password', uid=u.id) }}" class="card filters">{{ csrf() }}
+</div></fieldset><div class="actions">{% if not locked %}<button>Save user</button> {% endif %}<a class="btn light" href="{{ url_for('admin.users') }}">{{ 'Back' if locked else 'Cancel' }}</a></div></form>
+{% if u and not locked %}<form method="post" action="{{ url_for('admin.user_reset_password', uid=u.id) }}" class="card filters">{{ csrf() }}
   <div class="grow"><b>Forgot password?</b> <span class="muted">Reset it to the default password <code>{{ default_password }}</code>. {{ u.username }} must choose a new one at the next login.</span></div>
   <div style="flex:0"><button class="light">Reset to default password</button></div></form>{% endif %}
-{% if u and u.id != g.user.id %}<form method="post" action="{{ url_for('admin.user_delete', uid=u.id) }}" onsubmit="return confirm('Delete this user permanently?')">{{ csrf() }}<button class="light small">Delete user (only if they never logged in or recorded anything)</button></form>{% endif %}
+{% if u and u.id != g.user.id and not locked %}<form method="post" action="{{ url_for('admin.user_delete', uid=u.id) }}" onsubmit="return confirm('Delete this user permanently?')">{{ csrf() }}<button class="light small">Delete user (only if they never logged in or recorded anything)</button></form>{% endif %}
 <p class="muted">What each role may do is set under <a href="{{ url_for('admin.roles') }}">Role permissions</a>. Administrators can do everything.</p>
 {% endblock %}

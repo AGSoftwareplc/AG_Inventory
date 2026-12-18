@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% block title %}Edit business{% endblock %}
+{% block content %}{% include 'admin/_tabs.html' %}
+<div class="head"><h1>Edit business registration</h1><a class="btn light small" href="{{ url_for('admin.businesses') }}">All businesses</a></div>
+<form method="post" class="card">{{ csrf() }}<div class="grid">
+<div><label>Business name *</label><input name="name" value="{{ kept('name', b.name or '') }}" required></div>
+<div><label>Code * (letters and digits, up to 10)</label><input name="code" value="{{ kept('code', b.code or '') }}" maxlength="10" required></div>
+<div><label>Contact person</label><input name="contact" value="{{ kept('contact', b.contact or '') }}"></div>
+<div><label>Phone</label><input name="phone" value="{{ kept('phone', b.phone or '') }}"></div>
+<div><label>E-mail</label><input name="email" type="email" value="{{ kept('email', b.email or '') }}"></div>
+<div><label>TIN / licence number</label><input name="tin" value="{{ kept('tin', b.tin or '') }}"></div>
+<div class="wide"><label>Address</label><input name="address" value="{{ kept('address', b.address or '') }}"></div>
+<div class="wide"><label>Notes</label><input name="notes" value="{{ kept('notes', b.notes or '') }}"></div>
+</div><p class="muted">Created {{ (b.created_at or '')[:10] }} · data file <b>{{ b.db_file }}</b></p><p class="muted">Name, phone, e-mail, TIN and address also change in the business's own profile (top bar, receipts, invoices). The logo is changed by the business's administrator in Admin, Settings.</p>
+<div class="actions"><button>Save registration</button></div></form>
+{% endblock %}

@@ -22,6 +22,21 @@ def users():
     return render_template('admin/users.html', rows=rows)
 
 
+def _is_super(u):
+    """True when this user is the Super Admin (the account that manages all businesses)."""
+    r = core.get_platform().execute('SELECT is_super FROM logins WHERE username=? AND business_id=?',
+                                    (u['username'], g.business['id'])).fetchone()
+    return bool(r and r['is_super'])
+
+
+def _locked(u):
+    """Only the Super Admin may change, reset, deactivate or delete the Super Admin account."""
+    return bool(u) and not g.is_super and _is_super(u)
+
+
+SUPER_ONLY = 'Only the Super Admin can change the Super Admin account.'
+
+
 @bp.route('/users/new', methods=['GET', 'POST'])
 @bp.route('/users/<int:uid>', methods=['GET', 'POST'])
 @admin_required
@@ -31,9 +46,12 @@ def user_edit(uid=None):
     if request.method == 'POST':
         f = request.form
         username, name, role = f.get('username', '').strip(), f.get('full_name', '').strip(), f.get('role')
+        phone = f.get('phone', '').strip()
         pw = f.get('password', '')
         active = 1 if f.get('active') else 0
         try:
+            if _locked(u):
+                raise RuleError(SUPER_ONLY)
             if not username or not name or role not in ROLES:
                 raise RuleError('Username, full name and role are required.')
             if (not u or pw) and len(pw) < 6:
@@ -52,15 +70,15 @@ def user_edit(uid=None):
                 branch_ids = open_ids  # a business with one branch: that branch
             with tx() as db:
                 if u:
-                    db.execute('UPDATE users SET username=?, full_name=?, role=?, active=? WHERE id=?',
-                               (username, name, role, active, uid))
+                    db.execute('UPDATE users SET username=?, full_name=?, phone=?, role=?, active=? WHERE id=?',
+                               (username, name, phone, role, active, uid))
                     if pw:
                         db.execute('UPDATE users SET password_hash=? WHERE id=?',
                                    (generate_password_hash(pw), uid))
                 else:
-                    uid = db.execute('INSERT INTO users(username, full_name, password_hash, role, active) '
-                                     'VALUES (?,?,?,?,?)', (username, name, generate_password_hash(pw),
-                                                            role, active)).lastrowid
+                    uid = db.execute('INSERT INTO users(username, full_name, phone, password_hash, role, active) '
+                                     'VALUES (?,?,?,?,?,?)', (username, name, phone, generate_password_hash(pw),
+                                                              role, active)).lastrowid
                 db.execute('DELETE FROM user_branches WHERE user_id=?', (uid,))
                 for b in (branch_ids or [1]):
                     db.execute('INSERT OR IGNORE INTO user_branches(user_id, branch_id) SELECT ?, id FROM branches '
@@ -79,7 +97,7 @@ def user_edit(uid=None):
     if request.method == 'POST':
         mine = {int(b) for b in request.form.getlist('branch') if b.isdigit()}
     return render_template('admin/user_edit.html', u=u, roles=ROLES, f=request.form, branches=branches, mine=mine,
-                           default_password=core.DEFAULT_PASSWORD)
+                           default_password=core.DEFAULT_PASSWORD, locked=_locked(u))
 
 
 @bp.route('/users/<int:uid>/delete', methods=['POST'])
@@ -92,6 +110,8 @@ def user_delete(uid):
         return core.fail('User not found.', 'admin.users')
     if u['id'] == g.user['id']:
         return core.fail('You cannot delete yourself.', 'admin.user_edit', uid=uid)
+    if _locked(u):
+        return core.fail(SUPER_ONLY, 'admin.user_edit', uid=uid)
     if core.used_in(db, uid, lambda c: c == 'user_id' or c.endswith('_by'), skip=('user_branches', 'report_use')):
         return core.fail(f"{u['username']} has history (logins, sales or other records) and cannot be deleted. "
                          'Untick Active and save to deactivate instead.', 'admin.user_edit', uid=uid)
@@ -113,6 +133,8 @@ def user_reset_password(uid):
     u = get_db().execute('SELECT * FROM users WHERE id=?', (uid,)).fetchone()
     if not u:
         return core.fail('User not found.', 'admin.users')
+    if _locked(u):
+        return core.fail(SUPER_ONLY, 'admin.user_edit', uid=uid)
     with tx() as db:
         db.execute('UPDATE users SET password_hash=?, must_change=1 WHERE id=?',
                    (generate_password_hash(core.DEFAULT_PASSWORD), uid))
@@ -229,9 +251,13 @@ def settings():
             elif request.form.get('remove_logo'):
                 db.execute("UPDATE settings SET value='' WHERE key='logo_file'")
         g.pop('settings', None)
-        if request.form.get('shop_name', '').strip():  # keep the business list (Super Admin) in step
-            core.get_platform().execute('UPDATE businesses SET name=? WHERE id=?',
-                                        (request.form['shop_name'].strip(), g.business['id']))
+        f = request.form  # keep the business registration (Super Admin, Mizan Platform) in step
+        reg = {k: f.get(key, '').strip() for k, key in core.REG_TO_SETTING.items() if key in f}
+        if not reg.get('name', 'x'):
+            reg.pop('name')
+        if reg:
+            core.get_platform().execute(f"UPDATE businesses SET {', '.join(k + '=?' for k in reg)} WHERE id=?",
+                                        list(reg.values()) + [g.business['id']])
         flash('Business profile saved.', 'ok')
         return redirect(url_for('admin.settings'))
     bdir = core.current_app.config['BACKUP_DIR']
@@ -320,6 +346,26 @@ def businesses():
     return render_template('admin/businesses.html', rows=rows, f=request.form)
 
 
+@bp.route('/businesses/<int:bid>/edit', methods=['GET', 'POST'])
+@admin_required
+def business_edit(bid):
+    """Super Admin: edit a business's registration details (name, code, contact, TIN, address...)."""
+    if not g.is_super:
+        abort(403)
+    b = core.get_platform().execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+    if not b:
+        abort(404)
+    if request.method == 'POST':
+        try:
+            v = core.save_registration(bid, request.form)
+            audit('business_edit', f"{v['code']} {v['name']}")
+            flash('Business registration saved.', 'ok')
+            return redirect(url_for('admin.businesses'))
+        except RuleError as e:
+            return core.fail(e, 'admin.business_edit', bid=bid)
+    return render_template('admin/business_edit.html', b=b)
+
+
 # ---------------------------------------------------------------- subscription (Mizan as a service)
 @bp.route('/subscription', methods=['GET', 'POST'])
 @admin_required
@@ -345,7 +391,7 @@ def subscription():
     lim = {k: saas.limit(b, k) for k in ('users', 'branches', 'storage_mb')}
     pays = p.execute('SELECT * FROM payments WHERE business_id=? ORDER BY id DESC', (bid,)).fetchall()
     return render_template('admin/subscription.html', b=b, i=i, lim=lim, u=saas.usage(b), pays=pays,
-                           s=saas.settings(), due=saas.amounts(saas.price_of(b), 1), today=core.today())
+                           addons=saas.addons_of(b), s=saas.settings(), due=saas.amounts(saas.price_of(b), 1), today=core.today())
 
 
 @bp.route('/subscription/invoice/<int:pid>')
