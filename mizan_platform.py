@@ -42,6 +42,10 @@ def mb_filter(n):
 
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
+    if request.method == 'GET' and g.get('padmin'):
+        # already logged in to Mizan Platform: go straight to its dashboard
+        nxt = request.args.get('next', '')
+        return redirect(nxt if nxt.startswith('/platform') else url_for('platform.dashboard'))
     if request.method == 'POST':
         p = core.get_platform()
         a = p.execute('SELECT * FROM platform_admins WHERE username=? AND active=1',

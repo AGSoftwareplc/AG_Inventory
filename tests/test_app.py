@@ -1613,6 +1613,14 @@ class ShopTest(unittest.TestCase):
                   content_type='multipart/form-data')
         self.assertEqual(self.c.get('/logo').status_code, 200)
 
+    def test_login_page_sends_logged_in_user_to_dashboard(self):
+        r = self.c.get('/login')
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r.headers['Location'].endswith('/'))
+        self.assertTrue(self.c.get('/login?next=/products').headers['Location'].endswith('/products'))
+        self.c.get('/logout')
+        self.assertEqual(self.c.get('/login').status_code, 200)
+
     def test_login_locked_after_ten_wrong_passwords(self):
         self.c.get('/logout')
         for _ in range(10):

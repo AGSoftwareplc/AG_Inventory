@@ -43,6 +43,10 @@ def _add_fail(key):
 
 @auth.route('/login', methods=['GET', 'POST'])
 def login():
+    if request.method == 'GET' and g.get('user'):
+        # already logged in: go straight to the dashboard (or the page asked for)
+        nxt = request.args.get('next', '')
+        return redirect(nxt if nxt.startswith('/') and not nxt.startswith('//') else url_for('dash.index'))
     if request.method == 'POST':
         name = request.form.get('username', '').strip()
         key = (name.lower(), request.remote_addr)
