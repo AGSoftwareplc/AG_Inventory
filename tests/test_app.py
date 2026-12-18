@@ -1591,11 +1591,12 @@ class ShopTest(unittest.TestCase):
     # ---------------------------------------------------------------- security
 
     def test_logo_setting_cannot_point_outside_logos(self):
-        import shutil
         import sqlite3
         os.makedirs(os.path.join(self.tmp, 'logos'), exist_ok=True)
         crafted = os.path.join(self.tmp, 'crafted.db')
-        shutil.copy(self.dbfile, crafted)
+        self.login('admin', 'admin123')
+        with open(crafted, 'wb') as fh:  # the business's own backup (a SQLite file with SQLite and PostgreSQL alike)
+            fh.write(self.post('/admin/backup', once=False).data)
         for bad in ('../platform.db', '../secret.key', 'business-2.png'):
             con = sqlite3.connect(crafted)
             con.execute("UPDATE settings SET value=? WHERE key='logo_file'", (bad,))
