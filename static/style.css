@@ -417,3 +417,17 @@ label { margin-bottom: .15rem; }
 }
 @media (max-width: 900px) { .grid { gap: .55rem .6rem; } }
 @media (max-width: 480px) { .grid .span2 { grid-column: auto; } }
+
+/* Calm colours after login (owner: no coloured shading or shadows on any page):
+   white cards and menu, flat buttons and top bar, no drop shadows. Colour stays only in
+   thin lines, labels and status messages (ok / warning / error). */
+.tiles.dash .tile { background: #fff; }
+.side .group, .side .g-selling, .side .g-buying, .side .g-stock, .side .g-money, .side .g-projects,
+.side .g-admin, .side .g-main, .side .g-help { --gbg: #eef1f5; }
+.side details a { border-left-color: transparent; }
+.side a.sell { background: var(--brand); }
+.side a.sell:hover, .side a.sell.on { background: var(--brand-dark); }
+.top { background: var(--navy); }
+.top::after { background: var(--brand); }
+dialog#help { box-shadow: none; border: 1px solid var(--line); }
+@media (max-width: 900px) { .side { box-shadow: none; border-right: 1px solid var(--line); } }
