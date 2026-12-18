@@ -44,6 +44,14 @@
 {% if b.suspended %}<button name="what" value="unsuspend" class="small">Reactivate login</button>{% else %}<button name="what" value="suspend" class="small danger" onclick="return confirm('Suspend {{ b.name }}? Nobody can log in until you reactivate it.')">Suspend</button>{% endif %}
 {% if b.active %}<button name="what" value="deactivate" class="small light" onclick="return confirm('Deactivate {{ b.name }}?')">Deactivate</button>{% else %}<button name="what" value="reactivate" class="small light">Reactivate business</button>{% endif %}
 </form></div>
+
+<h2>Delete business</h2>
+<div class="card">
+{% if why %}<p class="muted">{% for w in why %}<span>{{ w }}</span> {% endfor %}<span>You can close, suspend or deactivate it instead; its data is kept.</span></p>
+{% else %}<p class="muted">This business has no transactions, so it can be deleted for good: its data, logo and usernames are removed, and its code and usernames can be used again. This cannot be undone.</p>
+<form method="post" class="unitadd">{{ csrf() }}<input type="hidden" name="what" value="delete"><input name="confirm_code" placeholder="Type the code {{ b.code }} to confirm" autocomplete="off" required style="max-width:260px">
+<button class="small danger" onclick="return confirm('Delete {{ b.name }} for good? This cannot be undone.')">Delete business</button></form>{% endif %}
+</div>
 </div>
 
 <div>

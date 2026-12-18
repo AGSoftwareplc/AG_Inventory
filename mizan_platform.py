@@ -192,6 +192,12 @@ def business(bid):
                        'unsuspend': 'Business can log in again.',
                        'deactivate': 'Business deactivated. Its data is kept.',
                        'reactivate': 'Business reactivated.'}[what], 'ok')
+            elif what == 'delete':
+                d = core.delete_business(bid, f.get('confirm_code', ''))
+                saas.log('business_delete', f"{d['code']} {d['name']} (users freed: {', '.join(d['users']) or 'none'})",
+                         bid)
+                flash(f"Business {d['code']} {d['name']} deleted. Its code and usernames can be used again.", 'ok')
+                return redirect(url_for('platform.businesses'))
             elif what == 'payment':
                 pid = saas.add_payment(bid, f.get('paid_on', ''), int(f.get('months') or 0), f.get('reference', ''),
                                        f.get('method', 'Bank transfer'), f.get('note', ''), g.padmin['username'])
@@ -209,7 +215,7 @@ def business(bid):
     lim = {k: saas.limit(b, k) for k in ('users', 'branches', 'storage_mb')}
     return render_template('platform/business.html', b=b, i=i, u=saas.usage(b), lim=lim, pays=pays, logs=logs,
                            s=saas.settings(), today=date.today().isoformat(), base=saas.base_price(b),
-                           addons=saas.addons_of(b),
+                           addons=saas.addons_of(b), why=core.business_activity(bid),
                            due=saas.amounts(saas.price_of(b), 1))
 
 

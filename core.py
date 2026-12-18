@@ -531,7 +531,9 @@ def create_business(name, code, admin_username, admin_name, admin_password, tria
         raise RuleError('Another business already uses this code.')
     if p.execute('SELECT 1 FROM logins WHERE username=?', (admin_username,)).fetchone():
         raise RuleError('This username is already taken.')
-    bid = (p.execute('SELECT MAX(id) FROM businesses').fetchone()[0] or 0) + 1
+    # never reuse the number of a deleted business: its history in Mizan Platform still names it
+    bid = max(p.execute('SELECT MAX(id) FROM businesses').fetchone()[0] or 0,
+              p.execute('SELECT MAX(business_id) FROM platform_log').fetchone()[0] or 0) + 1
     rel = f'pg:biz_{bid}' if str(platform).startswith('pg:') else f'biz-{bid}.db'
     path = business_file(platform, {'db_file': rel})
     init_db(path, seed_starters=False)
@@ -584,6 +586,77 @@ def save_registration(bid, form):
     if g.get('business') and g.business['id'] == bid:
         g.pop('settings', None)
     return v
+
+
+# What a business has recorded. Any row here means real use, so the business can no longer be deleted
+# (close, suspend or deactivate it instead). Products, customers, suppliers and users are only set-up.
+ACTIVITY_TABLES = (('sales', 'sales'), ('sale_payments', 'customer payments'), ('returns', 'returns'),
+                   ('purchases', 'purchases'), ('purchase_payments', 'supplier payments'),
+                   ('purchase_returns', 'purchase returns'), ('stock_moves', 'stock movements'),
+                   ('transfers', 'transfers'), ('stocktakes', 'stock counts'), ('expenses', 'expenses'),
+                   ('serials', 'serial numbers'), ('projects', 'projects'), ('proposals', 'proposals'),
+                   ('orders', 'orders'), ('stock_issues', 'stock issues'))
+
+
+def business_activity(bid, own=None):
+    """Why a business cannot be deleted: a list of reasons, empty when it may be deleted."""
+    p = get_platform()
+    b = p.execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+    if not b:
+        return ['Business not found.']
+    why = []
+    if bid == 1:
+        why.append('The first business (the one that runs Mizan) can never be deleted.')
+    elif bid == own:
+        why.append('You cannot delete the business you are logged in to.')
+    n = p.execute('SELECT COUNT(*) FROM payments WHERE business_id=?', (bid,)).fetchone()[0]
+    if n:
+        why.append(f'It has {n} subscription payment(s); their VAT invoices must be kept.')
+    path = business_file(platform_path(), b)
+    if db_exists(path):
+        con = connect(path)
+        try:
+            used = []
+            for table, label in ACTIVITY_TABLES:
+                c = con.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0]
+                if c:
+                    used.append(f'{c} {label}')
+        finally:
+            con.close()
+        if used:
+            why.append('It has transactions: ' + ', '.join(used) + '.')
+    return why
+
+
+def delete_business(bid, typed_code, own=None):
+    """Delete a business that was never used: its data file (or PostgreSQL schema), its logo and its
+    usernames, so the code and usernames can be used again. Refused for any business with transactions."""
+    p = get_platform()
+    b = p.execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+    if not b:
+        raise RuleError('Business not found.')
+    why = business_activity(bid, own)
+    if why:
+        raise RuleError(why[0])
+    if (typed_code or '').strip().upper() != b['code'].upper():
+        raise RuleError(f"Type the business code {b['code']} to confirm the deletion. Nothing was deleted.")
+    path = business_file(platform_path(), b)
+    if path == business_file(platform_path(), {'db_file': p.execute(
+            'SELECT db_file FROM businesses WHERE id=1').fetchone()['db_file']}):
+        raise RuleError('This business shares its data with the first business and cannot be deleted.')
+    users = [r['username'] for r in p.execute('SELECT username FROM logins WHERE business_id=?', (bid,))]
+    if db_exists(path):  # data first: if the file is locked, the business stays as it was
+        try:
+            drop_db(path)
+        except OSError:
+            raise RuleError('The business data file is in use. Try again in a minute. Nothing was deleted.')
+    p.execute('DELETE FROM logins WHERE business_id=?', (bid,))
+    p.execute('DELETE FROM businesses WHERE id=?', (bid,))
+    for ext in ('.png', '.jpg', '.jpeg'):
+        f = os.path.join(files_dir(), 'logos', f'business-{bid}{ext}')
+        if os.path.exists(f):
+            os.remove(f)
+    return {'code': b['code'], 'name': b['name'], 'users': users}
 
 
 def logo_path():

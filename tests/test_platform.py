@@ -324,6 +324,93 @@ class PlatformTest(unittest.TestCase):
         b = self.biz(bid)
         self.assertEqual((b['name'], b['phone'], b['tin'], b['address']), ('Own Name', '0933', '111', 'Piassa'))
 
+    # ---------------------------------------------------------------- delete a business that was never used
+    def bdb(self, bid):
+        return core.business_file(self.app.config['PLATFORM_DB'], self.biz(bid))
+
+    def test_delete_empty_business_in_platform(self):
+        bid = self.new_business()
+        path = self.bdb(bid)
+        logos = os.path.join(self.app.config['DATA_DIR'] if core.pgdb.enabled() else
+                             os.path.dirname(os.path.abspath(self.app.config['PLATFORM_DB'])), 'logos')
+        os.makedirs(logos, exist_ok=True)
+        logo = os.path.join(logos, f'business-{bid}.png')
+        with open(logo, 'wb') as fh:
+            fh.write(b'x')
+        page = self.c.get(f'/platform/businesses/{bid}').data.decode()
+        self.assertIn('Delete business', page)
+        self.assertIn('Type the code SEC to confirm', page)
+        # a wrong code deletes nothing
+        r = self.post(f'/platform/businesses/{bid}', {'what': 'delete', 'confirm_code': 'MAIN'}, follow_redirects=True)
+        self.assertIn(b'Type the business code SEC to confirm', r.data)
+        self.assertIsNotNone(self.biz(bid))
+        r = self.post(f'/platform/businesses/{bid}', {'what': 'delete', 'confirm_code': 'sec'})
+        self.assertEqual(r.status_code, 302)
+        self.assertIsNone(self.biz(bid))
+        with self.app.app_context():
+            self.assertFalse(core.db_exists(path))
+        self.assertFalse(os.path.exists(logo))
+        con = self.platform()
+        try:
+            self.assertIsNone(con.execute("SELECT 1 FROM logins WHERE username='owner2'").fetchone())
+            log = con.execute("SELECT * FROM platform_log WHERE action='business_delete'").fetchone()
+        finally:
+            con.close()
+        self.assertIn('owner2', log['details'])
+        self.shop_login('owner2', 'secret2', ok=False)  # its users are gone
+        # code and username are free again; the number of the deleted business is not reused
+        self.plogin('admin', 'admin123')
+        self.new_business()
+        self.assertIsNone(self.biz(bid))
+        self.assertEqual(self.biz(bid + 1)['code'], 'SEC')
+
+    def test_business_with_transactions_or_payments_cannot_be_deleted(self):
+        bid = self.new_business()
+        con = core.connect(self.bdb(bid))
+        try:
+            con.execute("INSERT INTO expense_categories(id, name) VALUES (99, 'Test costs')")
+            con.execute("INSERT INTO expenses(ref_no, category_id, amount, date, method) "
+                        "VALUES ('EX-1', 99, 100, '2026-12-01', 'Cash')")
+        finally:
+            con.close()
+        page = self.c.get(f'/platform/businesses/{bid}').data.decode()
+        self.assertIn('It has transactions: 1 expenses.', page)
+        self.assertNotIn('name="confirm_code"', page)
+        r = self.post(f'/platform/businesses/{bid}', {'what': 'delete', 'confirm_code': 'SEC'}, follow_redirects=True)
+        self.assertIn(b'It has transactions', r.data)
+        self.assertIsNotNone(self.biz(bid))
+        # the first business can never be deleted
+        r = self.post('/platform/businesses/1', {'what': 'delete', 'confirm_code': 'MAIN'}, follow_redirects=True)
+        self.assertIn(b'can never be deleted', r.data)
+        self.assertIsNotNone(self.biz(1))
+        # a business that paid its subscription keeps its VAT invoices
+        con = core.connect(self.app.config['PLATFORM_DB'])
+        try:
+            con.execute("INSERT INTO businesses(id, code, name, db_file) VALUES (7, 'PAID', 'Paid', 'biz-7.db')")
+            con.execute("INSERT INTO payments(business_id, paid_on) VALUES (7, '2026-12-01')")
+        finally:
+            con.close()
+        r = self.post('/platform/businesses/7', {'what': 'delete', 'confirm_code': 'PAID'}, follow_redirects=True)
+        self.assertIn(b'subscription payment', r.data)
+        self.assertIsNotNone(self.biz(7))
+
+    def test_super_admin_deletes_empty_business_in_admin(self):
+        bid = self.new_business()
+        self.shop_login('admin', 'admin123')
+        self.assertIn('Delete business', self.c.get(f'/admin/businesses/{bid}/edit').data.decode())
+        own = self.c.get('/admin/businesses/1/edit').data.decode()
+        self.assertNotIn('name="confirm_code"', own)
+        r = self.post('/admin/businesses/1/delete', {'confirm_code': 'MAIN'}, follow_redirects=True)
+        self.assertIn(b'can never be deleted', r.data)
+        self.shop_login('owner2', 'secret2')  # not a Super Admin
+        self.assertEqual(self.post(f'/admin/businesses/{bid}/delete', {'confirm_code': 'SEC'}).status_code, 403)
+        self.shop_login('admin', 'admin123')
+        r = self.post(f'/admin/businesses/{bid}/delete', {'confirm_code': 'SEC'}, follow_redirects=True)
+        self.assertIn(b'Business SEC Second Shop deleted', r.data)
+        self.assertIsNone(self.biz(bid))
+        audit = self.c.get('/admin/audit').data.decode()
+        self.assertIn('SEC Second Shop (users freed: owner2)', audit)
+
 
 if __name__ == '__main__':
     unittest.main()
