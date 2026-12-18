@@ -1074,6 +1074,7 @@ Sales this month = የዚህ ወር ሽያጭ
 Storage (MB) = ማከማቻ (ሜባ)
 Last login = የመጨረሻ መግቢያ
 A limit shows as used / allowed; red means over the limit (users and branches cannot be added above it; storage is a warning). = ገደብ እንደ የተጠቀመ / የተፈቀደ ይታያል፤ ቀይ ማለት ከገደቡ በላይ ነው (ከገደቡ በላይ ተጠቃሚዎችና ቅርንጫፎች መጨመር አይቻልም፤ ማከማቻ ማስጠንቀቂያ ብቻ ነው)።
+Businesses list = የንግዶች ዝርዝር
 New business = አዲስ ንግድ
 Business name * = የንግድ ስም *
 Code * (short, e.g. ABEBE) = ኮድ * (አጭር፣ ለምሳሌ ABEBE)

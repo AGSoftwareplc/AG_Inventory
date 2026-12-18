@@ -2,6 +2,19 @@
 {% block topbar %}{% include 'platform/_nav.html' %}{% endblock %}
 {% block content %}
 <div class="head"><h1>Businesses</h1></div>
+<h2 id="new">New business</h2>
+<form method="post" class="card">{{ csrf() }}<div class="grid">
+<div><label>Business name *</label><input name="name" value="{{ kept('name') }}" required></div>
+<div><label>Code * (short, e.g. ABEBE)</label><input name="code" value="{{ kept('code') }}" maxlength="10" required></div>
+<div><label>Phone</label><input name="phone" value="{{ kept('phone') }}"></div>
+<div><label>E-mail</label><input name="email" value="{{ kept('email') }}" type="email"></div>
+<div><label>Its administrator: username *</label><input name="admin_username" value="{{ kept('admin_username') }}" required autocomplete="off"></div>
+<div><label>Administrator full name *</label><input name="admin_name" value="{{ kept('admin_name') }}" required></div>
+<div><label>Administrator password * (6 or more)</label><input name="admin_password" type="password" required autocomplete="new-password"></div>
+<div><label><input type="checkbox" name="trial" value="1" checked> Start the free trial</label></div>
+</div><div class="actions"><button>Create business</button></div></form>
+<p class="muted">The business starts empty with a Main branch and the default limits. Untick the trial to give it no end date (for example your own shop); you can set the end date later on its page.</p>
+<h2>Businesses list</h2>
 <form class="filters" method="get"><input name="q" value="{{ q }}" placeholder="Search name, code, phone, e-mail">
 <select name="state"><option value="">All states</option>{% for x in states %}<option {{ 'selected' if x == st }}>{{ x }}</option>{% endfor %}</select>
 <button class="small">Show</button></form>
@@ -16,17 +29,4 @@
 <td>{{ (u.last_login or '')[:16] }}</td><td><a class="btn light small" href="{{ url_for('platform.business', bid=b.id) }}#registration">Edit</a></td></tr>
 {% else %}<tr><td colspan="11" class="muted">No business found.</td></tr>{% endfor %}</table></div>
 <p class="muted">A limit shows as used / allowed; red means over the limit (users and branches cannot be added above it; storage is a warning).</p>
-
-<h2 id="new">New business</h2>
-<form method="post" class="card">{{ csrf() }}<div class="grid">
-<div><label>Business name *</label><input name="name" value="{{ kept('name') }}" required></div>
-<div><label>Code * (short, e.g. ABEBE)</label><input name="code" value="{{ kept('code') }}" maxlength="10" required></div>
-<div><label>Phone</label><input name="phone" value="{{ kept('phone') }}"></div>
-<div><label>E-mail</label><input name="email" value="{{ kept('email') }}" type="email"></div>
-<div><label>Its administrator: username *</label><input name="admin_username" value="{{ kept('admin_username') }}" required autocomplete="off"></div>
-<div><label>Administrator full name *</label><input name="admin_name" value="{{ kept('admin_name') }}" required></div>
-<div><label>Administrator password * (6 or more)</label><input name="admin_password" type="password" required autocomplete="new-password"></div>
-<div><label><input type="checkbox" name="trial" value="1" checked> Start the free trial</label></div>
-</div><div class="actions"><button>Create business</button></div></form>
-<p class="muted">The business starts empty with a Main branch and the default limits. Untick the trial to give it no end date (for example your own shop); you can set the end date later on its page.</p>
 {% endblock %}
