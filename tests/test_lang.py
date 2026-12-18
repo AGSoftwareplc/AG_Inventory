@@ -58,9 +58,12 @@ class LangTest(unittest.TestCase):
         html = self.c.get('/').get_data(as_text=True)
         self.assertIn('ዳሽቦርድ', html)
         self.assertIn('የሽያጭ ታሪክ', html)              # menu label built in base.html
-        self.assertIn('data-title="መጀመሪያ"', html)      # Amharic help copy
         self.assertIn("openHelp()", html)               # scripts are left alone
-        self.assertNotIn('data-title="Getting started"', html)
+        src = re.search(r'data-src="([^"]+)"', html).group(1).replace('&amp;', '&')
+        self.assertIn('lang=am', src)                   # the Help pop-up fetches the Amharic copy
+        help_html = self.c.get(src).get_data(as_text=True)
+        self.assertIn('data-title="መጀመሪያ"', help_html)
+        self.assertNotIn('data-title="Getting started"', help_html)
         # a saved form still works and its message is translated
         with self.c.session_transaction() as s:
             s['csrf'] = 'testtoken'

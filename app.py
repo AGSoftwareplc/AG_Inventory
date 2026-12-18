@@ -3,12 +3,14 @@
 Run for development:  python app.py
 Run in the shop:      python serve.py   (uses the Waitress server)
 """
+import gzip
 import os
 import secrets
 import threading
 import time
 
-from flask import Blueprint, Flask, flash, g, redirect, render_template, request, send_file, session, url_for
+from flask import (Blueprint, Flask, flash, g, make_response, redirect, render_template, request, send_file, session,
+                   url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import core
@@ -22,6 +24,8 @@ auth = Blueprint('auth', __name__)
 # Slow down password guessing: after 10 wrong passwords for one username from one address,
 # that username is refused from that address for 15 minutes (kept in memory; a restart clears it).
 MAX_FAILS, LOCK_SECONDS = 10, 15 * 60
+COMPRESS_TYPES = {'text/html', 'text/css', 'text/javascript', 'application/javascript', 'application/json',
+                  'application/manifest+json', 'image/svg+xml', 'text/plain', 'text/csv'}
 _fails = {}
 _fails_lock = threading.Lock()
 
@@ -220,6 +224,26 @@ def app_response(data, path):
     return Response(data, mimetype=kind, headers={'Cache-Control': 'no-cache'})
 
 
+@auth.route('/help-text')
+@login_required
+def help_text():
+    """The Help pop-up's manual, fetched when Help is first opened. Its link carries the manual's change time,
+    language and add-ons (see help_src), so the browser keeps it and asks again only after a change."""
+    resp = make_response(render_template('_help_am.html' if g.lang == 'am' else '_help.html'))
+    if request.args.get('v'):
+        resp.headers['Cache-Control'] = 'private, max-age=31536000'
+    return resp
+
+
+def help_src():
+    name = '_help_am.html' if g.get('lang') == 'am' else '_help.html'
+    try:
+        v = int(os.path.getmtime(os.path.join(BASE_DIR, 'templates', name)))
+    except OSError:
+        v = 1
+    return url_for('auth.help_text', v=v, lang=g.get('lang', 'en'), p=int(core.addon('projects')))
+
+
 @auth.route('/manual')
 @login_required
 def manual():
@@ -284,6 +308,27 @@ def create_app(database=None, testing=False):
     core.init_platform(app.config['PLATFORM_DB'], app.config['DATABASE'], app.config['BACKUP_DIR'])
     pgdb.close_idle()  # no open connection is carried into the worker processes a host may fork from here
 
+    # Pages, CSS and scripts go out gzip-compressed (about a fifth of the size) to browsers that accept it:
+    # on a slow mobile or shared-hosting connection the download is most of the waiting.
+    # Registered before the translation step, so it runs after it (Flask runs these last-registered first).
+    @app.after_request
+    def compress(resp):
+        if (resp.status_code != 200 or 'gzip' not in request.headers.get('Accept-Encoding', '')
+                or resp.mimetype not in COMPRESS_TYPES or 'Content-Encoding' in resp.headers
+                or resp.is_streamed and not resp.direct_passthrough):
+            return resp
+        resp.direct_passthrough = False  # static files are sent as a file: read them in
+        data = resp.get_data()
+        if len(data) < 1024:
+            return resp
+        resp.set_data(gzip.compress(data, compresslevel=5))
+        resp.headers['Content-Encoding'] = 'gzip'
+        resp.vary.add('Accept-Encoding')
+        etag, weak = resp.get_etag()
+        if etag and not weak:  # same content, other bytes: a weak tag (a browser's re-check still gets 304)
+            resp.set_etag(etag, weak=True)
+        return resp
+
     import admin, contacts, expenses, i18n, inventory, mizan_platform, products, projects, purchases, reports, sales
     i18n.init_app(app)  # English / Amharic (lang/am.txt)
     for bp in (auth, reports.dash, admin.bp, contacts.bp, expenses.bp, inventory.bp, mizan_platform.bp, products.bp,
@@ -325,7 +370,7 @@ def create_app(database=None, testing=False):
 
     app.jinja_env.filters.update(money=fmt_money, qty=fmt_qty, num=core.fmt_num, money_input=money_input, signed=core.fmt_signed)
     app.jinja_env.globals.update(csrf=csrf_field, once=once_field, can=can, setting=setting, kept=core.kept,
-                            units=core.units, addon=core.addon,
+                            units=core.units, addon=core.addon, help_src=help_src,
                             signup_open=lambda: saas.settings().get('self_signup') == '1')
 
     @app.context_processor

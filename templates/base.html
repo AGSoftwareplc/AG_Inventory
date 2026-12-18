@@ -136,12 +136,28 @@ applyShut();
     <button type="button" class="small" onclick="document.getElementById('help').close()">Close</button></span></div>
   <div class="helpbody">
     <nav class="helpnav" id="helpnav"></nav>
-    <div class="helptext" id="helptext">{% include '_help_am.html' if g.lang == 'am' else '_help.html' %}</div>
+    {# the manual is fetched the first time Help is opened (and then kept by the browser), so pages stay small #}
+    <div class="helptext" id="helptext" data-src="{{ help_src() }}"></div>
   </div>
 </dialog>
 <script>
 function openHelp(topic) {
   var d = document.getElementById('help'), text = document.getElementById('helptext');
+  if (!text.querySelector('section')) {  // first time: fetch the manual, then open it
+    if (!d.open) { text.innerHTML = '<p class="muted">{{ 'እገዛ በመጫን ላይ…' if g.lang == 'am' else 'Loading help…' }}</p>'; d.showModal(); }
+    if (text.dataset.loading) return;
+    text.dataset.loading = '1';
+    fetch(text.dataset.src, {credentials: 'same-origin'}).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.text();
+    }).then(function (html) {
+      text.innerHTML = html; delete text.dataset.loading; openHelp(topic);
+    }).catch(function () {
+      delete text.dataset.loading;
+      text.innerHTML = '<p>{{ 'እገዛውን መጫን አልተቻለም። ግንኙነቱን ያረጋግጡ፣ ወይም' if g.lang == 'am' else 'Help could not be loaded. Check the connection, or' }} <a href="{{ url_for('auth.manual') }}" target="_blank">{{ 'ሙሉውን መመሪያ ይክፈቱ' if g.lang == 'am' else 'open the full manual' }}</a>.</p>';
+    });
+    return;
+  }
   var secs = text.querySelectorAll('section'), nav = document.getElementById('helpnav');
   if (!nav.childElementCount) secs.forEach(function (s) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = s.dataset.title;
