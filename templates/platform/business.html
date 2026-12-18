@@ -2,6 +2,13 @@
 {% block topbar %}{% include 'platform/_nav.html' %}{% endblock %}
 {% block content %}
 <div class="head"><h1>{{ b.name }} <span class="badge {{ i.badge }}">{{ i.state }}</span></h1><div><a class="btn small" href="#registration">Edit registration</a> <a class="btn light small" href="{{ url_for('platform.businesses') }}">All businesses</a></div></div>
+{% if b.approval %}<div class="card approvebox">
+<h2 style="margin-top:0">{{ 'Registration waiting for approval' if b.approval == 'pending' else 'Registration rejected' }}</h2>
+<p>Registered on the website on {{ b.created_at[:16] }} by <b>{{ b.contact }}</b>, phone <b>{{ b.phone }}</b>{% if b.email %}, {{ b.email }}{% endif %}{% if b.address %}, {{ b.address }}{% endif %}{% if b.tin %}, TIN {{ b.tin }}{% endif %}.{% if b.notes %} Note: {{ b.notes }}{% endif %}</p>
+<p class="muted">Approve: its administrator can log in and the free trial ({{ s.trial_days }} days) starts today. Reject: nobody can log in; you can still approve it later.</p>
+<form method="post" class="unitadd">{{ csrf() }}<input name="reason" placeholder="Note (kept in the history)">
+<button name="what" value="approve" class="small">Approve</button>{% if b.approval == 'pending' %} <button name="what" value="reject" class="small danger" onclick="return confirm('Reject {{ b.name }}?')">Reject</button>{% endif %}</form>
+</div>{% endif %}
 <div class="tiles">
   <div class="tile t-stock"><div class="k">End date</div><div class="v">{{ i.end.strftime('%d %b %Y') if i.end else 'None' }}</div><div class="muted">{% if i.days_left is not none %}{% if i.days_left >= 0 %}{{ i.days_left }} days left{% else %}ended {{ -i.days_left }} days ago{% endif %}{% if i.trial %} · free trial{% endif %}{% else %}no time limit{% endif %}</div></div>
   <div class="tile t-money"><div class="k">Price per month</div><div class="v">{{ i.price|money }}</div><div class="muted">+ VAT {{ due[1]|money }} = {{ due[2]|money }} ETB{{ ' (own price)' if b.price is not none }}{% for n, pr in addons %} · incl. {{ n }} {{ pr|money }}{% endfor %}</div></div>
@@ -44,6 +51,14 @@
 {% if b.suspended %}<button name="what" value="unsuspend" class="small">Reactivate login</button>{% else %}<button name="what" value="suspend" class="small danger" onclick="return confirm('Suspend {{ b.name }}? Nobody can log in until you reactivate it.')">Suspend</button>{% endif %}
 {% if b.active %}<button name="what" value="deactivate" class="small light" onclick="return confirm('Deactivate {{ b.name }}?')">Deactivate</button>{% else %}<button name="what" value="reactivate" class="small light">Reactivate business</button>{% endif %}
 </form></div>
+
+<h2>Delete business</h2>
+<div class="card">
+{% if why %}<p class="muted">{% for w in why %}<span>{{ w }}</span> {% endfor %}<span>You can close, suspend or deactivate it instead; its data is kept.</span></p>
+{% else %}<p class="muted">This business has no transactions, so it can be deleted for good: its data, logo and usernames are removed, and its code and usernames can be used again. This cannot be undone.</p>
+<form method="post" class="unitadd">{{ csrf() }}<input type="hidden" name="what" value="delete"><input name="confirm_code" placeholder="Type the code {{ b.code }} to confirm" autocomplete="off" required style="max-width:260px">
+<button class="small danger" onclick="return confirm('Delete {{ b.name }} for good? This cannot be undone.')">Delete business</button></form>{% endif %}
+</div>
 </div>
 
 <div>

@@ -1594,16 +1594,20 @@ class ShopTest(unittest.TestCase):
         import shutil
         import sqlite3
         os.makedirs(os.path.join(self.tmp, 'logos'), exist_ok=True)
+        pg = core.pgdb.enabled()  # PostgreSQL has no database file to restore: set the value directly
         crafted = os.path.join(self.tmp, 'crafted.db')
-        shutil.copy(self.dbfile, crafted)
+        if not pg:
+            shutil.copy(self.dbfile, crafted)
         for bad in ('../platform.db', '../secret.key', 'business-2.png'):
-            con = sqlite3.connect(crafted)
+            con = self.db() if pg else sqlite3.connect(crafted)
             con.execute("UPDATE settings SET value=? WHERE key='logo_file'", (bad,))
             con.commit()
             con.close()
-            with open(crafted, 'rb') as fh:
-                self.post('/admin/restore', {'file': (fh, 'backup.db')}, once=False, content_type='multipart/form-data')
-            self.login('admin', 'admin123')
+            if not pg:
+                with open(crafted, 'rb') as fh:
+                    self.post('/admin/restore', {'file': (fh, 'backup.db')}, once=False,
+                              content_type='multipart/form-data')
+                self.login('admin', 'admin123')
             r = self.c.get('/logo')
             self.assertEqual(r.status_code, 404, bad)
             self.assertNotIn(b'SQLite', r.data)
@@ -1612,6 +1616,14 @@ class ShopTest(unittest.TestCase):
         self.post('/admin/settings', {'shop_name': 'My Shop', 'logo': (io.BytesIO(png), 'logo.png')}, once=False,
                   content_type='multipart/form-data')
         self.assertEqual(self.c.get('/logo').status_code, 200)
+
+    def test_login_page_sends_logged_in_user_to_dashboard(self):
+        r = self.c.get('/login')
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r.headers['Location'].endswith('/'))
+        self.assertTrue(self.c.get('/login?next=/products').headers['Location'].endswith('/products'))
+        self.c.get('/logout')
+        self.assertEqual(self.c.get('/login').status_code, 200)
 
     def test_login_locked_after_ten_wrong_passwords(self):
         self.c.get('/logout')

@@ -84,7 +84,11 @@ class PlatformTest(unittest.TestCase):
     def test_separate_platform_login(self):
         # the Super Admin of the day became a platform administrator with the same password
         self.assertEqual(self.c.get('/platform/').status_code, 200)
+        r = self.c.get('/platform/login')  # already logged in: straight to the platform dashboard
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r.headers['Location'].endswith('/platform/'))
         self.c.get('/platform/logout')
+        self.assertEqual(self.c.get('/platform/login').status_code, 200)
         self.assertEqual(self.c.get('/platform/').status_code, 302)
         r = self.post('/platform/login', {'username': 'cashier', 'password': 'cashier123'}, follow_redirects=True)
         self.assertIn(b'Wrong username or password', r.data)
@@ -324,6 +328,168 @@ class PlatformTest(unittest.TestCase):
         b = self.biz(bid)
         self.assertEqual((b['name'], b['phone'], b['tin'], b['address']), ('Own Name', '0933', '111', 'Piassa'))
 
+    # ---------------------------------------------------------------- delete a business that was never used
+    def bdb(self, bid):
+        return core.business_file(self.app.config['PLATFORM_DB'], self.biz(bid))
+
+    def test_delete_empty_business_in_platform(self):
+        bid = self.new_business()
+        path = self.bdb(bid)
+        logos = os.path.join(self.app.config['DATA_DIR'] if core.pgdb.enabled() else
+                             os.path.dirname(os.path.abspath(self.app.config['PLATFORM_DB'])), 'logos')
+        os.makedirs(logos, exist_ok=True)
+        logo = os.path.join(logos, f'business-{bid}.png')
+        with open(logo, 'wb') as fh:
+            fh.write(b'x')
+        page = self.c.get(f'/platform/businesses/{bid}').data.decode()
+        self.assertIn('Delete business', page)
+        self.assertIn('Type the code SEC to confirm', page)
+        # a wrong code deletes nothing
+        r = self.post(f'/platform/businesses/{bid}', {'what': 'delete', 'confirm_code': 'MAIN'}, follow_redirects=True)
+        self.assertIn(b'Type the business code SEC to confirm', r.data)
+        self.assertIsNotNone(self.biz(bid))
+        r = self.post(f'/platform/businesses/{bid}', {'what': 'delete', 'confirm_code': 'sec'})
+        self.assertEqual(r.status_code, 302)
+        self.assertIsNone(self.biz(bid))
+        with self.app.app_context():
+            self.assertFalse(core.db_exists(path))
+        self.assertFalse(os.path.exists(logo))
+        con = self.platform()
+        try:
+            self.assertIsNone(con.execute("SELECT 1 FROM logins WHERE username='owner2'").fetchone())
+            log = con.execute("SELECT * FROM platform_log WHERE action='business_delete'").fetchone()
+        finally:
+            con.close()
+        self.assertIn('owner2', log['details'])
+        self.shop_login('owner2', 'secret2', ok=False)  # its users are gone
+        # code and username are free again; the number of the deleted business is not reused
+        self.plogin('admin', 'admin123')
+        self.new_business()
+        self.assertIsNone(self.biz(bid))
+        self.assertEqual(self.biz(bid + 1)['code'], 'SEC')
+
+    def test_business_with_transactions_or_payments_cannot_be_deleted(self):
+        bid = self.new_business()
+        con = core.connect(self.bdb(bid))
+        try:
+            con.execute("INSERT INTO expense_categories(id, name) VALUES (99, 'Test costs')")
+            con.execute("INSERT INTO expenses(ref_no, category_id, amount, date, method) "
+                        "VALUES ('EX-1', 99, 100, '2026-12-01', 'Cash')")
+        finally:
+            con.close()
+        page = self.c.get(f'/platform/businesses/{bid}').data.decode()
+        self.assertIn('It has transactions: 1 expenses.', page)
+        self.assertNotIn('name="confirm_code"', page)
+        r = self.post(f'/platform/businesses/{bid}', {'what': 'delete', 'confirm_code': 'SEC'}, follow_redirects=True)
+        self.assertIn(b'It has transactions', r.data)
+        self.assertIsNotNone(self.biz(bid))
+        # the first business can never be deleted
+        r = self.post('/platform/businesses/1', {'what': 'delete', 'confirm_code': 'MAIN'}, follow_redirects=True)
+        self.assertIn(b'can never be deleted', r.data)
+        self.assertIsNotNone(self.biz(1))
+        # a business that paid its subscription keeps its VAT invoices
+        con = core.connect(self.app.config['PLATFORM_DB'])
+        try:
+            con.execute("INSERT INTO businesses(id, code, name, db_file) VALUES (7, 'PAID', 'Paid', 'biz-7.db')")
+            con.execute("INSERT INTO payments(business_id, paid_on) VALUES (7, '2026-12-01')")
+        finally:
+            con.close()
+        r = self.post('/platform/businesses/7', {'what': 'delete', 'confirm_code': 'PAID'}, follow_redirects=True)
+        self.assertIn(b'subscription payment', r.data)
+        self.assertIsNotNone(self.biz(7))
+
+    def test_super_admin_deletes_empty_business_in_admin(self):
+        bid = self.new_business()
+        self.shop_login('admin', 'admin123')
+        self.assertIn('Delete business', self.c.get(f'/admin/businesses/{bid}/edit').data.decode())
+        own = self.c.get('/admin/businesses/1/edit').data.decode()
+        self.assertNotIn('name="confirm_code"', own)
+        r = self.post('/admin/businesses/1/delete', {'confirm_code': 'MAIN'}, follow_redirects=True)
+        self.assertIn(b'can never be deleted', r.data)
+        self.shop_login('owner2', 'secret2')  # not a Super Admin
+        self.assertEqual(self.post(f'/admin/businesses/{bid}/delete', {'confirm_code': 'SEC'}).status_code, 403)
+        self.shop_login('admin', 'admin123')
+        r = self.post(f'/admin/businesses/{bid}/delete', {'confirm_code': 'SEC'}, follow_redirects=True)
+        self.assertIn(b'Business SEC Second Shop deleted', r.data)
+        self.assertIsNone(self.biz(bid))
+        audit = self.c.get('/admin/audit').data.decode()
+        self.assertIn('SEC Second Shop (users freed: owner2)', audit)
+
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SelfRegistrationTest(unittest.TestCase):
+    """A business registers itself on the login page and waits for approval."""
+    setUp, tearDown, post, plogin, platform, state, shop_login = (
+        PlatformTest.setUp, PlatformTest.tearDown, PlatformTest.post, PlatformTest.plogin, PlatformTest.platform,
+        PlatformTest.state, PlatformTest.shop_login)
+
+    def biz(self, bid):
+        return PlatformTest.biz(self, bid)
+
+    FORM = {'name': 'Selam Shop', 'phone': '0911223344', 'email': 'selam@example.com', 'address': 'Adama',
+            'admin_name': 'Selam Owner', 'admin_username': 'selam', 'admin_password': 'Tena#2026yes',
+            'confirm': 'Tena#2026yes'}
+
+    def register(self, **extra):
+        self.c.get('/platform/logout')
+        return self.post('/register', dict(self.FORM, **extra))
+
+    def test_register_waits_for_approval_then_logs_in(self):
+        self.assertIn(b'Register here', self.c.get('/login').data)
+        r = self.register()
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(b'waiting for approval', r.data)
+        b = self.biz(2)
+        self.assertEqual((b['name'], b['code'], b['approval'], b['phone'], b['contact']),
+                         ('Selam Shop', 'SELAMS', 'pending', '0911223344', 'Selam Owner'))
+        self.assertEqual(self.state(b), 'Waiting approval')
+        r = self.post('/login', {'username': 'selam', 'password': 'Tena#2026yes'})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(b'waiting for approval', r.data)
+        # the platform sees it on the dashboard and approves it
+        self.plogin('admin', 'admin123')
+        self.assertIn(b'Registrations waiting for approval', self.c.get('/platform/').data)
+        self.assertIn(b'Approve', self.c.get('/platform/businesses/2').data)
+        self.post('/platform/businesses/2', {'what': 'approve'})
+        b = self.biz(2)
+        self.assertEqual(b['approval'], '')
+        self.assertEqual(self.state(b), 'Trial')
+        self.shop_login('selam', 'Tena#2026yes')
+        self.assertEqual(self.c.get('/').status_code, 200)
+
+    def test_reject_and_super_admin_approval(self):
+        self.register()
+        self.register(name='Selam Shop', admin_username='other', phone='0922')
+        self.assertEqual(self.biz(3)['code'], 'SELAMS2')  # codes never clash
+        self.plogin('admin', 'admin123')
+        self.post('/platform/businesses/2', {'what': 'reject'})
+        self.assertEqual(self.state(self.biz(2)), 'Rejected')
+        r = self.post('/login', {'username': 'selam', 'password': 'Tena#2026yes'})
+        self.assertIn(b'not approved', r.data)
+        # the Super Admin in the shop can approve too
+        self.shop_login('admin', 'admin123')
+        page = self.c.get('/admin/businesses').data
+        self.assertIn(b'waiting for your approval', page)
+        self.post('/admin/businesses', {'approve': '3'})
+        self.assertEqual(self.biz(3)['approval'], '')
+        self.shop_login('other', 'Tena#2026yes')
+
+    def test_bad_input_robots_and_closed_registration(self):
+        r = self.register(confirm='nope')
+        self.assertIn(b'not the same', r.data)
+        for weak in ('short#A1', 'nosymbol2026A', 'NOLOWER#2026', 'Selam#20260x', 'Password1!'.lower() + 'X'):
+            r = self.register(admin_password=weak, confirm=weak)
+            self.assertIn(b'password is too', r.data, weak)
+        self.assertIsNone(self.biz(2))
+        r = self.register(website='http://spam')
+        self.assertIsNone(self.biz(2))
+        self.plogin('admin', 'admin123')
+        self.post('/platform/settings', {'what': 'settings', 'trial_days': '30'})  # box left unticked
+        self.c.get('/platform/logout')
+        self.assertNotIn(b'Register here', self.c.get('/login').data)
+        r = self.register()
+        self.assertEqual(r.status_code, 302)
+        self.assertIsNone(self.biz(2))

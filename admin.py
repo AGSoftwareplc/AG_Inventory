@@ -323,6 +323,16 @@ def businesses():
                 p.execute('UPDATE businesses SET active=1-active WHERE id=?', (bid,))
                 audit('business_toggle', str(bid))
                 flash('Business updated.', 'ok')
+            elif f.get('approve') or f.get('reject'):  # a business that registered itself on the login page
+                what = 'approve' if f.get('approve') else 'reject'
+                bid = int(f[what])
+                b = p.execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+                if not b or not b['approval']:
+                    raise RuleError('This business is already approved.')
+                (saas.approve if what == 'approve' else saas.reject)(p, bid)
+                audit('business_' + what, f"{b['code']} {b['name']}")
+                flash(f"{b['name']} approved: its administrator can log in now and the free trial has started."
+                      if what == 'approve' else f"{b['name']} rejected: nobody can log in to it.", 'ok')
             else:
                 bid = core.create_business(f.get('name', ''), f.get('code', ''), f.get('admin_username', ''),
                                            f.get('admin_name', ''), f.get('admin_password', ''))
@@ -363,7 +373,25 @@ def business_edit(bid):
             return redirect(url_for('admin.businesses'))
         except RuleError as e:
             return core.fail(e, 'admin.business_edit', bid=bid)
-    return render_template('admin/business_edit.html', b=b)
+    return render_template('admin/business_edit.html', b=b, why=core.business_activity(bid, g.business['id']))
+
+
+@bp.route('/businesses/<int:bid>/delete', methods=['POST'])
+@admin_required
+def business_delete(bid):
+    """Super Admin: delete a business that has no transactions (typed code confirms it)."""
+    if not g.is_super:
+        abort(403)
+    try:
+        d = core.delete_business(bid, request.form.get('confirm_code', ''), g.business['id'])
+    except RuleError as e:
+        flash(str(e), 'error')
+        return redirect(url_for('admin.business_edit', bid=bid))
+    details = f"{d['code']} {d['name']} (users freed: {', '.join(d['users']) or 'none'})"
+    audit('business_delete', details)
+    saas.log('business_delete', f"{details} by {g.user['username']} in Admin", bid)
+    flash(f"Business {d['code']} {d['name']} deleted. Its code and usernames can be used again.", 'ok')
+    return redirect(url_for('admin.businesses'))
 
 
 # ---------------------------------------------------------------- subscription (Mizan as a service)

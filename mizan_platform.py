@@ -42,6 +42,10 @@ def mb_filter(n):
 
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
+    if request.method == 'GET' and g.get('padmin'):
+        # already logged in to Mizan Platform: go straight to its dashboard
+        nxt = request.args.get('next', '')
+        return redirect(nxt if nxt.startswith('/platform') else url_for('platform.dashboard'))
     if request.method == 'POST':
         p = core.get_platform()
         a = p.execute('SELECT * FROM platform_admins WHERE username=? AND active=1',
@@ -95,10 +99,11 @@ def dashboard():
             and b['days_left'] <= 14]
     trials = [b for b in rows if b['state'] == 'Trial' and b['days_left'] <= 14]
     ended = [b for b in rows if b['state'] in ('Grace', 'Read-only')]
+    waiting = sorted((b for b in rows if b['state'] == 'Waiting approval'), key=lambda b: b['created_at'])
     for lst in (soon, trials, ended):
         lst.sort(key=lambda b: b['end'])
     return render_template('platform/dashboard.html', counts=counts, total=len(rows), revenue=revenue,
-                           pending=pending, soon=soon, trials=trials, ended=ended, this_m=this_m, last_m=last_m)
+                           pending=pending, soon=soon, trials=trials, ended=ended, waiting=waiting, this_m=this_m, last_m=last_m)
 
 
 # ---------------------------------------------------------------- businesses
@@ -182,6 +187,13 @@ def business(bid):
                     saas.log('addon', f"Projects & orders {'on' if on else 'off'}", bid)
                 flash('Projects & orders add-on is ' + ('on: the next payment includes its price.' if on else
                       'off. The business\'s projects, proposals and orders are kept, only hidden.'), 'ok')
+            elif what in ('approve', 'reject'):
+                if not b['approval'] or (what == 'reject' and b['approval'] == 'rejected'):
+                    raise RuleError('This business is already approved.' if not b['approval'] else 'Already rejected.')
+                (saas.approve if what == 'approve' else saas.reject)(p, bid)
+                saas.log(what, f.get('reason', '').strip(), bid)
+                flash(f"{b['name']} approved: its administrator can log in now and the free trial has started."
+                      if what == 'approve' else f"{b['name']} rejected: nobody can log in to it.", 'ok')
             elif what in ('suspend', 'unsuspend', 'deactivate', 'reactivate'):
                 if what in ('suspend', 'unsuspend'):
                     p.execute('UPDATE businesses SET suspended=? WHERE id=?', (1 if what == 'suspend' else 0, bid))
@@ -192,6 +204,12 @@ def business(bid):
                        'unsuspend': 'Business can log in again.',
                        'deactivate': 'Business deactivated. Its data is kept.',
                        'reactivate': 'Business reactivated.'}[what], 'ok')
+            elif what == 'delete':
+                d = core.delete_business(bid, f.get('confirm_code', ''))
+                saas.log('business_delete', f"{d['code']} {d['name']} (users freed: {', '.join(d['users']) or 'none'})",
+                         bid)
+                flash(f"Business {d['code']} {d['name']} deleted. Its code and usernames can be used again.", 'ok')
+                return redirect(url_for('platform.businesses'))
             elif what == 'payment':
                 pid = saas.add_payment(bid, f.get('paid_on', ''), int(f.get('months') or 0), f.get('reference', ''),
                                        f.get('method', 'Bank transfer'), f.get('note', ''), g.padmin['username'])
@@ -209,7 +227,7 @@ def business(bid):
     lim = {k: saas.limit(b, k) for k in ('users', 'branches', 'storage_mb')}
     return render_template('platform/business.html', b=b, i=i, u=saas.usage(b), lim=lim, pays=pays, logs=logs,
                            s=saas.settings(), today=date.today().isoformat(), base=saas.base_price(b),
-                           addons=saas.addons_of(b),
+                           addons=saas.addons_of(b), why=core.business_activity(bid),
                            due=saas.amounts(saas.price_of(b), 1))
 
 
