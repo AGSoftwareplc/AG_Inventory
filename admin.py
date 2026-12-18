@@ -22,6 +22,21 @@ def users():
     return render_template('admin/users.html', rows=rows)
 
 
+def _is_super(u):
+    """True when this user is the Super Admin (the account that manages all businesses)."""
+    r = core.get_platform().execute('SELECT is_super FROM logins WHERE username=? AND business_id=?',
+                                    (u['username'], g.business['id'])).fetchone()
+    return bool(r and r['is_super'])
+
+
+def _locked(u):
+    """Only the Super Admin may change, reset, deactivate or delete the Super Admin account."""
+    return bool(u) and not g.is_super and _is_super(u)
+
+
+SUPER_ONLY = 'Only the Super Admin can change the Super Admin account.'
+
+
 @bp.route('/users/new', methods=['GET', 'POST'])
 @bp.route('/users/<int:uid>', methods=['GET', 'POST'])
 @admin_required
@@ -35,6 +50,8 @@ def user_edit(uid=None):
         pw = f.get('password', '')
         active = 1 if f.get('active') else 0
         try:
+            if _locked(u):
+                raise RuleError(SUPER_ONLY)
             if not username or not name or role not in ROLES:
                 raise RuleError('Username, full name and role are required.')
             if (not u or pw) and len(pw) < 6:
@@ -80,7 +97,7 @@ def user_edit(uid=None):
     if request.method == 'POST':
         mine = {int(b) for b in request.form.getlist('branch') if b.isdigit()}
     return render_template('admin/user_edit.html', u=u, roles=ROLES, f=request.form, branches=branches, mine=mine,
-                           default_password=core.DEFAULT_PASSWORD)
+                           default_password=core.DEFAULT_PASSWORD, locked=_locked(u))
 
 
 @bp.route('/users/<int:uid>/delete', methods=['POST'])
@@ -93,6 +110,8 @@ def user_delete(uid):
         return core.fail('User not found.', 'admin.users')
     if u['id'] == g.user['id']:
         return core.fail('You cannot delete yourself.', 'admin.user_edit', uid=uid)
+    if _locked(u):
+        return core.fail(SUPER_ONLY, 'admin.user_edit', uid=uid)
     if core.used_in(db, uid, lambda c: c == 'user_id' or c.endswith('_by'), skip=('user_branches', 'report_use')):
         return core.fail(f"{u['username']} has history (logins, sales or other records) and cannot be deleted. "
                          'Untick Active and save to deactivate instead.', 'admin.user_edit', uid=uid)
@@ -114,6 +133,8 @@ def user_reset_password(uid):
     u = get_db().execute('SELECT * FROM users WHERE id=?', (uid,)).fetchone()
     if not u:
         return core.fail('User not found.', 'admin.users')
+    if _locked(u):
+        return core.fail(SUPER_ONLY, 'admin.user_edit', uid=uid)
     with tx() as db:
         db.execute('UPDATE users SET password_hash=?, must_change=1 WHERE id=?',
                    (generate_password_hash(core.DEFAULT_PASSWORD), uid))

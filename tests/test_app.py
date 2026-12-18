@@ -791,6 +791,30 @@ class ShopTest(unittest.TestCase):
         r = self.post('/admin/businesses', {'toggle': '1'}, once=False, follow_redirects=True)
         self.assertIn(b'cannot close your own business', r.data)
 
+    def test_only_super_admin_changes_super_admin(self):
+        sup = self.one("SELECT id FROM users WHERE username='admin'")['id']
+        self.post('/admin/users/new', {'username': 'boss2', 'full_name': 'Boss Two', 'role': 'Administrator',
+                                       'password': 'secret2', 'active': '1', 'branch': '1'}, once=False)
+        self.login('boss2', 'secret2')
+        html = self.c.get(f'/admin/users/{sup}').get_data(as_text=True)
+        self.assertIn('This is the Super Admin account', html)
+        self.assertNotIn('Save user', html)
+        self.assertNotIn(f'/admin/users/{sup}/reset-password', html)
+        self.assertNotIn(f'/admin/users/{sup}/delete', html)
+        r = self.post(f'/admin/users/{sup}', {'username': 'admin', 'full_name': 'X', 'role': 'Administrator',
+                                              'password': ''}, once=False, follow_redirects=True)  # untick Active
+        self.assertIn(b'Only the Super Admin can change', r.data)
+        self.post(f'/admin/users/{sup}/reset-password', once=False)
+        self.post(f'/admin/users/{sup}/delete', once=False)
+        u = self.one('SELECT * FROM users WHERE id=?', sup)
+        self.assertEqual((u['active'], u['role'], u['must_change']), (1, 'Administrator', 0))
+        self.login('admin', 'admin123')  # still works; the Super Admin can edit the account
+        r = self.post(f'/admin/users/{sup}', {'username': 'admin', 'full_name': 'Super', 'role': 'Administrator',
+                                              'password': '', 'active': '1'}, once=False, follow_redirects=True)
+        self.assertIn(b'User saved', r.data)
+        boss2 = self.one("SELECT id FROM users WHERE username='boss2'")['id']
+        self.assertNotIn('This is the Super Admin', self.c.get(f'/admin/users/{boss2}').get_data(as_text=True))
+
     def test_unit_choices(self):
         html = self.c.get('/products/new').data.decode()
         for u in ('pcs', 'kg', 'litre', 'carton', 'dozen'):
