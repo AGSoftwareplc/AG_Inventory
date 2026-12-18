@@ -431,3 +431,10 @@ label { margin-bottom: .15rem; }
 .top::after { background: var(--brand); }
 dialog#help { box-shadow: none; border: 1px solid var(--line); }
 @media (max-width: 900px) { .side { box-shadow: none; border-right: 1px solid var(--line); } }
+/* Self registration page (/register): a wider login card, a box only robots fill in */
+.logincard.regcard { max-width: 620px; }
+.regcard h3 { margin: 1rem 0 .3rem; font-size: 1rem; color: var(--navy); }
+.regcard .muted { text-align: left; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.loginreg { margin: .9rem 0 0; text-align: center; }
+@media (max-width: 600px) { .regcard .grid { grid-template-columns: 1fr; } .regcard .span2 { grid-column: auto; } }

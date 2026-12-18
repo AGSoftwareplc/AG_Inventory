@@ -99,10 +99,11 @@ def dashboard():
             and b['days_left'] <= 14]
     trials = [b for b in rows if b['state'] == 'Trial' and b['days_left'] <= 14]
     ended = [b for b in rows if b['state'] in ('Grace', 'Read-only')]
+    waiting = sorted((b for b in rows if b['state'] == 'Waiting approval'), key=lambda b: b['created_at'])
     for lst in (soon, trials, ended):
         lst.sort(key=lambda b: b['end'])
     return render_template('platform/dashboard.html', counts=counts, total=len(rows), revenue=revenue,
-                           pending=pending, soon=soon, trials=trials, ended=ended, this_m=this_m, last_m=last_m)
+                           pending=pending, soon=soon, trials=trials, ended=ended, waiting=waiting, this_m=this_m, last_m=last_m)
 
 
 # ---------------------------------------------------------------- businesses
@@ -186,6 +187,13 @@ def business(bid):
                     saas.log('addon', f"Projects & orders {'on' if on else 'off'}", bid)
                 flash('Projects & orders add-on is ' + ('on: the next payment includes its price.' if on else
                       'off. The business\'s projects, proposals and orders are kept, only hidden.'), 'ok')
+            elif what in ('approve', 'reject'):
+                if not b['approval'] or (what == 'reject' and b['approval'] == 'rejected'):
+                    raise RuleError('This business is already approved.' if not b['approval'] else 'Already rejected.')
+                (saas.approve if what == 'approve' else saas.reject)(p, bid)
+                saas.log(what, f.get('reason', '').strip(), bid)
+                flash(f"{b['name']} approved: its administrator can log in now and the free trial has started."
+                      if what == 'approve' else f"{b['name']} rejected: nobody can log in to it.", 'ok')
             elif what in ('suspend', 'unsuspend', 'deactivate', 'reactivate'):
                 if what in ('suspend', 'unsuspend'):
                     p.execute('UPDATE businesses SET suspended=? WHERE id=?', (1 if what == 'suspend' else 0, bid))

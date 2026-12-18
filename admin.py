@@ -323,6 +323,16 @@ def businesses():
                 p.execute('UPDATE businesses SET active=1-active WHERE id=?', (bid,))
                 audit('business_toggle', str(bid))
                 flash('Business updated.', 'ok')
+            elif f.get('approve') or f.get('reject'):  # a business that registered itself on the login page
+                what = 'approve' if f.get('approve') else 'reject'
+                bid = int(f[what])
+                b = p.execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+                if not b or not b['approval']:
+                    raise RuleError('This business is already approved.')
+                (saas.approve if what == 'approve' else saas.reject)(p, bid)
+                audit('business_' + what, f"{b['code']} {b['name']}")
+                flash(f"{b['name']} approved: its administrator can log in now and the free trial has started."
+                      if what == 'approve' else f"{b['name']} rejected: nobody can log in to it.", 'ok')
             else:
                 bid = core.create_business(f.get('name', ''), f.get('code', ''), f.get('admin_username', ''),
                                            f.get('admin_name', ''), f.get('admin_password', ''))
