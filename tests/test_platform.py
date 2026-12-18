@@ -339,8 +339,8 @@ class SelfRegistrationTest(unittest.TestCase):
         return PlatformTest.biz(self, bid)
 
     FORM = {'name': 'Selam Shop', 'phone': '0911223344', 'email': 'selam@example.com', 'address': 'Adama',
-            'admin_name': 'Selam Owner', 'admin_username': 'selam', 'admin_password': 'selam123',
-            'confirm': 'selam123'}
+            'admin_name': 'Selam Owner', 'admin_username': 'selam', 'admin_password': 'Tena#2026yes',
+            'confirm': 'Tena#2026yes'}
 
     def register(self, **extra):
         self.c.get('/platform/logout')
@@ -355,7 +355,7 @@ class SelfRegistrationTest(unittest.TestCase):
         self.assertEqual((b['name'], b['code'], b['approval'], b['phone'], b['contact']),
                          ('Selam Shop', 'SELAMS', 'pending', '0911223344', 'Selam Owner'))
         self.assertEqual(self.state(b), 'Waiting approval')
-        r = self.post('/login', {'username': 'selam', 'password': 'selam123'})
+        r = self.post('/login', {'username': 'selam', 'password': 'Tena#2026yes'})
         self.assertEqual(r.status_code, 200)
         self.assertIn(b'waiting for approval', r.data)
         # the platform sees it on the dashboard and approves it
@@ -366,7 +366,7 @@ class SelfRegistrationTest(unittest.TestCase):
         b = self.biz(2)
         self.assertEqual(b['approval'], '')
         self.assertEqual(self.state(b), 'Trial')
-        self.shop_login('selam', 'selam123')
+        self.shop_login('selam', 'Tena#2026yes')
         self.assertEqual(self.c.get('/').status_code, 200)
 
     def test_reject_and_super_admin_approval(self):
@@ -376,7 +376,7 @@ class SelfRegistrationTest(unittest.TestCase):
         self.plogin('admin', 'admin123')
         self.post('/platform/businesses/2', {'what': 'reject'})
         self.assertEqual(self.state(self.biz(2)), 'Rejected')
-        r = self.post('/login', {'username': 'selam', 'password': 'selam123'})
+        r = self.post('/login', {'username': 'selam', 'password': 'Tena#2026yes'})
         self.assertIn(b'not approved', r.data)
         # the Super Admin in the shop can approve too
         self.shop_login('admin', 'admin123')
@@ -384,11 +384,15 @@ class SelfRegistrationTest(unittest.TestCase):
         self.assertIn(b'waiting for your approval', page)
         self.post('/admin/businesses', {'approve': '3'})
         self.assertEqual(self.biz(3)['approval'], '')
-        self.shop_login('other', 'selam123')
+        self.shop_login('other', 'Tena#2026yes')
 
     def test_bad_input_robots_and_closed_registration(self):
         r = self.register(confirm='nope')
         self.assertIn(b'not the same', r.data)
+        for weak in ('short#A1', 'nosymbol2026A', 'NOLOWER#2026', 'Selam#20260x', 'Password1!'.lower() + 'X'):
+            r = self.register(admin_password=weak, confirm=weak)
+            self.assertIn(b'password is too', r.data, weak)
+        self.assertIsNone(self.biz(2))
         r = self.register(website='http://spam')
         self.assertIsNone(self.biz(2))
         self.plogin('admin', 'admin123')

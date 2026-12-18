@@ -87,6 +87,22 @@ def _signup_code(p, name):
     return code
 
 
+PASSWORD_RULES = ('At least 10 characters, with a capital letter, a small letter, a number and a symbol '
+                  '(such as ! @ # $). It must not contain the username or the business name.')
+WEAK_PARTS = ('password', 'passw0rd', 'qwerty', 'asdf', '1234', 'abcd', 'admin', 'welcome', 'letmein', 'mizan')
+
+
+def strong_password(pw, username, business):
+    """Self registration: the new administrator's password must be strong (it can see the whole business)."""
+    low = pw.lower()
+    if (len(pw) < 10 or not any(c.isupper() for c in pw) or not any(c.islower() for c in pw)
+            or not any(c.isdigit() for c in pw) or all(c.isalnum() for c in pw)):
+        raise core.RuleError('The password is too weak. ' + PASSWORD_RULES)
+    words = [w for w in [username.lower()] + business.lower().split() if len(w) >= 3]
+    if any(w in low for w in WEAK_PARTS + tuple(words)):
+        raise core.RuleError('The password is too easy to guess. ' + PASSWORD_RULES)
+
+
 @auth.route('/register', methods=['GET', 'POST'])
 def register():
     if saas.settings().get('self_signup') != '1':
@@ -108,6 +124,7 @@ def register():
                 raise core.RuleError('Business name, phone and your full name are required.')
             if f.get('admin_password', '') != f.get('confirm', ''):
                 raise core.RuleError('The two passwords are not the same.')
+            strong_password(f.get('admin_password', ''), f.get('admin_username', '').strip(), name)
             p = core.get_platform()
             code = _signup_code(p, name)
             bid = core.create_business(name, code, f.get('admin_username', ''), contact, f.get('admin_password', ''),
@@ -122,7 +139,7 @@ def register():
                                    s=saas.settings())
         except core.RuleError as e:
             flash(str(e), 'error')
-    return render_template('register.html', f=f)
+    return render_template('register.html', f=f, rules=PASSWORD_RULES)
 
 
 @auth.route('/logout')
