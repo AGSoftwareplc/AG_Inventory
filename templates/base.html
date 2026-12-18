@@ -8,6 +8,14 @@
 <script src="{{ url_for('static', filename='forms.js') }}"></script>
 <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="any">
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+<link rel="manifest" href="{{ url_for('auth.manifest') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+<meta name="theme-color" content="#1f354c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mizan">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register("{{ url_for('auth.service_worker') }}").catch(() => {}));</script>
 </head>
 {% set ep = request.endpoint or '' %}
 <body class="{{ 'app' if g.user else '' }} {% block bodyclass %}{% endblock %}">
