@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% block title %}{{ b.name }} · Mizan Platform{% endblock %}
 {% block topbar %}{% include 'platform/_nav.html' %}{% endblock %}
 {% block content %}
-<div class="head"><h1>{{ b.name }} <span class="badge {{ i.badge }}">{{ i.state }}</span></h1><a class="btn light small" href="{{ url_for('platform.businesses') }}">All businesses</a></div>
+<div class="head"><h1>{{ b.name }} <span class="badge {{ i.badge }}">{{ i.state }}</span></h1><div><a class="btn small" href="#registration">Edit registration</a> <a class="btn light small" href="{{ url_for('platform.businesses') }}">All businesses</a></div></div>
 <div class="tiles">
   <div class="tile t-stock"><div class="k">End date</div><div class="v">{{ i.end.strftime('%d %b %Y') if i.end else 'None' }}</div><div class="muted">{% if i.days_left is not none %}{% if i.days_left >= 0 %}{{ i.days_left }} days left{% else %}ended {{ -i.days_left }} days ago{% endif %}{% if i.trial %} · free trial{% endif %}{% else %}no time limit{% endif %}</div></div>
   <div class="tile t-money"><div class="k">Price per month</div><div class="v">{{ i.price|money }}</div><div class="muted">+ VAT {{ due[1]|money }} = {{ due[2]|money }} ETB{{ ' (own price)' if b.price is not none }}</div></div>
@@ -58,16 +58,17 @@
 <td>{% if y.period_from %}{{ y.period_from }} to {{ y.period_to }}{% endif %}</td><td class="n">{{ y.total|money }}</td><td>{{ y.reference }}</td></tr>
 {% else %}<tr><td colspan="6" class="muted">No payments yet.</td></tr>{% endfor %}</table></div>
 
-<h2>Details</h2>
+<h2 id="registration">Business registration</h2>
 <form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="profile"><div class="grid">
 <div><label>Business name *</label><input name="name" value="{{ b.name }}" required></div>
+<div><label>Code * (letters and digits, up to 10)</label><input name="code" value="{{ b.code }}" maxlength="10" required></div>
 <div><label>Contact person</label><input name="contact" value="{{ b.contact }}"></div>
 <div><label>Phone</label><input name="phone" value="{{ b.phone }}"></div>
-<div><label>E-mail</label><input name="email" value="{{ b.email }}"></div>
-<div><label>TIN (printed on invoices)</label><input name="tin" value="{{ b.tin }}"></div>
-<div><label>Address</label><input name="address" value="{{ b.address }}"></div>
-<div style="grid-column:1/-1"><label>Notes</label><input name="notes" value="{{ b.notes }}"></div>
-</div><p class="muted">Code {{ b.code }} · created {{ (b.created_at or '')[:10] }}</p><div class="actions"><button class="small">Save details</button></div></form>
+<div><label>E-mail</label><input name="email" type="email" value="{{ b.email }}"></div>
+<div><label>TIN / licence number</label><input name="tin" value="{{ b.tin }}"></div>
+<div style="grid-column:1/-1"><label>Address</label><input name="address" value="{{ b.address }}"></div>
+<div style="grid-column:1/-1"><label>Notes (only Mizan Platform sees them)</label><input name="notes" value="{{ b.notes }}"></div>
+</div><p class="muted">Created {{ (b.created_at or '')[:10] }}. Name, phone, e-mail, TIN and address also change in the business's own profile (top bar, receipts, invoices). Its logo is changed by its administrator in Admin, Settings.</p><div class="actions"><button class="small">Save registration</button></div></form>
 
 <h2>History</h2>
 <div class="card tablewrap" style="padding:0"><table><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr>
