@@ -410,3 +410,19 @@ html[lang=am] body { font-family: system-ui, "Segoe UI", "Nyala", "Ebrima", "Aby
 .filters.find { align-items: center; }
 .filters.find > div.grow { flex: 1 1 260px; max-width: 420px; }
 .findnote { font-size: .85rem; }
+
+/* Compact forms (2026-12-15): lower boxes, tighter gaps, and form cards that do not stretch across a wide screen.
+   Phones keep the rules above (16px text in boxes, full width). */
+input, select, textarea { padding: .4rem .6rem; line-height: 1.3; }
+input[type=file] { padding: .3rem .4rem; }
+label { margin-bottom: .15rem; }
+.grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .55rem .8rem; align-items: end; }
+.grid .span2 { grid-column: span 2; }
+.btn, button { padding: .42rem .95rem; }
+.actions { margin-top: .8rem; }
+@media (min-width: 901px) {
+  /* a form card with only fields (no line table) is at most ~4 boxes wide */
+  .card:is(:has(.grid), .grid):not(:has(table)):not(.row > .card):not(form:has(table) .card) { max-width: 980px; }
+}
+@media (max-width: 900px) { .grid { gap: .55rem .6rem; } }
+@media (max-width: 480px) { .grid .span2 { grid-column: auto; } }
