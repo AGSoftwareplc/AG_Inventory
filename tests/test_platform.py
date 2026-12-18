@@ -84,7 +84,11 @@ class PlatformTest(unittest.TestCase):
     def test_separate_platform_login(self):
         # the Super Admin of the day became a platform administrator with the same password
         self.assertEqual(self.c.get('/platform/').status_code, 200)
+        r = self.c.get('/platform/login')  # already logged in: straight to the platform dashboard
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r.headers['Location'].endswith('/platform/'))
         self.c.get('/platform/logout')
+        self.assertEqual(self.c.get('/platform/login').status_code, 200)
         self.assertEqual(self.c.get('/platform/').status_code, 302)
         r = self.post('/platform/login', {'username': 'cashier', 'password': 'cashier123'}, follow_redirects=True)
         self.assertIn(b'Wrong username or password', r.data)
