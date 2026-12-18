@@ -12,4 +12,11 @@
 <div class="wide"><label>Notes</label><input name="notes" value="{{ kept('notes', b.notes or '') }}"></div>
 </div><p class="muted">Created {{ (b.created_at or '')[:10] }} · data file <b>{{ b.db_file }}</b></p><p class="muted">Name, phone, e-mail, TIN and address also change in the business's own profile (top bar, receipts, invoices). The logo is changed by the business's administrator in Admin, Settings.</p>
 <div class="actions"><button>Save registration</button></div></form>
+<h2>Delete business</h2>
+<div class="card">
+{% if why %}<p class="muted">{% for w in why %}<span>{{ w }}</span> {% endfor %}<span>You can close it instead; its data is kept.</span></p>
+{% else %}<p class="muted">This business has no transactions, so it can be deleted for good: its data, logo and usernames are removed, and its code and usernames can be used again. This cannot be undone.</p>
+<form method="post" action="{{ url_for('admin.business_delete', bid=b.id) }}" class="unitadd">{{ csrf() }}<input name="confirm_code" placeholder="Type the code {{ b.code }} to confirm" autocomplete="off" required style="max-width:260px">
+<button class="small danger" onclick="return confirm('Delete {{ b.name }} for good? This cannot be undone.')">Delete business</button></form>{% endif %}
+</div>
 {% endblock %}
