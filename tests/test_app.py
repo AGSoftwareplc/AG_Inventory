@@ -947,7 +947,11 @@ class ShopTest(unittest.TestCase):
         for key in ('selling', 'buying', 'stock', 'money', 'admin'):  # coloured, foldable groups
             self.assertIn(f'<details class="group g-{key}"', side)
         self.assertIn('toggleMini()', side)  # the whole menu can shrink to icons
-        self.assertIn('id="help-dashboard"', html)  # help pop-up with the manual
+        self.assertNotIn('id="help-dashboard"', html)  # the manual is not in every page...
+        src = re.search(r'data-src="([^"]+)"', html).group(1).replace('&amp;', '&')
+        r = self.c.get(src)  # ...the help pop-up fetches it once, and the browser keeps it
+        self.assertIn('id="help-dashboard"', r.get_data(as_text=True))
+        self.assertIn('max-age=31536000', r.headers['Cache-Control'])
         self.assertIn("'help-' + (topic || 'dashboard')", html)  # opens at this page's topic
         self.assertIn("|| 'pos')", self.c.get('/sales/pos').data.decode())
         self.assertEqual(self.c.get('/manual').status_code, 200)
@@ -960,6 +964,38 @@ class ShopTest(unittest.TestCase):
         self.assertNotIn('Users, settings', side)
         self.assertNotIn('Admin</span></a>', html)
         self.assertNotIn('Adjust stock', side)
+
+    # ---------------------------------------------------------------- speed
+    def test_pages_and_files_go_out_compressed(self):
+        import gzip
+        r = self.c.get('/', headers={'Accept-Encoding': 'gzip, deflate, br'})
+        self.assertEqual(r.headers.get('Content-Encoding'), 'gzip')
+        self.assertIn('Accept-Encoding', r.headers.get('Vary', ''))
+        self.assertIn(b'Dashboard', gzip.decompress(r.data))
+        plain = self.c.get('/')  # a client that does not ask for gzip gets the page as it is
+        self.assertNotIn('Content-Encoding', plain.headers)
+        self.assertLess(len(r.data) * 3, len(plain.data))
+        css = self.c.get(re.search(r'href="(/static/style.css[^"]*)"', plain.get_data(as_text=True)).group(1),
+                         headers={'Accept-Encoding': 'gzip'})
+        self.assertEqual(css.headers.get('Content-Encoding'), 'gzip')
+        self.assertIn(b'body', gzip.decompress(css.data))
+        png = self.c.get('/static/ag-logo.png', headers={'Accept-Encoding': 'gzip'})
+        self.assertNotIn('Content-Encoding', png.headers)  # pictures are compressed already
+
+    def test_restart_skips_set_up_when_nothing_changed(self):
+        calls = []
+        real = core.init_db
+        core.init_db = lambda *a, **kw: (calls.append(a[0]), real(*a, **kw))
+        try:
+            create_app(self.dbfile, testing=True)
+            self.assertEqual(calls, [])  # same code, same business files: no checking of each business
+            con = connect(self.dbfile)  # a business file swapped or restored by hand is checked again
+            con.execute('PRAGMA user_version = 0')
+            con.close()
+            create_app(self.dbfile, testing=True)
+            self.assertEqual(len(calls), 1)
+        finally:
+            core.init_db = real
 
     # ---------------------------------------------------------------- AC-019, AC-020: FIFO batches
     def batches(self, pid, branch=1):
