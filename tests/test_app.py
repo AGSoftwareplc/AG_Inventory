@@ -201,6 +201,7 @@ class ShopTest(unittest.TestCase):
         receipt = self.c.get(f"/sales/{s['id']}/receipt").data
         self.assertIn(b'420.00', receipt)
         self.assertIn(b'80.00', receipt)
+        self.assertIn('Powered by © AG Software PLC'.encode(), receipt)  # footer on every business's receipt
 
     def test_percent_discount(self):
         p = self.stocked_product()
