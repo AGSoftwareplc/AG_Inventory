@@ -1594,16 +1594,20 @@ class ShopTest(unittest.TestCase):
         import shutil
         import sqlite3
         os.makedirs(os.path.join(self.tmp, 'logos'), exist_ok=True)
+        pg = core.pgdb.enabled()  # PostgreSQL has no database file to restore: set the value directly
         crafted = os.path.join(self.tmp, 'crafted.db')
-        shutil.copy(self.dbfile, crafted)
+        if not pg:
+            shutil.copy(self.dbfile, crafted)
         for bad in ('../platform.db', '../secret.key', 'business-2.png'):
-            con = sqlite3.connect(crafted)
+            con = self.db() if pg else sqlite3.connect(crafted)
             con.execute("UPDATE settings SET value=? WHERE key='logo_file'", (bad,))
             con.commit()
             con.close()
-            with open(crafted, 'rb') as fh:
-                self.post('/admin/restore', {'file': (fh, 'backup.db')}, once=False, content_type='multipart/form-data')
-            self.login('admin', 'admin123')
+            if not pg:
+                with open(crafted, 'rb') as fh:
+                    self.post('/admin/restore', {'file': (fh, 'backup.db')}, once=False,
+                              content_type='multipart/form-data')
+                self.login('admin', 'admin123')
             r = self.c.get('/logo')
             self.assertEqual(r.status_code, 404, bad)
             self.assertNotIn(b'SQLite', r.data)
