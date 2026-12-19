@@ -5,10 +5,12 @@
   <img src="{{ url_for('static', filename='ag-mark.png') }}" alt="AG Software" class="loginlogo">
   <h1><span>Mizan</span> <small>Smart Business</small></h1>
   <p class="tagline">Registration received</p>
-  <p>Thank you. {{ name }} is registered and is waiting for approval by AG Software PLC.</p>
-  <p>As soon as it is approved, log in with the username {{ username }} and the password you chose.</p>
+  {% if active %}<p>Thank you. {{ name }} is registered and active. Your free trial ({{ trial_days }} days) starts today.</p>
+  <p>Log in now with the username {{ username }} and the password you chose.</p>
+  {% else %}<p>Thank you. {{ name }} is registered and is waiting for approval by AG Software PLC.</p>
+  <p>As soon as it is approved, log in with the username {{ username }} and the password you chose.</p>{% endif %}
   {% if s.company_phone %}<p>Questions: call {{ s.company_phone }}.</p>{% endif %}
-  <p><a class="btn" href="{{ url_for('auth.login') }}">Go to the login page</a></p>
+  <p><a class="btn" href="{{ url_for('auth.login') }}">{{ 'Log in now' if active else 'Go to the login page' }}</a></p>
   <p class="loginfoot">Powered by <b>AG Software PLC</b></p>
 </div>
 {% endblock %}

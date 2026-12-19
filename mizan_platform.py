@@ -11,6 +11,7 @@ from flask import Blueprint, Response, abort, flash, g, redirect, render_templat
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import core
+import notify
 import saas
 from core import RuleError
 
@@ -33,6 +34,15 @@ def platform_required(view):
             return redirect(url_for('platform.login', next=request.path))
         return view(*a, **kw)
     return wrapped
+
+
+@bp.context_processor
+def waiting_badge():
+    """Number of self-registered businesses waiting for approval, shown on the Dashboard link."""
+    if not g.get('padmin'):
+        return {}
+    n = core.get_platform().execute("SELECT COUNT(*) FROM businesses WHERE approval='pending'").fetchone()[0]
+    return {'waiting_count': n or 0}
 
 
 @bp.app_template_filter('mb')
@@ -315,6 +325,20 @@ def settings():
                     n = saas.apply_trial_days(p)
                     saas.log('trial_days_applied', f"{saas.settings()['trial_days']} days, {n} businesses")
                     flash(f'New trial length applied to {n} business(es) on trial now.', 'ok')
+            elif what == 'mail':
+                notify.save(f)
+                cfg = notify.mail_settings()
+                saas.log('mail_settings', f"on={cfg['mail_on']} to {cfg['mail_to']}")
+                flash('E-mail settings saved.', 'ok')
+                if f.get('test'):
+                    try:
+                        notify.send(cfg, 'Mizan test e-mail', 'This is a test from Mizan Platform. '
+                                    'E-mails about new business registrations will arrive like this one.\n')
+                    except Exception as e:
+                        saas.log('mail_failed', f'test: {type(e).__name__}: {e}'[:500])
+                        raise RuleError(f'The test e-mail could not be sent: {e}')
+                    saas.log('mail_sent', f"test -> {cfg['mail_to']}")
+                    flash(f"Test e-mail sent to {cfg['mail_to']}. Check that inbox (and its spam folder).", 'ok')
             elif what == 'admin':
                 username, name, pw = f.get('username', '').strip(), f.get('full_name', '').strip(), f.get('password', '')
                 if not username or not name or len(pw) < 8:
@@ -348,4 +372,7 @@ def settings():
         except RuleError as e:
             return core.fail(e, 'platform.settings')
     admins = p.execute('SELECT * FROM platform_admins ORDER BY active DESC, username').fetchall()
-    return render_template('platform/settings.html', s=saas.settings(), labels=saas.SETTING_LABELS, admins=admins)
+    last_mail = p.execute("SELECT * FROM platform_log WHERE action IN ('mail_sent', 'mail_failed') "
+                          "ORDER BY id DESC LIMIT 1").fetchone()
+    return render_template('platform/settings.html', s=saas.settings(), labels=saas.SETTING_LABELS, admins=admins,
+                           m=notify.mail_settings(), security=notify.SECURITY, last_mail=last_mail)
