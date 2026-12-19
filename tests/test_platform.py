@@ -62,7 +62,7 @@ class PlatformTest(unittest.TestCase):
 
     def new_business(self, trial=True):
         data = {'name': 'Second Shop', 'code': 'sec', 'admin_username': 'owner2', 'admin_name': 'Owner Two',
-                'admin_password': 'secret2', 'phone': '0911'}
+                'admin_password': 'secret2', 'phone': '0911 223344'}
         if trial:
             data['trial'] = '1'
         r = self.post('/platform/businesses', data)
@@ -319,7 +319,7 @@ class PlatformTest(unittest.TestCase):
         r = self.post(f'/admin/businesses/{bid}/edit', {'name': 'Renamed', 'code': 'REN', 'tin': '999'})
         self.assertEqual(r.status_code, 302)
         self.assertEqual((self.biz(bid)['name'], self.biz(bid)['code'], self.biz(bid)['tin']), ('Renamed', 'REN', '999'))
-        self.assertEqual(self.biz(bid)['phone'], '0911')  # a field not sent is kept
+        self.assertEqual(self.biz(bid)['phone'], '0911 223344')  # a field not sent is kept
         # the business's own administrator edits its profile: the registration follows
         self.shop_login('owner2', 'secret2')
         self.assertEqual(self.c.get(f'/admin/businesses/{bid}/edit').status_code, 403)  # not a Super Admin
@@ -462,7 +462,7 @@ class SelfRegistrationTest(unittest.TestCase):
 
     def test_reject_and_super_admin_approval(self):
         self.register()
-        self.register(name='Selam Shop', admin_username='other', phone='0922')
+        self.register(name='Selam Shop', admin_username='other', phone='0922334455')
         self.assertEqual(self.biz(3)['code'], 'SELAMS2')  # codes never clash
         self.plogin('admin', 'admin123')
         self.post('/platform/businesses/2', {'what': 'reject'})
@@ -478,6 +478,8 @@ class SelfRegistrationTest(unittest.TestCase):
         self.shop_login('other', 'Tena#2026yes')
 
     def test_bad_input_robots_and_closed_registration(self):
+        r = self.register(phone='12345')
+        self.assertIn(b'phone number we can call', r.data)
         r = self.register(confirm='nope')
         self.assertIn(b'not the same', r.data)
         for weak in ('Sh#A1', 'nosymbol2026A', 'NOLOWER#2026', 'Selam#20260x', 'Password1!'.lower() + 'X'):
@@ -647,7 +649,7 @@ class RegistrationCodeTest(RegistrationMailTest):
         con = self.platform()
         con.execute("UPDATE businesses SET created_at='2000-01-01 00:00:00' WHERE id=2")
         con.close()
-        self.register(name='Other Shop', admin_username='other', phone='0922')
+        self.register(name='Other Shop', admin_username='other', phone='0922334455')
         self.assertIsNone(self.biz(2))
         self.assertEqual(self.biz(3)['approval'], 'unverified')
         self.register()  # the username is free again

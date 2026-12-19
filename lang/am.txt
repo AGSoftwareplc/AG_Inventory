@@ -1669,3 +1669,6 @@ E-mail not confirmed yet = ኢሜይሉ ገና አልተረጋገጠም
 Thank you. {} is registered and active. Your free trial ({} days) starts today. = እናመሰግናለን። {} ተመዝግቧል፤ ንቁ ነው። የነጻ ሙከራዎ ({} ቀናት) ዛሬ ይጀምራል።
 Log in now with the username {} and the password you chose. = አሁን በተጠቃሚ ስም {} እና በመረጡት የይለፍ ቃል ይግቡ።
 Log in now = አሁን ይግቡ
+Phone * (we call it to activate your account) = ስልክ * (መለያዎን ለማንቃት እንደውልበታለን)
+Type a phone number we can call to activate your account, such as 0911 223344 or +251 911 223344. = መለያዎን ለማንቃት ልንደውልበት የምንችል ስልክ ቁጥር ይጻፉ፣ ለምሳሌ 0911 223344 ወይም +251 911 223344።
+Type the business phone number (9 to 15 digits): it is needed to contact them for activation. = የንግዱን ስልክ ቁጥር ይጻፉ (ከ9 እስከ 15 አሃዞች)፤ ለማንቃት እነሱን ለማግኘት ያስፈልጋል።
