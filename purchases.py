@@ -77,7 +77,7 @@ def edit(pur_id=None):
         except RuleError as e:
             flash(str(e), 'error')
     items = db.execute('SELECT * FROM purchase_items WHERE purchase_id=?', (pur_id,)).fetchall() if pur else []
-    products = db.execute('SELECT id, code, name, unit, avg_cost, serial_tracked FROM pv WHERE active=1 '
+    products = db.execute('SELECT id, code, name, unit, avg_cost, price, serial_tracked FROM pv WHERE active=1 '
                           'ORDER BY name').fetchall()
     sups = db.execute('SELECT id, name FROM suppliers WHERE active=1 ORDER BY name').fetchall()
     from core import money_input, fmt_qty

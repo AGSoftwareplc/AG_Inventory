@@ -40,6 +40,8 @@ def index():
         sql += ' AND p.active=0'
     elif status == 'low':
         sql += ' AND p.active=1 AND p.min_stock>0 AND p.in_branch AND p.stock<=p.min_stock'
+    elif status == 'loss' and core.can('reports'):
+        sql += ' AND p.avg_cost > p.price'
     rows = get_db().execute(sql + ' ORDER BY p.name LIMIT 1000', args).fetchall()
     return render_template('products/index.html', rows=rows, cats=categories(), q=q, cat=cat,
                            status=status)
@@ -233,7 +235,8 @@ def view(pid):
                       "AND s.branch_id=?", (pid, b)).fetchone()
     return render_template('products/view.html', p=p, moves=moves, prices=prices, batches=batches, sales=sales,
                            purchases=purchases, serials=serials, in_stock_sn=in_stock_sn, sold=sold, tab=tab,
-                           limit=limit, labels=rules.MOVE_LABELS, today=core.today())
+                           limit=limit, labels=rules.MOVE_LABELS, today=core.today(),
+                           cost_warn=core.cost_warning(p['avg_cost'], p['price']))
 
 
 @bp.route('/<int:pid>/serials', methods=['POST'])
@@ -428,6 +431,10 @@ def _check_rows(kind, rows):
                         res['msg'] = f"New category {r['category']} will be created."
                     if v['serial_tracked'] and v['opening'] > 0:
                         res['msg'] = (res['msg'] + ' ').lstrip() + 'Register the serial numbers of the opening stock on the product page.'
+                    warn = core.cost_warning(v['cost'], v['price'])
+                    if warn:
+                        res['warn'] = 1
+                        res['msg'] = ('⚠ ' + warn + ' ' + res['msg']).strip()
         except (RuleError, ValueError) as e:
             res['status'], res['msg'] = 'Error', str(e) if isinstance(e, RuleError) else 'Check the values in this row.'
         out.append(res)
@@ -505,6 +512,7 @@ def import_page():
             flash('Another product already uses one of these codes or barcodes. Nothing was imported.', 'error')
             stage = 'upload'
     counts = {k: sum(1 for r in checked if r['status'] == k) for k in ('OK', 'Duplicate', 'Error')}
+    counts['warn'] = sum(1 for r in checked if r['status'] == 'OK' and r.get('warn'))
     return render_template('products/import.html', kind=kind, stage=stage, checked=checked, counts=counts,
                            saved=saved, cols=IMPORT_KINDS[kind])
 

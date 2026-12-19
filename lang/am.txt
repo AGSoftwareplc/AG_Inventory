@@ -1613,3 +1613,10 @@ Password * = የይለፍ ቃል *
 At least 10 characters, with a capital letter, a small letter, a number and a symbol (such as ! @ # $). It must not contain the username or the business name. = ቢያንስ 10 ቁምፊዎች፣ አንድ ትልቅ ፊደል፣ አንድ ትንሽ ፊደል፣ አንድ ቁጥር እና አንድ ምልክት (እንደ ! @ # $) ያለው። የተጠቃሚ ስሙን ወይም የንግዱን ስም መያዝ የለበትም።
 The password is too weak. {} = የይለፍ ቃሉ ደካማ ነው። {}
 The password is too easy to guess. {} = የይለፍ ቃሉ በቀላሉ የሚገመት ነው። {}
+# cost above the selling price (warnings, never blocks)
+Cost {} is above the selling price {} by {}. Each one sold loses {}. = ወጪው {} ከመሸጫ ዋጋው {} በ{} ይበልጣል። እያንዳንዱ ሲሸጥ {} ኪሳራ ያመጣል።
+{}. The cost is {} times the selling price: check for extra zeros, or a whole pack or crate cost typed for one item. = {}። ወጪው የመሸጫ ዋጋውን {} እጥፍ ነው፤ ተጨማሪ ዜሮዎች ወይም የሙሉ ካርቶን/ሳጥን ወጪ ለአንድ እቃ ተጽፎ እንደሆነ ያረጋግጡ።
+{} row(s) have a purchase cost above the selling price (marked ⚠ below). They can be imported, but each one sold will show a loss. Check for extra zeros, or a whole pack or crate cost typed for one item. = {} መስመሮች የግዢ ወጪያቸው ከመሸጫ ዋጋው ይበልጣል (ከታች ⚠ የተደረገባቸው)። ሊገቡ ይችላሉ፣ ግን እያንዳንዱ ሲሸጥ ኪሳራ ያሳያል። ተጨማሪ ዜሮዎች ወይም የሙሉ ካርቶን/ሳጥን ወጪ ለአንድ እቃ ተጽፎ እንደሆነ ያረጋግጡ።
+Edit the selling price = የመሸጫ ዋጋውን ያስተካክሉ
+Cost above price = ወጪው ከዋጋ በላይ
+Cost above the selling price = ወጪው ከመሸጫ ዋጋው በላይ ነው

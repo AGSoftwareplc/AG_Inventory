@@ -893,6 +893,20 @@ def fmt_num(v):
     return fmt_qty(v)
 
 
+def cost_warning(cost, price):
+    """Warning text when a cost (cents) is above the selling price (cents), else ''.
+    Typical cause: extra zeros, or the cost of a whole crate typed for one bottle. It warns, never blocks."""
+    cost, price = rnd(cost or 0), rnd(price or 0)
+    if cost <= 0 or cost <= price:
+        return ''
+    d = fmt_money(cost - price)
+    msg = f'Cost {fmt_money(cost)} is above the selling price {fmt_money(price)} by {d}. Each one sold loses {d}.'
+    if price > 0 and cost >= 10 * price:
+        msg += (f' The cost is {round(cost / price):,} times the selling price: check for extra zeros, '
+                'or a whole pack or crate cost typed for one item.')
+    return msg
+
+
 def money_input(cents):
     """Value for an <input> (no thousands separator)."""
     return fmt_money(cents).replace(',', '')
