@@ -101,6 +101,7 @@ def _signup_code(p, name):
     return code
 
 
+PHONE_RULE = 'Type a phone number we can call to activate your account, such as 0911 223344 or +251 911 223344.'
 PASSWORD_RULES = ('At least 6 characters, with a capital letter, a small letter, a number and a symbol '
                   '(such as ! @ # $). It must not contain the username or the business name.')
 WEAK_PARTS = ('password', 'passw0rd', 'qwerty', 'asdf', '1234', 'abcd', 'admin', 'welcome', 'letmein', 'mizan')
@@ -138,6 +139,8 @@ def register():
             name, phone, contact = f.get('name', '').strip(), f.get('phone', '').strip(), f.get('admin_name', '').strip()
             if not name or not phone or not contact:
                 raise core.RuleError('Business name, phone and your full name are required.')
+            if not core.phone_ok(phone):
+                raise core.RuleError(PHONE_RULE)
             email = f.get('email', '').strip()
             if verify and ('@' not in email or '.' not in email.split('@')[-1]):
                 raise core.RuleError('Type your e-mail address: we send a code to it to confirm the registration.')

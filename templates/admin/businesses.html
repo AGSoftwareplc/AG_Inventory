@@ -9,6 +9,7 @@
 <form method="post" class="card">{{ csrf() }}<div class="grid">
 <div><label>Business name *</label><input name="name" value="{{ f.name }}" required></div>
 <div><label>Code * (short, e.g. ABEBE)</label><input name="code" value="{{ f.code }}" maxlength="10" required></div>
+<div><label>Phone *</label><input name="phone" value="{{ f.phone }}" required inputmode="tel" maxlength="30" placeholder="0911 223344"></div>
 <div><label>Its administrator: username *</label><input name="admin_username" value="{{ f.admin_username }}" required autocomplete="off"></div>
 <div><label>Administrator full name *</label><input name="admin_name" value="{{ f.admin_name }}" required></div>
 <div><label>Administrator password * (6 or more)</label><input name="admin_password" type="password" required autocomplete="new-password"></div>

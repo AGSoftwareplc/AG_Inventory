@@ -538,6 +538,13 @@ def get_platform():
     return g.pdb
 
 
+def phone_ok(text):
+    """A phone number someone can call: digits (spaces, dashes, brackets and a leading + allowed), 9 to 15 digits."""
+    t = (text or '').strip()
+    digits = sum(c.isdigit() for c in t)
+    return 9 <= digits <= 15 and all(c.isdigit() or c in ' -()+' for c in t) and '+' not in t[1:]
+
+
 def create_business(name, code, admin_username, admin_name, admin_password, trial=True):
     """New business with its own database file, a Main branch and its first administrator."""
     from werkzeug.security import generate_password_hash

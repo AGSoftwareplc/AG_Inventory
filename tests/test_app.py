@@ -775,12 +775,12 @@ class ShopTest(unittest.TestCase):
 
     def test_super_admin_manages_businesses(self):
         r = self.post('/admin/businesses', {'name': 'Second Shop', 'code': 'sec', 'admin_username': 'owner2',
-                                            'admin_name': 'Owner Two', 'admin_password': 'secret2'},
+                                            'admin_name': 'Owner Two', 'admin_password': 'secret2', 'phone': '0911223344'},
                       once=False, follow_redirects=True)
         self.assertIn(b'Business created', r.data)
         self.assertIn(b'Second Shop', r.data)
         r = self.post('/admin/businesses', {'name': 'Again', 'code': 'SEC', 'admin_username': 'x9',
-                                            'admin_name': 'X', 'admin_password': 'secret9'}, once=False)
+                                            'admin_name': 'X', 'admin_password': 'secret9', 'phone': '0911223344'}, once=False)
         self.assertIn(b'already uses this code', r.data)
         self.login('owner2', 'secret2')
         self.assertEqual(self.c.get('/admin/businesses').status_code, 403)  # not a Super Admin

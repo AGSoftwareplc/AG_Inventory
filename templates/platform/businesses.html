@@ -6,7 +6,7 @@
 <form method="post" class="card">{{ csrf() }}<div class="grid">
 <div><label>Business name *</label><input name="name" value="{{ kept('name') }}" required></div>
 <div><label>Code * (short, e.g. ABEBE)</label><input name="code" value="{{ kept('code') }}" maxlength="10" required></div>
-<div><label>Phone</label><input name="phone" value="{{ kept('phone') }}"></div>
+<div><label>Phone *</label><input name="phone" value="{{ kept('phone') }}" required inputmode="tel" maxlength="30"></div>
 <div><label>E-mail</label><input name="email" value="{{ kept('email') }}" type="email"></div>
 <div><label>Its administrator: username *</label><input name="admin_username" value="{{ kept('admin_username') }}" required autocomplete="off"></div>
 <div><label>Administrator full name *</label><input name="admin_name" value="{{ kept('admin_name') }}" required></div>

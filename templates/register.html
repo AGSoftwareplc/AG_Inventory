@@ -10,7 +10,7 @@
   <form method="post" autocomplete="off">{{ csrf() }}
     <div class="grid">
       <div class="span2"><label>Business name *</label><input name="name" value="{{ f.name }}" required maxlength="80"></div>
-      <div><label>Phone *</label><input name="phone" value="{{ f.phone }}" required inputmode="tel" maxlength="30"></div>
+      <div><label>Phone * (we call it to activate your account)</label><input name="phone" value="{{ f.phone }}" required inputmode="tel" maxlength="30" placeholder="0911 223344"></div>
       <div><label>E-mail{{ ' *' if verify }}</label><input name="email" type="email" value="{{ f.email }}" maxlength="80" {{ 'required' if verify }}></div>
       <div><label>TIN</label><input name="tin" value="{{ f.tin }}" maxlength="30"></div>
       <div><label>City / address</label><input name="address" value="{{ f.address }}" maxlength="120"></div>

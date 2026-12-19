@@ -123,6 +123,8 @@ def businesses():
     if request.method == 'POST':
         f = request.form
         try:
+            if not core.phone_ok(f.get('phone', '')):
+                raise RuleError('Type the business phone number (9 to 15 digits): it is needed to contact them for activation.')
             bid = core.create_business(f.get('name', ''), f.get('code', ''), f.get('admin_username', ''),
                                        f.get('admin_name', ''), f.get('admin_password', ''), trial=bool(f.get('trial')))
             core.get_platform().execute('UPDATE businesses SET phone=?, email=?, contact=? WHERE id=?',
