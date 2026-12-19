@@ -1187,6 +1187,36 @@ class ShopTest(unittest.TestCase):
         return self.post('/products/import', {'kind': kind, 'file': (io.BytesIO(data), f'{kind}.xlsx')},
                          once=False, content_type='multipart/form-data')
 
+    def test_cost_above_selling_price_warns(self):
+        """Cost 4,000 for a 100 price (extra zeros / crate cost): warned everywhere, never blocked."""
+        import core
+        self.assertEqual(core.cost_warning(10000, 15000), '')
+        self.assertEqual(core.cost_warning(0, 100), '')
+        w = core.cost_warning(400000, 10000)
+        self.assertIn('Cost 4,000.00 is above the selling price 100.00 by 3,900.00', w)
+        self.assertIn('40 times', w)
+        self.assertNotIn('times', core.cost_warning(12000, 10000))
+        # saving still works, and the product page and the list point it out
+        p = self.product('BEER', price='100', cost='4000', opening='5')
+        self.assertEqual((p['price'], p['avg_cost'], p['stock']), (10000, 400000, 5))
+        page = self.c.get(f"/products/{p['id']}").data.decode()
+        self.assertIn('by 3,900.00', page)
+        self.assertIn('Item BEER', self.c.get('/products/?status=loss').data.decode())
+        self.product('OK1', price='150', cost='100')
+        self.assertNotIn('Item OK1', self.c.get('/products/?status=loss').data.decode())
+        # the forms carry the marks the warning script reads
+        self.assertIn('data-pc="cost"', self.c.get('/products/new').data.decode())
+        self.assertIn('data-pc-price="100.00"', self.c.get('/purchases/new').data.decode())
+        # the POS gets the cost (cents) for users who may change prices
+        self.assertEqual(self.c.get('/sales/api/products?q=BEER').get_json()['items'][0]['cost'], 400000)
+        # Excel import: row still OK, with a warning and a count
+        header = ['Code *', 'Name *', 'Selling price *', 'Purchase cost']
+        r = self.xlsx_upload('products', header, [['H1', 'Harer', '100', '4000'], ['H2', 'Water', '20', '12']])
+        page = r.data.decode()
+        self.assertIn('1 row(s) have a purchase cost above the selling price', page)
+        self.assertIn('data-confirm="1"', page)
+        self.assertEqual(page.count('class="warnrow"'), 1)
+
     def test_excel_import_products_and_categories(self):  # U-AC-016
         self.product()  # P1 exists
         r = self.c.get('/products/import/template/products.xlsx')

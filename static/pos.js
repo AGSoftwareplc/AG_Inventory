@@ -35,7 +35,7 @@
     var sn = !!p.serial_tracked;
     if (!line) {
       line = {id: p.id, name: p.name, unit: p.unit, price: p.price, def: p.price, stock: p.stock, qty: sn ? 0 : 1,
-              sn: sn, serials: []};
+              sn: sn, serials: [], cost: p.cost == null ? null : p.cost};
       cart.push(line);
       if (sn) loadSerials(line);
     } else if (!sn) line.qty = Math.round((line.qty + 1) * 1000) / 1000;
@@ -58,6 +58,10 @@
     line.serials.push(v); line.qty = line.serials.length;
   }
 
+  // a price below the product's cost (only known to users who may change prices or see reports)
+  function below(l) { return l.cost != null && l.cost > 0 && l.price < l.cost && window.priceNote ? priceNote(l.cost / 100, l.price / 100, true) : ''; }
+  function belowHtml(l) { var m = below(l); return '<div class="pcwarn"' + (m ? '' : ' hidden') + '>' + (m ? '⚠ ' + esc(m) : '') + '</div>'; }
+
   function render() {
     var body = document.querySelector('#cart tbody');
     body.innerHTML = cart.map(function (l, i) {
@@ -72,7 +76,8 @@
       }
       var price = POS.price ? '<input class="price" data-p="' + i + '" value="' + money(l.price) + '" inputmode="decimal">' +
         (l.price !== l.def ? '<div class="' + (l.price > l.def ? 'vpos' : 'vneg') + '" style="font-size:.8rem">' +
-          (l.price > l.def ? '+' : '−') + money(Math.abs(l.price - l.def)) + ' vs ' + money(l.def) + '</div>' : '') : money(l.price);
+          (l.price > l.def ? '+' : '−') + money(Math.abs(l.price - l.def)) + ' vs ' + money(l.def) + '</div>' : '') + belowHtml(l) :
+        money(l.price) + belowHtml(l);
       var q = l.sn ? '<b>' + l.qty + '</b> ' + esc(l.unit) :
         '<input data-i="' + i + '" value="' + l.qty + '" inputmode="decimal"> ' + esc(l.unit);
       return '<tr' + (over ? ' class="low"' : '') + '><td>' + name + '</td><td class="n">' + price + '</td><td class="n">' + q +
@@ -148,6 +153,8 @@
     if (pi !== undefined) {
       cart[pi].price = Math.max(0, Math.round(num(e.target.value) * 100));
       e.target.closest('tr').cells[3].textContent = money(Math.round(cart[pi].qty * cart[pi].price));
+      var w = e.target.closest('td').querySelector('.pcwarn'), m = below(cart[pi]);
+      if (w) { w.hidden = !m; w.textContent = m ? '⚠ ' + m : ''; }
       totals();
       return;
     }
@@ -183,6 +190,11 @@
     if (noSn) { e.preventDefault(); alert(noSn.name + ' needs a serial number for every item sold.'); return; }
     cart = cart.filter(function (l) { return l.qty > 0; });
     if (!cart.length) { e.preventDefault(); alert(T('The cart is empty.')); return; }
+    var low = cart.filter(function (l) { return below(l); });
+    if (low.length && !confirm(T('Some items are sold below cost:') + '\n\n' +
+        low.map(function (l) { return '• ' + l.name + ': ' + below(l); }).join('\n') + '\n\n' + T('Press OK to save anyway, or Cancel to correct it.'))) {
+      e.preventDefault(); return;
+    }
     var grand = totals();
     if ($('tendered').value === '') $('tendered').value = money(grand);
     if (Math.round(num($('tendered').value) * 100) < grand && !$('credit_ok').value) {

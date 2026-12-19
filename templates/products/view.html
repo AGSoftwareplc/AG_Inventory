@@ -3,6 +3,7 @@
 <div class="head"><h1>{{ p.name }} <span class="muted">({{ p.code }})</span>{% if p.serial_tracked %} <span class="badge">serial numbers</span>{% endif %}</h1>
 <div>{% if can('adjust') %}<a class="btn light" href="{{ url_for('inventory.adjust', pid=p.id) }}">Adjust stock</a>{% endif %}
 {% if can('products') %}<a class="btn" href="{{ url_for('products.edit', pid=p.id) }}">Edit</a>{% endif %}</div></div>
+{% if can('reports') and cost_warn %}<div class="flash warn">⚠ {{ cost_warn }}{% if can('products') %} <a href="{{ url_for('products.edit', pid=p.id) }}">Edit the selling price</a>{% endif %}</div>{% endif %}
 <div class="tiles">
   <div class="tile {{ 'bad' if p.min_stock > 0 and p.stock <= p.min_stock }}"><div class="k">In stock</div><div class="v">{{ p.stock|qty }} {{ p.unit }}</div><div class="muted">minimum {{ p.min_stock|qty }}</div></div>
   <div class="tile"><div class="k">Selling price (default)</div><div class="v">{{ p.price|money }}</div></div>
