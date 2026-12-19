@@ -110,6 +110,14 @@ class LangTest(unittest.TestCase):
         ids = lambda s: re.findall(r'<section id="(help-[a-z]+)"', s)  # noqa: E731
         self.assertEqual(ids(en), ids(am))
 
+    def test_help_shows_no_logins_or_super_admin(self):
+        import core, demo
+        for name in ('_help.html', '_help_am.html'):
+            text = open(os.path.join(ROOT, 'templates', name), encoding='utf-8').read()
+            secrets = [u[3] for u in core.STARTER_USERS] + [core.DEFAULT_PASSWORD, demo.PASSWORD]
+            for s in secrets + ['Super Admin', 'ሱፐር አስተዳዳሪ', '<code>admin</code>', 'selam.admin']:
+                self.assertNotIn(s, text, f'{name} shows {s}')
+
     def test_database_text_stays_as_typed(self):
         # a user whose full name and role happen to be words in lang/am.txt
         self.amharic()
