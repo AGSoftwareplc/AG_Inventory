@@ -438,3 +438,14 @@ dialog#help { box-shadow: none; border: 1px solid var(--line); }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .loginreg { margin: .9rem 0 0; text-align: center; }
 @media (max-width: 600px) { .regcard .grid { grid-template-columns: 1fr; } .regcard .span2 { grid-column: auto; } }
+
+/* Column sorting (static/forms.js sorts()): click a heading; ▲ A→Z / smallest first, ▼ Z→A / largest first */
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable::after { content: "\2195"; margin-left: .3em; opacity: .3; font-size: .9em; }
+th.sortable:hover { color: var(--text); }
+th.sortable:hover::after { opacity: .7; }
+th.sortable[aria-sort=ascending]::after { content: "\25B2"; opacity: .9; font-size: .7em; }
+th.sortable[aria-sort=descending]::after { content: "\25BC"; opacity: .9; font-size: .7em; }
+th.sortable[aria-sort=ascending], th.sortable[aria-sort=descending] { color: var(--navy); }
+th.sortable:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+@media print { th.sortable::after { content: none; } }
