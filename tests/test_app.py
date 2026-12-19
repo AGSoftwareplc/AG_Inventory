@@ -775,12 +775,12 @@ class ShopTest(unittest.TestCase):
 
     def test_super_admin_manages_businesses(self):
         r = self.post('/admin/businesses', {'name': 'Second Shop', 'code': 'sec', 'admin_username': 'owner2',
-                                            'admin_name': 'Owner Two', 'admin_password': 'secret2'},
+                                            'admin_name': 'Owner Two', 'admin_password': 'secret2', 'phone': '0911223344'},
                       once=False, follow_redirects=True)
         self.assertIn(b'Business created', r.data)
         self.assertIn(b'Second Shop', r.data)
         r = self.post('/admin/businesses', {'name': 'Again', 'code': 'SEC', 'admin_username': 'x9',
-                                            'admin_name': 'X', 'admin_password': 'secret9'}, once=False)
+                                            'admin_name': 'X', 'admin_password': 'secret9', 'phone': '0911223344'}, once=False)
         self.assertIn(b'already uses this code', r.data)
         self.login('owner2', 'secret2')
         self.assertEqual(self.c.get('/admin/businesses').status_code, 403)  # not a Super Admin
@@ -871,6 +871,14 @@ class ShopTest(unittest.TestCase):
         for rule in ("'Required'", "'Enter a number'", "'Must be more than 0'", "'Cannot be below 0'", 'data-need'):
             self.assertIn(rule, js)
 
+    def test_column_sorting_script(self):
+        # every list sorts by a click on its column heading (static/forms.js sorts(), arrows in style.css)
+        js = self.c.get('/static/forms.js').data.decode()
+        for part in ('function sorts(', "'Click to sort'", 'aria-sort', 'mzsort:'):
+            self.assertIn(part, js)
+        self.assertIn('th.sortable', self.c.get('/static/style.css').data.decode())
+        self.assertIn('Sorting a list', open(os.path.join(os.path.dirname(__file__), '..', 'templates', '_help.html'), encoding='utf-8').read())
+
     def test_reset_password_to_default(self):
         cashier = self.one("SELECT id FROM users WHERE username='cashier'")['id']
         r = self.post(f'/admin/users/{cashier}/reset-password', {}, once=False, follow_redirects=True)
@@ -947,7 +955,11 @@ class ShopTest(unittest.TestCase):
         for key in ('selling', 'buying', 'stock', 'money', 'admin'):  # coloured, foldable groups
             self.assertIn(f'<details class="group g-{key}"', side)
         self.assertIn('toggleMini()', side)  # the whole menu can shrink to icons
-        self.assertIn('id="help-dashboard"', html)  # help pop-up with the manual
+        self.assertNotIn('id="help-dashboard"', html)  # the manual is not in every page...
+        src = re.search(r'data-src="([^"]+)"', html).group(1).replace('&amp;', '&')
+        r = self.c.get(src)  # ...the help pop-up fetches it once, and the browser keeps it
+        self.assertIn('id="help-dashboard"', r.get_data(as_text=True))
+        self.assertIn('max-age=31536000', r.headers['Cache-Control'])
         self.assertIn("'help-' + (topic || 'dashboard')", html)  # opens at this page's topic
         self.assertIn("|| 'pos')", self.c.get('/sales/pos').data.decode())
         self.assertEqual(self.c.get('/manual').status_code, 200)
@@ -960,6 +972,40 @@ class ShopTest(unittest.TestCase):
         self.assertNotIn('Users, settings', side)
         self.assertNotIn('Admin</span></a>', html)
         self.assertNotIn('Adjust stock', side)
+
+    # ---------------------------------------------------------------- speed
+    def test_pages_and_files_go_out_compressed(self):
+        import gzip
+        r = self.c.get('/', headers={'Accept-Encoding': 'gzip, deflate, br'})
+        self.assertEqual(r.headers.get('Content-Encoding'), 'gzip')
+        self.assertIn('Accept-Encoding', r.headers.get('Vary', ''))
+        self.assertIn(b'Dashboard', gzip.decompress(r.data))
+        plain = self.c.get('/')  # a client that does not ask for gzip gets the page as it is
+        self.assertNotIn('Content-Encoding', plain.headers)
+        self.assertLess(len(r.data) * 3, len(plain.data))
+        css = self.c.get(re.search(r'href="(/static/style.css[^"]*)"', plain.get_data(as_text=True)).group(1),
+                         headers={'Accept-Encoding': 'gzip'})
+        self.assertEqual(css.headers.get('Content-Encoding'), 'gzip')
+        self.assertIn(b'body', gzip.decompress(css.data))
+        png = self.c.get('/static/ag-logo.png', headers={'Accept-Encoding': 'gzip'})
+        self.assertNotIn('Content-Encoding', png.headers)  # pictures are compressed already
+
+    def test_restart_skips_set_up_when_nothing_changed(self):
+        calls = []
+        real = core.init_db
+        core.init_db = lambda *a, **kw: (calls.append(a[0]), real(*a, **kw))
+        try:
+            create_app(self.dbfile, testing=True)
+            self.assertEqual(calls, [])  # same code, same business files: no checking of each business
+            if core.pgdb.enabled():  # PostgreSQL has no business files to swap
+                return
+            con = connect(self.dbfile)  # a business file swapped or restored by hand is checked again
+            con.execute('PRAGMA user_version = 0')
+            con.close()
+            create_app(self.dbfile, testing=True)
+            self.assertEqual(len(calls), 1)
+        finally:
+            core.init_db = real
 
     # ---------------------------------------------------------------- AC-019, AC-020: FIFO batches
     def batches(self, pid, branch=1):
@@ -1186,6 +1232,36 @@ class ShopTest(unittest.TestCase):
         data = xlsx_blocks('', '', [(None, cols, [{str(i): v for i, v in enumerate(r)} for r in rows], {})])
         return self.post('/products/import', {'kind': kind, 'file': (io.BytesIO(data), f'{kind}.xlsx')},
                          once=False, content_type='multipart/form-data')
+
+    def test_cost_above_selling_price_warns(self):
+        """Cost 4,000 for a 100 price (extra zeros / crate cost): warned everywhere, never blocked."""
+        import core
+        self.assertEqual(core.cost_warning(10000, 15000), '')
+        self.assertEqual(core.cost_warning(0, 100), '')
+        w = core.cost_warning(400000, 10000)
+        self.assertIn('Cost 4,000.00 is above the selling price 100.00 by 3,900.00', w)
+        self.assertIn('40 times', w)
+        self.assertNotIn('times', core.cost_warning(12000, 10000))
+        # saving still works, and the product page and the list point it out
+        p = self.product('BEER', price='100', cost='4000', opening='5')
+        self.assertEqual((p['price'], p['avg_cost'], p['stock']), (10000, 400000, 5))
+        page = self.c.get(f"/products/{p['id']}").data.decode()
+        self.assertIn('by 3,900.00', page)
+        self.assertIn('Item BEER', self.c.get('/products/?status=loss').data.decode())
+        self.product('OK1', price='150', cost='100')
+        self.assertNotIn('Item OK1', self.c.get('/products/?status=loss').data.decode())
+        # the forms carry the marks the warning script reads
+        self.assertIn('data-pc="cost"', self.c.get('/products/new').data.decode())
+        self.assertIn('data-pc-price="100.00"', self.c.get('/purchases/new').data.decode())
+        # the POS gets the cost (cents) for users who may change prices
+        self.assertEqual(self.c.get('/sales/api/products?q=BEER').get_json()['items'][0]['cost'], 400000)
+        # Excel import: row still OK, with a warning and a count
+        header = ['Code *', 'Name *', 'Selling price *', 'Purchase cost']
+        r = self.xlsx_upload('products', header, [['H1', 'Harer', '100', '4000'], ['H2', 'Water', '20', '12']])
+        page = r.data.decode()
+        self.assertIn('1 row(s) have a purchase cost above the selling price', page)
+        self.assertIn('data-confirm="1"', page)
+        self.assertEqual(page.count('class="warnrow"'), 1)
 
     def test_excel_import_products_and_categories(self):  # U-AC-016
         self.product()  # P1 exists

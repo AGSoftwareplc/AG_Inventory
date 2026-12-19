@@ -470,16 +470,33 @@ def _stamp_done(pcon):
     return bool(row) and row['value'] == code_stamp(pcon)
 
 
+def _files_done(pcon, platform, stamp):
+    """SQLite: has every business file been set up by this code? Each file carries a mark of the set-up
+    that last checked it (PRAGMA user_version), so a file swapped or restored by hand is checked again."""
+    mark = int(stamp[:7], 16)
+    for b in pcon.execute('SELECT * FROM businesses').fetchall():
+        path = business_file(platform, b)
+        if not os.path.exists(path):
+            return False
+        con = sqlite3.connect(path)
+        try:
+            if con.execute('PRAGMA user_version').fetchone()[0] != mark:
+                return False
+        finally:
+            con.close()
+    return True
+
+
 def init_platform(platform, first_db, backup_dir=None):
     """Create the platform file. The first time, the existing shop becomes business 1 and its
     administrators become Super Admins. Then bring every business database up to date.
 
-    With PostgreSQL (web hosting) this is skipped when nothing changed since the last start (same code,
-    same businesses): hosts such as cPanel start the app again after every quiet spell, and checking each
-    business takes time there. A PC with SQLite files always checks: a file may have been swapped by hand."""
+    This is skipped when nothing changed since the last start (same code, same businesses, and with SQLite
+    the same files): hosts such as cPanel start the app again after every quiet spell, and checking each
+    business takes time there."""
     pcon = connect(platform)
     pcon.executescript(PLATFORM_SCHEMA)
-    if pgdb.enabled() and _stamp_done(pcon):
+    if _stamp_done(pcon) and (pgdb.enabled() or _files_done(pcon, platform, code_stamp(pcon))):
         pcon.close()
         return
     if not pcon.execute('SELECT 1 FROM businesses LIMIT 1').fetchone():
@@ -505,7 +522,13 @@ def init_platform(platform, first_db, backup_dir=None):
     import saas  # subscriptions, payments and the Mizan Platform administrators
     saas.init(pcon, platform)
     saas.first_admins(pcon, platform)
-    pcon.execute("INSERT OR REPLACE INTO platform_settings(key, value) VALUES ('setup_stamp', ?)", (code_stamp(pcon),))
+    stamp = code_stamp(pcon)
+    if not pgdb.enabled():
+        for b in pcon.execute('SELECT * FROM businesses').fetchall():
+            bcon = connect(business_file(platform, b))
+            bcon.execute(f'PRAGMA user_version = {int(stamp[:7], 16)}')
+            bcon.close()
+    pcon.execute("INSERT OR REPLACE INTO platform_settings(key, value) VALUES ('setup_stamp', ?)", (stamp,))
     pcon.close()
 
 
@@ -513,6 +536,13 @@ def get_platform():
     if 'pdb' not in g:
         g.pdb = connect(platform_path())
     return g.pdb
+
+
+def phone_ok(text):
+    """A phone number someone can call: digits (spaces, dashes, brackets and a leading + allowed), 9 to 15 digits."""
+    t = (text or '').strip()
+    digits = sum(c.isdigit() for c in t)
+    return 9 <= digits <= 15 and all(c.isdigit() or c in ' -()+' for c in t) and '+' not in t[1:]
 
 
 def create_business(name, code, admin_username, admin_name, admin_password, trial=True):
@@ -891,6 +921,20 @@ def fmt_num(v):
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         return '' if v is None else v
     return fmt_qty(v)
+
+
+def cost_warning(cost, price):
+    """Warning text when a cost (cents) is above the selling price (cents), else ''.
+    Typical cause: extra zeros, or the cost of a whole crate typed for one bottle. It warns, never blocks."""
+    cost, price = rnd(cost or 0), rnd(price or 0)
+    if cost <= 0 or cost <= price:
+        return ''
+    d = fmt_money(cost - price)
+    msg = f'Cost {fmt_money(cost)} is above the selling price {fmt_money(price)} by {d}. Each one sold loses {d}.'
+    if price > 0 and cost >= 10 * price:
+        msg += (f' The cost is {round(cost / price):,} times the selling price: check for extra zeros, '
+                'or a whole pack or crate cost typed for one item.')
+    return msg
 
 
 def money_input(cents):

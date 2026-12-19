@@ -24,10 +24,10 @@
 For products with serial numbers, type or scan one serial number per item (one per line, or separated by commas).</p>
 </form>
 <template id="tpl"><tr>
-  <td><select name="pid" data-need onchange="pick(this)" style="min-width:220px"><option value="">Choose product…</option>
-  {% for p in products %}<option value="{{ p.id }}" data-cost="{{ p.avg_cost|money_input }}" data-ser="{{ p.serial_tracked }}">{{ p.name }} ({{ p.code }}, {{ p.unit }}){{ ' · serial no.' if p.serial_tracked }}</option>{% endfor %}</select></td>
+  <td><select name="pid" data-need data-pc="product" onchange="pick(this)" style="min-width:220px"><option value="">Choose product…</option>
+  {% for p in products %}<option value="{{ p.id }}" data-cost="{{ p.avg_cost|money_input }}" data-pc-price="{{ p.price|money_input }}" data-ser="{{ p.serial_tracked }}">{{ p.name }} ({{ p.code }}, {{ p.unit }}){{ ' · serial no.' if p.serial_tracked }}</option>{% endfor %}</select></td>
   <td class="n"><input name="qty" inputmode="decimal" data-need style="width:100px;text-align:right" oninput="calc()"></td>
-  <td class="n"><input name="cost" inputmode="decimal" style="width:120px;text-align:right" oninput="calc()"></td>
+  <td class="n"><input name="cost" data-pc="cost" inputmode="decimal" style="width:120px;text-align:right" oninput="calc()"></td>
   <td class="n lt"></td>
   <td><input type="date" name="expiry" style="width:150px"></td>
   <td><textarea name="serials" rows="1" class="serials" style="min-width:170px" placeholder="—" oninput="calc()"></textarea><div class="sncount muted" style="font-size:.8rem"></div></td>
@@ -69,6 +69,7 @@ function calc() {
     } else out.textContent = '';
   });
   document.getElementById('tot').value = fmt(sum - num(document.getElementById('disc').value));
+  if (window.pcInit) pcInit();  // cost above the product's selling price: note under the cost
 }
 document.getElementById('disc').addEventListener('input', calc);
 if (existing.length) existing.forEach(function (l) { addLine(l[0], l[1], l[2], l[3], l[4]); }); else { addLine(); addLine(); addLine(); }

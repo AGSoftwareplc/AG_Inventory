@@ -334,8 +334,11 @@ def businesses():
                 flash(f"{b['name']} approved: its administrator can log in now and the free trial has started."
                       if what == 'approve' else f"{b['name']} rejected: nobody can log in to it.", 'ok')
             else:
+                if not core.phone_ok(f.get('phone', '')):
+                    raise RuleError('Type the business phone number (9 to 15 digits): it is needed to contact them for activation.')
                 bid = core.create_business(f.get('name', ''), f.get('code', ''), f.get('admin_username', ''),
                                            f.get('admin_name', ''), f.get('admin_password', ''))
+                core.save_registration(bid, {'phone': f.get('phone', ''), 'contact': f.get('admin_name', '')})
                 audit('business_create', f"{f.get('code', '').upper()} {f.get('name', '')}")
                 flash(f"Business created. Its administrator can now log in as {f.get('admin_username', '').strip()}.", 'ok')
             return redirect(url_for('admin.businesses'))

@@ -460,3 +460,22 @@ CREATE TABLE IF NOT EXISTS sale_services (
   qty REAL NOT NULL DEFAULT 1,
   price INTEGER NOT NULL                 -- per unit, cents
 );
+
+-- Lookups from a record to its lines, payments and owner (SQLite does not index these links on its own):
+-- receipts, sale and purchase pages, customer and supplier pages and reports stay quick as the data grows.
+CREATE INDEX IF NOT EXISTS ix_sale_items_sale ON sale_items(sale_id);
+CREATE INDEX IF NOT EXISTS ix_sale_items_product ON sale_items(product_id);
+CREATE INDEX IF NOT EXISTS ix_sale_payments_sale ON sale_payments(sale_id);
+CREATE INDEX IF NOT EXISTS ix_sales_customer ON sales(customer_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_items_purchase ON purchase_items(purchase_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_items_product ON purchase_items(product_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_payments_purchase ON purchase_payments(purchase_id);
+CREATE INDEX IF NOT EXISTS ix_purchases_supplier ON purchases(supplier_id);
+CREATE INDEX IF NOT EXISTS ix_purchase_returns_purchase ON purchase_returns(purchase_id);
+CREATE INDEX IF NOT EXISTS ix_transfer_items_transfer ON transfer_items(transfer_id);
+CREATE INDEX IF NOT EXISTS ix_serials_sale ON serials(sale_id);
+CREATE INDEX IF NOT EXISTS ix_proposal_items_proposal ON proposal_items(proposal_id);
+CREATE INDEX IF NOT EXISTS ix_proposal_log_proposal ON proposal_log(proposal_id);
+CREATE INDEX IF NOT EXISTS ix_order_items_order ON order_items(order_id);
+CREATE INDEX IF NOT EXISTS ix_stock_issue_items_issue ON stock_issue_items(issue_id);
+CREATE INDEX IF NOT EXISTS ix_sale_services_sale ON sale_services(sale_id);

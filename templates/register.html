@@ -6,11 +6,12 @@
   <h1><span>Mizan</span> <small>Smart Business</small></h1>
   <p class="tagline">Register your business</p>
   <p class="muted">Fill in the form. AG Software PLC checks it and activates your account, then you log in with the username and password you choose here. The free trial starts on the day it is activated.</p>
+  {% if verify %}<p class="muted">We send a 6-digit code to your e-mail to confirm it.</p>{% endif %}
   <form method="post" autocomplete="off">{{ csrf() }}
     <div class="grid">
       <div class="span2"><label>Business name *</label><input name="name" value="{{ f.name }}" required maxlength="80"></div>
-      <div><label>Phone *</label><input name="phone" value="{{ f.phone }}" required inputmode="tel" maxlength="30"></div>
-      <div><label>E-mail</label><input name="email" type="email" value="{{ f.email }}" maxlength="80"></div>
+      <div><label>Phone * (we call it to activate your account)</label><input name="phone" value="{{ f.phone }}" required inputmode="tel" maxlength="30" placeholder="0911 223344"></div>
+      <div><label>E-mail{{ ' *' if verify }}</label><input name="email" type="email" value="{{ f.email }}" maxlength="80" {{ 'required' if verify }}></div>
       <div><label>TIN</label><input name="tin" value="{{ f.tin }}" maxlength="30"></div>
       <div><label>City / address</label><input name="address" value="{{ f.address }}" maxlength="120"></div>
       <div class="span2"><label>Type of business, number of branches, anything we should know</label><input name="notes" value="{{ f.notes }}" maxlength="200"></div>
@@ -19,8 +20,8 @@
     <div class="grid">
       <div><label>Your full name *</label><input name="admin_name" value="{{ f.admin_name }}" required maxlength="60"></div>
       <div><label>Username *</label><input name="admin_username" value="{{ f.admin_username }}" required maxlength="40" autocomplete="username"></div>
-      <div><label>Password *</label><input name="admin_password" type="password" required minlength="10" autocomplete="new-password"></div>
-      <div><label>Confirm password *</label><input name="confirm" type="password" required minlength="10" autocomplete="new-password"></div>
+      <div><label>Password *</label><input name="admin_password" type="password" required minlength="6" autocomplete="new-password"></div>
+      <div><label>Confirm password *</label><input name="confirm" type="password" required minlength="6" autocomplete="new-password"></div>
     </div>
     <p class="muted pwrules">{{ rules }}</p>
     <div class="hp" aria-hidden="true"><label>Website</label><input name="website" tabindex="-1" autocomplete="off"></div>

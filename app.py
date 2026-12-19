@@ -3,15 +3,18 @@
 Run for development:  python app.py
 Run in the shop:      python serve.py   (uses the Waitress server)
 """
+import gzip
 import os
 import secrets
 import threading
 import time
 
-from flask import Blueprint, Flask, flash, g, redirect, render_template, request, send_file, session, url_for
+from flask import (Blueprint, Flask, flash, g, make_response, redirect, render_template, request, send_file, session,
+                   url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import core
+import notify
 import pgdb
 import saas
 from core import (BASE_DIR, audit, can, check_csrf, close_db, csrf_field, fmt_money, fmt_qty,
@@ -22,6 +25,8 @@ auth = Blueprint('auth', __name__)
 # Slow down password guessing: after 10 wrong passwords for one username from one address,
 # that username is refused from that address for 15 minutes (kept in memory; a restart clears it).
 MAX_FAILS, LOCK_SECONDS = 10, 15 * 60
+COMPRESS_TYPES = {'text/html', 'text/css', 'text/javascript', 'application/javascript', 'application/json',
+                  'application/manifest+json', 'image/svg+xml', 'text/plain', 'text/csv'}
 _fails = {}
 _fails_lock = threading.Lock()
 
@@ -59,6 +64,11 @@ def login():
         if login and core.use_business(login['business_id']):
             u = get_db().execute('SELECT * FROM users WHERE username=?', (name,)).fetchone()
         if u and u['active'] and check_password_hash(u['password_hash'], request.form.get('password', '')):
+            if g.business['approval'] == 'unverified':  # registered but never typed the e-mail code
+                session.clear()
+                session['verify_bid'] = login['business_id']
+                flash(saas.login_block(g.business), 'error')
+                return redirect(url_for('auth.register_verify'))
             blocked = saas.login_block(g.business)  # waiting for approval, not approved or suspended
             if blocked:
                 flash(blocked, 'error')
@@ -91,7 +101,8 @@ def _signup_code(p, name):
     return code
 
 
-PASSWORD_RULES = ('At least 10 characters, with a capital letter, a small letter, a number and a symbol '
+PHONE_RULE = 'Type a phone number we can call to activate your account, such as 0911 223344 or +251 911 223344.'
+PASSWORD_RULES = ('At least 6 characters, with a capital letter, a small letter, a number and a symbol '
                   '(such as ! @ # $). It must not contain the username or the business name.')
 WEAK_PARTS = ('password', 'passw0rd', 'qwerty', 'asdf', '1234', 'abcd', 'admin', 'welcome', 'letmein', 'mizan')
 
@@ -99,7 +110,7 @@ WEAK_PARTS = ('password', 'passw0rd', 'qwerty', 'asdf', '1234', 'abcd', 'admin',
 def strong_password(pw, username, business):
     """Self registration: the new administrator's password must be strong (it can see the whole business)."""
     low = pw.lower()
-    if (len(pw) < 10 or not any(c.isupper() for c in pw) or not any(c.islower() for c in pw)
+    if (len(pw) < 6 or not any(c.isupper() for c in pw) or not any(c.islower() for c in pw)
             or not any(c.isdigit() for c in pw) or all(c.isalnum() for c in pw)):
         raise core.RuleError('The password is too weak. ' + PASSWORD_RULES)
     words = [w for w in [username.lower()] + business.lower().split() if len(w) >= 3]
@@ -113,7 +124,9 @@ def register():
         flash('Registration is closed. Please contact AG Software PLC to open an account.', 'error')
         return redirect(url_for('auth.login'))
     f = request.form
+    verify = notify.verify_on()
     if request.method == 'POST':
+        notify.remove_old_unverified()
         now, ip = time.time(), request.remote_addr
         with _fails_lock:
             recent = [t for t in _signups.get(ip, []) if now - t < 3600]
@@ -126,6 +139,11 @@ def register():
             name, phone, contact = f.get('name', '').strip(), f.get('phone', '').strip(), f.get('admin_name', '').strip()
             if not name or not phone or not contact:
                 raise core.RuleError('Business name, phone and your full name are required.')
+            if not core.phone_ok(phone):
+                raise core.RuleError(PHONE_RULE)
+            email = f.get('email', '').strip()
+            if verify and ('@' not in email or '.' not in email.split('@')[-1]):
+                raise core.RuleError('Type your e-mail address: we send a code to it to confirm the registration.')
             if f.get('admin_password', '') != f.get('confirm', ''):
                 raise core.RuleError('The two passwords are not the same.')
             strong_password(f.get('admin_password', ''), f.get('admin_username', '').strip(), name)
@@ -133,17 +151,67 @@ def register():
             code = _signup_code(p, name)
             bid = core.create_business(name, code, f.get('admin_username', ''), contact, f.get('admin_password', ''),
                                        trial=False)
-            p.execute("UPDATE businesses SET approval='pending' WHERE id=?", (bid,))
+            p.execute('UPDATE businesses SET approval=? WHERE id=?', ('unverified' if verify else 'pending', bid))
             reg = {k: f.get(k, '') for k in ('phone', 'email', 'tin', 'address', 'notes')}
             core.save_registration(bid, dict(reg, name=name, code=code, contact=contact))
             saas.log('signup', f"{code} {name} ({f.get('admin_username', '').strip()}, {phone})", bid)
             with _fails_lock:
                 _signups.setdefault(ip, []).append(now)
+            if verify:  # the e-mail must be confirmed with a code before AG Software sees the registration
+                session['verify_bid'] = bid
+                try:
+                    notify.send_code(p.execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone())
+                except core.RuleError as e:
+                    flash(str(e), 'error')
+                return redirect(url_for('auth.register_verify'))
+            _registered(bid)
             return render_template('register_done.html', name=name, username=f.get('admin_username', '').strip(),
                                    s=saas.settings())
         except core.RuleError as e:
             flash(str(e), 'error')
-    return render_template('register.html', f=f, rules=PASSWORD_RULES)
+    return render_template('register.html', f=f, rules=PASSWORD_RULES, verify=verify)
+
+
+def _registered(bid, active=False):
+    """A registration is ready for approval (or active already): tell AG Software by e-mail (if set up)."""
+    b = core.get_platform().execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+    admin = core.get_platform().execute('SELECT username FROM logins WHERE business_id=? LIMIT 1',
+                                        (bid,)).fetchone()
+    notify.new_registration(bid, b['name'], b['code'], b['contact'], b['phone'], b['email'], b['address'],
+                            admin['username'] if admin else '',
+                            request.url_root.rstrip('/') + url_for('platform.business', bid=bid), active)
+    return b, (admin['username'] if admin else '')
+
+
+@auth.route('/register/verify', methods=['GET', 'POST'])
+def register_verify():
+    """Type the 6-digit code that was e-mailed to the business that registered itself."""
+    bid = session.get('verify_bid')
+    p = core.get_platform()
+    b = p.execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone() if bid else None
+    if not b or b['approval'] != 'unverified':
+        session.pop('verify_bid', None)
+        return redirect(url_for('auth.login'))
+    if request.method == 'POST':
+        try:
+            if request.form.get('resend'):
+                notify.send_code(b)
+                flash(f"A new code was sent to {b['email']}.", 'ok')
+            elif notify.check_code(b, request.form.get('code', '')):
+                session.pop('verify_bid', None)
+                saas.log('signup_verified', b['email'], bid)
+                auto = saas.settings().get('signup_manual') != '1'
+                if auto:  # e-mail confirmed: active at once, the free trial starts today
+                    saas.approve(p, bid)
+                    saas.log('approve', 'automatic after e-mail code', bid)
+                b, username = _registered(bid, auto)
+                # plain text (not database text) so the sentences can be translated whole
+                return render_template('register_done.html', name=str(b['name']), username=str(username),
+                                       s=saas.settings(), active=auto, trial_days=str(saas.num('trial_days', 30)))
+        except core.RuleError as e:
+            flash(str(e), 'error')
+        return redirect(url_for('auth.register_verify'))
+    return render_template('register_verify.html', name=str(b['name']), email=str(b['email']), minutes=notify.CODE_MINUTES)
 
 
 @auth.route('/logout')
@@ -220,6 +288,26 @@ def app_response(data, path):
     return Response(data, mimetype=kind, headers={'Cache-Control': 'no-cache'})
 
 
+@auth.route('/help-text')
+@login_required
+def help_text():
+    """The Help pop-up's manual, fetched when Help is first opened. Its link carries the manual's change time,
+    language and add-ons (see help_src), so the browser keeps it and asks again only after a change."""
+    resp = make_response(render_template('_help_am.html' if g.lang == 'am' else '_help.html'))
+    if request.args.get('v'):
+        resp.headers['Cache-Control'] = 'private, max-age=31536000'
+    return resp
+
+
+def help_src():
+    name = '_help_am.html' if g.get('lang') == 'am' else '_help.html'
+    try:
+        v = int(os.path.getmtime(os.path.join(BASE_DIR, 'templates', name)))
+    except OSError:
+        v = 1
+    return url_for('auth.help_text', v=v, lang=g.get('lang', 'en'), p=int(core.addon('projects')))
+
+
 @auth.route('/manual')
 @login_required
 def manual():
@@ -284,8 +372,30 @@ def create_app(database=None, testing=False):
     core.init_platform(app.config['PLATFORM_DB'], app.config['DATABASE'], app.config['BACKUP_DIR'])
     pgdb.close_idle()  # no open connection is carried into the worker processes a host may fork from here
 
-    import admin, contacts, expenses, i18n, inventory, mizan_platform, products, projects, purchases, reports, sales
+    # Pages, CSS and scripts go out gzip-compressed (about a fifth of the size) to browsers that accept it:
+    # on a slow mobile or shared-hosting connection the download is most of the waiting.
+    # Registered before the translation step, so it runs after it (Flask runs these last-registered first).
+    @app.after_request
+    def compress(resp):
+        if (resp.status_code != 200 or 'gzip' not in request.headers.get('Accept-Encoding', '')
+                or resp.mimetype not in COMPRESS_TYPES or 'Content-Encoding' in resp.headers
+                or resp.is_streamed and not resp.direct_passthrough):
+            return resp
+        resp.direct_passthrough = False  # static files are sent as a file: read them in
+        data = resp.get_data()
+        if len(data) < 1024:
+            return resp
+        resp.set_data(gzip.compress(data, compresslevel=5))
+        resp.headers['Content-Encoding'] = 'gzip'
+        resp.vary.add('Accept-Encoding')
+        etag, weak = resp.get_etag()
+        if etag and not weak:  # same content, other bytes: a weak tag (a browser's re-check still gets 304)
+            resp.set_etag(etag, weak=True)
+        return resp
+
+    import admin, contacts, expenses, i18n, inventory, mizan_platform, products, projects, purchases, reports, sales, ui
     i18n.init_app(app)  # English / Amharic (lang/am.txt)
+    ui.init_app(app)  # icons on buttons (runs before the translation)
     for bp in (auth, reports.dash, admin.bp, contacts.bp, expenses.bp, inventory.bp, mizan_platform.bp, products.bp,
                projects.bp, purchases.bp, reports.bp, sales.bp):
         app.register_blueprint(bp)
@@ -325,7 +435,7 @@ def create_app(database=None, testing=False):
 
     app.jinja_env.filters.update(money=fmt_money, qty=fmt_qty, num=core.fmt_num, money_input=money_input, signed=core.fmt_signed)
     app.jinja_env.globals.update(csrf=csrf_field, once=once_field, can=can, setting=setting, kept=core.kept,
-                            units=core.units, addon=core.addon,
+                            units=core.units, addon=core.addon, help_src=help_src,
                             signup_open=lambda: saas.settings().get('self_signup') == '1')
 
     @app.context_processor

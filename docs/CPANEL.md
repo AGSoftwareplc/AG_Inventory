@@ -121,7 +121,9 @@ choose a backup `.db` file made on the PC.
 
 The host stops the app when nobody has used it for a few minutes and starts it again at the next visit, so
 the first page after a quiet spell is slower than the rest. Mizan starts in well under a second when nothing
-changed (it only checks every business after an update), and lets browsers keep the CSS, scripts and pictures. (On a VPS, the environment variable `AGINV_PG_KEEP` = `2`
+changed (it only checks every business after an update, with SQLite files as with PostgreSQL), and lets browsers
+keep the CSS, scripts and pictures. Pages, CSS and scripts are sent gzip-compressed (a page is about 6 KB instead of
+75 KB), and the Help manual is fetched only when Help is opened. (On a VPS, the environment variable `AGINV_PG_KEEP` = `2`
 also keeps database connections open between pages.) Three things in cPanel help too:
 
 1. **Keep the app awake.** cPanel → **Cron Jobs** → add a job *Once Per Five Minutes* (`*/5 * * * *`) with

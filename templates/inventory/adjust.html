@@ -3,8 +3,8 @@
 <div class="head"><h1>Adjust stock</h1><a class="btn light" href="{{ url_for('inventory.index') }}">Back to inventory</a></div>
 {% set add = mode == 'add' %}
 <div class="tabs" style="display:flex;gap:.4rem;margin-bottom:.6rem">
-  <a class="btn {{ '' if add else 'light' }}" href="{{ url_for('inventory.adjust', mode='add', pid=sel) }}">+ Add stock</a>
-  <a class="btn {{ 'light' if add else '' }}" href="{{ url_for('inventory.adjust', mode='remove', pid=sel) }}">− Deduct stock</a>
+  <a class="btn tab-add {{ '' if add else 'light' }}" href="{{ url_for('inventory.adjust', mode='add', pid=sel) }}">+ Add stock</a>
+  <a class="btn tab-deduct {{ 'light' if add else '' }}" href="{{ url_for('inventory.adjust', mode='remove', pid=sel) }}">− Deduct stock</a>
 </div>
 <form method="post" class="card">{{ csrf() }}<input type="hidden" name="mode" value="{{ mode }}">
 <h2 style="margin-top:0">{{ 'Add stock' if add else 'Deduct stock' }}</h2>
@@ -23,7 +23,7 @@
 </form>
 <h2>Recent adjustments</h2>
 <div class="card tablewrap" style="padding:0"><table><tr><th>Date</th><th>Product</th><th>Type</th><th class="n">Qty</th><th>Reason</th><th>User</th></tr>
-{% for m in recent %}<tr><td>{{ m.at }}</td><td>{{ m.name }}</td><td>{{ labels.get(m.move_type, m.move_type) }}</td><td class="n">{{ '+' if m.qty > 0 }}{{ m.qty|qty }} {{ m.unit }}</td><td>{{ m.reason }}</td><td>{{ m.username }}</td></tr>
+{% for m in recent %}<tr><td>{{ m.at }}</td><td>{{ m.name }}</td><td><span class="mv mv-{{ m.move_type }}">{{ labels.get(m.move_type, m.move_type) }}</span></td><td class="n">{{ '+' if m.qty > 0 }}{{ m.qty|qty }} {{ m.unit }}</td><td>{{ m.reason }}</td><td>{{ m.username }}</td></tr>
 {% else %}<tr><td colspan="6" class="muted">None yet.</td></tr>{% endfor %}</table></div>
 {% endblock %}
 {% block scripts %}<script>
