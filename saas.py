@@ -80,7 +80,12 @@ BUSINESS_COLUMNS = [
     ('address', "TEXT NOT NULL DEFAULT ''"),
     ('notes', "TEXT NOT NULL DEFAULT ''"),
     ('addon_projects', 'INTEGER NOT NULL DEFAULT 0'),  # paid add-on: projects, proposals and orders (off by default)
-    ('approval', "TEXT NOT NULL DEFAULT ''"),      # self-registered: 'pending' until approved, 'rejected'; '' = approved
+    ('approval', "TEXT NOT NULL DEFAULT ''"),      # self-registered: 'unverified' until the e-mail code is typed,
+                                                   # then 'pending' until approved, 'rejected'; '' = approved
+    ('verify_hash', "TEXT NOT NULL DEFAULT ''"),   # e-mail check of a self registration: hash of the 6-digit code
+    ('verify_sent_at', "TEXT NOT NULL DEFAULT ''"),  # when the last code was sent (ISO time)
+    ('verify_tries', 'INTEGER NOT NULL DEFAULT 0'),  # wrong codes typed since the last code was sent
+    ('verify_sends', 'INTEGER NOT NULL DEFAULT 0'),  # codes sent so far
 ]
 # paid add-ons a business can have on top of the subscription: key -> (name, setting with its price per month)
 ADDONS = {'projects': ('Projects & orders', 'addon_projects_price')}
@@ -91,7 +96,9 @@ SETTINGS = {
     'addon_projects_price': '0',    # Projects & orders add-on, extra per month (cents); 0 until the price is set
     'vat_rate': '15',
     'trial_days': '30',
-    'self_signup': '1',             # 1 = anyone can register a business on the login page (it waits for approval)
+    'self_signup': '1',             # 1 = anyone can register a business on the login page
+    'signup_manual': '0',           # 1 = each self registration waits for approval; 0 = active once its e-mail code
+                                    # is confirmed (without e-mail settings, registrations always wait for approval)
     'trial_grace_days': '0',        # days a business may keep working after its free trial (0 = read-only at once)
     'grace_days': '7',
     'due_soon_days': '7',
@@ -118,8 +125,8 @@ SETTING_LABELS = [
     ('company_vat_no', 'VAT registration number'), ('company_address', 'Company address'),
     ('company_phone', 'Company phone'), ('company_email', 'Company e-mail'),
 ]
-STATES = ['Waiting approval', 'Rejected', 'Trial', 'Active', 'Due soon', 'Grace', 'Read-only', 'Suspended', 'Deactivated', 'No end date']
-BADGE = {'Waiting approval': 'warn', 'Rejected': 'err', 'Trial': 'manual', 'Active': 'ok', 'No end date': 'ok', 'Due soon': 'warn', 'Grace': 'warn',
+STATES = ['Not verified', 'Waiting approval', 'Rejected', 'Trial', 'Active', 'Due soon', 'Grace', 'Read-only', 'Suspended', 'Deactivated', 'No end date']
+BADGE = {'Not verified': '', 'Waiting approval': 'warn', 'Rejected': 'err', 'Trial': 'manual', 'Active': 'ok', 'No end date': 'ok', 'Due soon': 'warn', 'Grace': 'warn',
          'Read-only': 'err', 'Suspended': 'err', 'Deactivated': ''}
 # pages a read-only business can still post to (log out, password, branch, pay, download a backup)
 READ_ONLY_ALLOWED = {'auth.login', 'auth.logout', 'auth.password', 'auth.switch_branch', 'admin.subscription',
@@ -134,7 +141,7 @@ def init(pcon, platform=None):
     for col, definition in BUSINESS_COLUMNS:
         if col not in have:
             pcon.execute(f'ALTER TABLE businesses ADD COLUMN {col} {definition}')
-            added = added or col not in ('addon_projects', 'approval')  # later columns: no reset
+            added = added or col not in ('addon_projects', 'approval') and not col.startswith('verify_')  # later columns: no reset
     if added:  # businesses that existed before subscriptions keep working as they did: no limits
         pcon.execute('UPDATE businesses SET max_users=0, max_branches=0, max_storage_mb=0 WHERE end_date IS NULL')
     if 'addon_projects' not in have:  # the add-on is new: businesses already using projects or orders keep them
@@ -219,6 +226,8 @@ def day(text):
 
 
 def state(b, today=None):
+    if b['approval'] == 'unverified':
+        return 'Not verified'
     if b['approval'] == 'pending':
         return 'Waiting approval'
     if b['approval'] == 'rejected':
@@ -256,6 +265,8 @@ def start_trial(pcon, business_id):
 
 def login_block(b):
     """Why nobody of this business may log in now (a message), or None."""
+    if b['approval'] == 'unverified':
+        return 'Confirm your e-mail first: type the code we sent you.'
     if b['approval'] == 'pending':
         return ('Your business registration is waiting for approval by AG Software PLC. '
                 'You can log in as soon as it is approved.')
@@ -562,14 +573,14 @@ def invoice_pdf(pay, b):
 def platform_settings_save(form):
     p = core.get_platform()
     for k in SETTINGS:
-        if k not in form and k not in ('price_includes_vat', 'self_signup'):
+        if k not in form and k not in ('price_includes_vat', 'self_signup', 'signup_manual'):
             continue
         v = form.get(k, '').strip()
         if k == 'price_month':
             v = str(core.parse_money(v, 'Price per month', allow_zero=False))
         elif k == 'addon_projects_price':
             v = str(core.parse_money(v or '0', 'Projects & orders add-on price'))
-        elif k in ('price_includes_vat', 'self_signup'):
+        elif k in ('price_includes_vat', 'self_signup', 'signup_manual'):
             v = '1' if v else '0'
         elif k == 'trial_days' and (not v.isdigit() or not 1 <= int(v) <= 365):
             raise RuleError('The free trial must be 1 to 365 days.')

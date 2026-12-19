@@ -6,11 +6,12 @@
   <h1><span>Mizan</span> <small>Smart Business</small></h1>
   <p class="tagline">Register your business</p>
   <p class="muted">Fill in the form. AG Software PLC checks it and activates your account, then you log in with the username and password you choose here. The free trial starts on the day it is activated.</p>
+  {% if verify %}<p class="muted">We send a 6-digit code to your e-mail to confirm it.</p>{% endif %}
   <form method="post" autocomplete="off">{{ csrf() }}
     <div class="grid">
       <div class="span2"><label>Business name *</label><input name="name" value="{{ f.name }}" required maxlength="80"></div>
       <div><label>Phone *</label><input name="phone" value="{{ f.phone }}" required inputmode="tel" maxlength="30"></div>
-      <div><label>E-mail</label><input name="email" type="email" value="{{ f.email }}" maxlength="80"></div>
+      <div><label>E-mail{{ ' *' if verify }}</label><input name="email" type="email" value="{{ f.email }}" maxlength="80" {{ 'required' if verify }}></div>
       <div><label>TIN</label><input name="tin" value="{{ f.tin }}" maxlength="30"></div>
       <div><label>City / address</label><input name="address" value="{{ f.address }}" maxlength="120"></div>
       <div class="span2"><label>Type of business, number of branches, anything we should know</label><input name="notes" value="{{ f.notes }}" maxlength="200"></div>

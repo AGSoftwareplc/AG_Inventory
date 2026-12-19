@@ -12,6 +12,7 @@ from flask import Blueprint, Flask, flash, g, redirect, render_template, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import core
+import notify
 import pgdb
 import saas
 from core import (BASE_DIR, audit, can, check_csrf, close_db, csrf_field, fmt_money, fmt_qty,
@@ -59,6 +60,11 @@ def login():
         if login and core.use_business(login['business_id']):
             u = get_db().execute('SELECT * FROM users WHERE username=?', (name,)).fetchone()
         if u and u['active'] and check_password_hash(u['password_hash'], request.form.get('password', '')):
+            if g.business['approval'] == 'unverified':  # registered but never typed the e-mail code
+                session.clear()
+                session['verify_bid'] = login['business_id']
+                flash(saas.login_block(g.business), 'error')
+                return redirect(url_for('auth.register_verify'))
             blocked = saas.login_block(g.business)  # waiting for approval, not approved or suspended
             if blocked:
                 flash(blocked, 'error')
@@ -113,7 +119,9 @@ def register():
         flash('Registration is closed. Please contact AG Software PLC to open an account.', 'error')
         return redirect(url_for('auth.login'))
     f = request.form
+    verify = notify.verify_on()
     if request.method == 'POST':
+        notify.remove_old_unverified()
         now, ip = time.time(), request.remote_addr
         with _fails_lock:
             recent = [t for t in _signups.get(ip, []) if now - t < 3600]
@@ -126,6 +134,9 @@ def register():
             name, phone, contact = f.get('name', '').strip(), f.get('phone', '').strip(), f.get('admin_name', '').strip()
             if not name or not phone or not contact:
                 raise core.RuleError('Business name, phone and your full name are required.')
+            email = f.get('email', '').strip()
+            if verify and ('@' not in email or '.' not in email.split('@')[-1]):
+                raise core.RuleError('Type your e-mail address: we send a code to it to confirm the registration.')
             if f.get('admin_password', '') != f.get('confirm', ''):
                 raise core.RuleError('The two passwords are not the same.')
             strong_password(f.get('admin_password', ''), f.get('admin_username', '').strip(), name)
@@ -133,17 +144,67 @@ def register():
             code = _signup_code(p, name)
             bid = core.create_business(name, code, f.get('admin_username', ''), contact, f.get('admin_password', ''),
                                        trial=False)
-            p.execute("UPDATE businesses SET approval='pending' WHERE id=?", (bid,))
+            p.execute('UPDATE businesses SET approval=? WHERE id=?', ('unverified' if verify else 'pending', bid))
             reg = {k: f.get(k, '') for k in ('phone', 'email', 'tin', 'address', 'notes')}
             core.save_registration(bid, dict(reg, name=name, code=code, contact=contact))
             saas.log('signup', f"{code} {name} ({f.get('admin_username', '').strip()}, {phone})", bid)
             with _fails_lock:
                 _signups.setdefault(ip, []).append(now)
+            if verify:  # the e-mail must be confirmed with a code before AG Software sees the registration
+                session['verify_bid'] = bid
+                try:
+                    notify.send_code(p.execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone())
+                except core.RuleError as e:
+                    flash(str(e), 'error')
+                return redirect(url_for('auth.register_verify'))
+            _registered(bid)
             return render_template('register_done.html', name=name, username=f.get('admin_username', '').strip(),
                                    s=saas.settings())
         except core.RuleError as e:
             flash(str(e), 'error')
-    return render_template('register.html', f=f, rules=PASSWORD_RULES)
+    return render_template('register.html', f=f, rules=PASSWORD_RULES, verify=verify)
+
+
+def _registered(bid, active=False):
+    """A registration is ready for approval (or active already): tell AG Software by e-mail (if set up)."""
+    b = core.get_platform().execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+    admin = core.get_platform().execute('SELECT username FROM logins WHERE business_id=? LIMIT 1',
+                                        (bid,)).fetchone()
+    notify.new_registration(bid, b['name'], b['code'], b['contact'], b['phone'], b['email'], b['address'],
+                            admin['username'] if admin else '',
+                            request.url_root.rstrip('/') + url_for('platform.business', bid=bid), active)
+    return b, (admin['username'] if admin else '')
+
+
+@auth.route('/register/verify', methods=['GET', 'POST'])
+def register_verify():
+    """Type the 6-digit code that was e-mailed to the business that registered itself."""
+    bid = session.get('verify_bid')
+    p = core.get_platform()
+    b = p.execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone() if bid else None
+    if not b or b['approval'] != 'unverified':
+        session.pop('verify_bid', None)
+        return redirect(url_for('auth.login'))
+    if request.method == 'POST':
+        try:
+            if request.form.get('resend'):
+                notify.send_code(b)
+                flash(f"A new code was sent to {b['email']}.", 'ok')
+            elif notify.check_code(b, request.form.get('code', '')):
+                session.pop('verify_bid', None)
+                saas.log('signup_verified', b['email'], bid)
+                auto = saas.settings().get('signup_manual') != '1'
+                if auto:  # e-mail confirmed: active at once, the free trial starts today
+                    saas.approve(p, bid)
+                    saas.log('approve', 'automatic after e-mail code', bid)
+                b, username = _registered(bid, auto)
+                # plain text (not database text) so the sentences can be translated whole
+                return render_template('register_done.html', name=str(b['name']), username=str(username),
+                                       s=saas.settings(), active=auto, trial_days=str(saas.num('trial_days', 30)))
+        except core.RuleError as e:
+            flash(str(e), 'error')
+        return redirect(url_for('auth.register_verify'))
+    return render_template('register_verify.html', name=str(b['name']), email=str(b['email']), minutes=notify.CODE_MINUTES)
 
 
 @auth.route('/logout')
