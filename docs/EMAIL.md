@@ -37,3 +37,11 @@ Click **Save and send a test e-mail** and check that inbox, and its spam folder 
   and type it again.
 - Port 465 blocked: choose **STARTTLS (port 587)** and port `587`.
 - Mail lands in spam: in cPanel → **Email Deliverability**, click **Repair** for appmizan.org (SPF/DKIM).
+
+## E-mail code for businesses that register
+
+With the mail server and mailbox filled in, *Businesses that register must confirm their e-mail with a
+6-digit code* is on by default. A business that registers types the code from its e-mail; then it is
+**active at once** (free trial starts) and you get the e-mail. Registrations never confirmed are removed
+after a day. To approve each one yourself instead, tick *Each registration waits for my approval* in
+Platform → Settings (Price, trial and limits).

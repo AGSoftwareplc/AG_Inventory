@@ -6,7 +6,8 @@
 <h2 style="margin-top:0">Price, trial and limits</h2><div class="grid">
 {% for k, label in labels %}{% if k == 'company_name' %}</div><h2>On invoices</h2><div class="grid">{% endif %}
 <div><label>{{ label }}</label><input name="{{ k }}" value="{{ s[k]|int|money_input if k == 'price_month' else s[k] }}" {{ 'inputmode=decimal' if k == 'price_month' else 'inputmode=numeric' if k in ('vat_rate','trial_days','trial_grace_days','grace_days','due_soon_days','max_users','max_branches','max_storage_mb') else '' }}></div>
-{% if k == 'trial_days' %}<div><label><input type="checkbox" name="self_signup" value="1" {{ 'checked' if s.self_signup == '1' }}> Businesses can register themselves on the login page (each one waits for your approval)</label></div>{% endif %}
+{% if k == 'trial_days' %}<div><label><input type="checkbox" name="self_signup" value="1" {{ 'checked' if s.self_signup == '1' }}> Businesses can register themselves on the login page</label></div>
+<div><label><input type="checkbox" name="signup_manual" value="1" {{ 'checked' if s.signup_manual == '1' }}> Each registration waits for my approval (when unticked, a business is active as soon as it confirms its e-mail code)</label></div>{% endif %}
 {% if k == 'trial_days' %}<div><label><input type="checkbox" name="apply_trial" value="1"> Also give the new trial length to businesses on trial now (counted from the day each one started)</label></div>{% endif %}
 {% if k == 'price_month' %}<div><label><input type="checkbox" name="price_includes_vat" value="1" {{ 'checked' if s.price_includes_vat == '1' }}> The price already includes VAT</label></div>{% endif %}
 {% endfor %}
@@ -19,6 +20,7 @@
 <form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="mail">
 <p class="muted" style="margin-top:0">Get an e-mail each time a business registers itself. Use a mailbox of your hosting, for example noreply@appmizan.org made in cPanel &gt; Email Accounts. No mail server of your own is needed.</p>
 <label><input type="checkbox" name="mail_on" value="1" {{ 'checked' if m.mail_on == '1' }}> Send me an e-mail for each new registration</label>
+<label><input type="checkbox" name="mail_verify" value="1" {{ 'checked' if m.mail_verify == '1' }}> Businesses that register must confirm their e-mail with a 6-digit code (only confirmed ones reach you)</label>
 <div class="grid">
 <div><label>Mail server (outgoing, SMTP)</label><input name="mail_host" value="{{ m.mail_host }}" placeholder="mail.appmizan.org" autocomplete="off"></div>
 <div><label>Port</label><input name="mail_port" value="{{ m.mail_port }}" inputmode="numeric"></div>

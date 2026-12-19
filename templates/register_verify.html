@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% block title %}Confirm your e-mail{% endblock %}{% block bodyclass %}loginpage{% endblock %}
+{% block content %}
+<div class="logincard">
+  <div class="loginlang">{% include '_lang.html' %}</div>
+  <img src="{{ url_for('static', filename='ag-mark.png') }}" alt="AG Software" class="loginlogo">
+  <h1><span>Mizan</span> <small>Smart Business</small></h1>
+  <p class="tagline">Confirm your e-mail</p>
+  <p>We sent a 6-digit code to {{ email }}. Type it here to finish the registration of {{ name }}.</p>
+  <p class="muted">The code works for {{ minutes }} minutes. Not in the inbox? Look in the spam folder.</p>
+  <form method="post" autocomplete="off">{{ csrf() }}
+    <label>Code</label><input name="code" inputmode="numeric" maxlength="7" pattern="[0-9 ]*" autofocus required autocomplete="one-time-code">
+    <button class="big" style="width:100%;margin-top:1rem">Confirm</button>
+  </form>
+  <form method="post" style="margin-top:.6rem">{{ csrf() }}<button name="resend" value="1" class="light small">Send a new code</button></form>
+  <p class="loginfoot">Wrong e-mail address? Register again after a day, or call AG Software PLC. · <a href="{{ url_for('auth.login') }}">Log in</a></p>
+</div>
+{% endblock %}

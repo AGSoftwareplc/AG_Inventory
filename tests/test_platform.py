@@ -583,3 +583,80 @@ class RegistrationMailTest(unittest.TestCase):
         self.assertIn(b'fill in the mail server', r.data)
         r = self.post('/platform/settings', dict(self.MAIL, mail_port='abc'), follow_redirects=True)
         self.assertIn(b'mail port', r.data)
+
+
+class RegistrationCodeTest(RegistrationMailTest):
+    """A business that registers itself confirms its e-mail with a 6-digit code; then it is active at once."""
+    test_settings_test_mail_and_registration_mail = test_mail_failure_never_breaks_registration = None
+    test_mail_off_or_incomplete = None
+
+    def setUp(self):
+        RegistrationMailTest.setUp(self)
+        self.sent = self.fake_smtp()
+        self.post('/platform/settings', dict(self.MAIL, mail_verify='1'))
+
+    def code(self):
+        import re
+        return re.search(r'\b(\d{6})\b', self.sent[-1][3]).group(1)
+
+    def test_code_then_active_and_owner_told(self):
+        r = self.register(email='')
+        self.assertIn(b'Type your e-mail address', r.data)
+        r = self.register()
+        self.assertEqual(r.status_code, 302)
+        to, subject, _ = self.sent[-1][1:]
+        self.assertEqual(to, 'selam@example.com')
+        self.assertTrue(subject.startswith('Your Mizan code'))
+        self.assertEqual(self.biz(2)['approval'], 'unverified')
+        self.assertEqual(PlatformTest.state(self, self.biz(2)), 'Not verified')
+        self.assertIn(b'selam@example.com', self.c.get('/register/verify').data)
+        n_owner = sum(1 for m in self.sent if m[0] == 'msg' and m[1] == 'info@agsoftware.example')
+        self.assertEqual(n_owner, 0)  # AG Software hears nothing before the e-mail is confirmed
+        wrong = '000000' if self.code() != '000000' else '111111'
+        r = self.post('/register/verify', {'code': wrong}, follow_redirects=True)
+        self.assertIn(b'Wrong code. 4 tries left.', r.data)
+        r = self.post('/register/verify', {'code': self.code()})
+        self.assertIn(b'registered and active', r.data)
+        b = self.biz(2)
+        self.assertEqual((b['approval'], b['trial']), ('', 1))
+        self.assertEqual(self.sent[-1][1:3], ('info@agsoftware.example', 'New Mizan business: Selam Shop'))
+        PlatformTest.shop_login(self, 'selam', 'Tena#2026yes')
+
+    def test_manual_approval_setting_resend_and_login_redirect(self):
+        self.post('/platform/settings', {'what': 'settings', 'trial_days': '30', 'self_signup': '1', 'signup_manual': '1'})
+        self.register()
+        first = self.code()
+        r = self.post('/register/verify', {'resend': '1'}, follow_redirects=True)
+        self.assertIn(b'Wait a minute', r.data)
+        self.set_old_send(2)
+        r = self.post('/register/verify', {'resend': '1'}, follow_redirects=True)
+        self.assertIn(b'A new code was sent', r.data)
+        r = self.post('/register/verify', {'code': first}, follow_redirects=True)  # the old code no longer works
+        self.assertIn(b'Wrong code', r.data)
+        # logging in before confirming leads back to the code page
+        self.c.get('/logout')
+        r = self.post('/login', {'username': 'selam', 'password': 'Tena#2026yes'})
+        self.assertIn('/register/verify', r.headers['Location'])
+        r = self.post('/register/verify', {'code': self.code()})
+        self.assertIn(b'waiting for approval', r.data)
+        self.assertEqual(self.biz(2)['approval'], 'pending')
+        self.assertEqual(self.sent[-1][2], 'New Mizan registration: Selam Shop')
+
+    def test_never_confirmed_is_removed_after_a_day(self):
+        self.register()
+        con = self.platform()
+        con.execute("UPDATE businesses SET created_at='2000-01-01 00:00:00' WHERE id=2")
+        con.close()
+        self.register(name='Other Shop', admin_username='other', phone='0922')
+        self.assertIsNone(self.biz(2))
+        self.assertEqual(self.biz(3)['approval'], 'unverified')
+        self.register()  # the username is free again
+        self.assertEqual(self.biz(4)['name'], 'Selam Shop')
+
+    def set_old_send(self, bid):
+        con = self.platform()
+        con.execute("UPDATE businesses SET verify_sent_at='2000-01-01T00:00:00' WHERE id=?", (bid,))
+        con.close()
+
+    def biz(self, bid):
+        return PlatformTest.biz(self, bid)
