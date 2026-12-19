@@ -18,7 +18,7 @@
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register("{{ url_for('auth.service_worker') }}").catch(() => {}));</script>
 </head>
 {% set ep = request.endpoint or '' %}
-<body class="{{ 'app' if g.user else '' }} {% block bodyclass %}{% endblock %}">
+{% set sec = namespace(key='', icon='') %}
 {% if g.user %}
 {# Side menu in the order of daily work: sell, buy, keep stock, money, administration.
    Each group has its own colour (see .g-* in style.css) and folds open/shut; the whole menu can shrink to icons. #}
@@ -60,6 +60,12 @@
     ('admin.users', 'Users, settings & backup', g.user.role == 'Administrator', ep.startswith('admin.'), '', '⚙️'),
   ]),
 ] %}
+{# the page's area (menu group): its colour marks the page (thin line, title bar, main buttons), see .sec-* in style.css #}
+{% for title, key, items in menu %}{% for it in items %}{% if it[3] %}{% set sec.key = key %}{% set sec.icon = it[5] %}{% endif %}{% endfor %}{% endfor %}
+{% if ep == 'sales.pos' %}{% set sec.key = 'selling' %}{% endif %}
+{% endif %}
+<body class="{{ 'app' if g.user else '' }} {{ 'sec-' ~ (sec.key or 'main') if g.user }} {% block bodyclass %}{% endblock %}"{% if sec.icon %} style="--pic: '{{ sec.icon }}'"{% endif %}>
+{% if g.user %}
 <script>try { if (localStorage.getItem('navMini') === '1') document.body.classList.add('mini'); } catch (e) {}</script>
 <header class="top">
   <label for="navtoggle" class="burger" aria-label="Menu">☰</label>
@@ -184,6 +190,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'F1') { e.prev
 </script>
 {% endif %}
 <script src="{{ url_for('static', filename='autosave.js') }}"></script>
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
