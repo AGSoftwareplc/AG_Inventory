@@ -440,3 +440,124 @@ dialog#help { box-shadow: none; border: 1px solid var(--line); }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .loginreg { margin: .9rem 0 0; text-align: center; }
 @media (max-width: 600px) { .regcard .grid { grid-template-columns: 1fr; } .regcard .span2 { grid-column: auto; } }
+
+/* Activity colours and clearer buttons (2026-12-19). One solid colour per area of work, the same as its menu group:
+   a thin line under the top bar, a bar beside the page title with the page's menu icon, and the page's main buttons.
+   Flat colours only on white: no tinted fills, gradients or shadows. */
+body.app { --ac: var(--brand); --ac-dark: var(--brand-dark); }
+body.sec-selling { --ac: #13795b; --ac-dark: #0e5e46; }
+body.sec-buying { --ac: #b45309; --ac-dark: #8f4207; }
+body.sec-stock { --ac: #1d63b8; --ac-dark: #174f93; }
+body.sec-money { --ac: #6d3fc8; --ac-dark: #5631a0; }
+body.sec-projects { --ac: #0e7490; --ac-dark: #0b5c72; }
+body.sec-admin { --ac: #475569; --ac-dark: #334155; }
+.side .g-buying { --gc: #b45309; }
+.tile.t-buy { --tc: #b45309; }
+body.app .top::after { background: var(--ac); }
+/* page title: coloured bar + the page's menu icon */
+body.app main .head h1, body.app main > h1:first-child, body.app main > .flash + h1 {
+  border-left: 4px solid var(--ac); padding-left: .55rem; line-height: 1.25; }
+body.app[style*="--pic"] main .head h1::before, body.app[style*="--pic"] main > h1:first-child::before,
+body.app[style*="--pic"] main > .flash + h1::before { content: var(--pic); margin-right: .45rem; font-size: .9em; }
+.card > h2:first-child, .card > form > h2:first-child { color: var(--ac); }
+/* buttons: filled = the main action (area colour); outline = other actions; grey outline = Cancel / Back / Close */
+main .btn, main button { background: var(--ac); border-color: var(--ac); }
+main .btn:hover, main button:hover { background: var(--ac-dark); border-color: var(--ac-dark); }
+main .btn.light, main button.light { background: #fff; color: var(--ac); border-color: var(--ac); }
+main .btn.light:hover, main button.light:hover { background: #fff; color: var(--ac-dark); border-color: var(--ac-dark); text-decoration: none; }
+.btn.neutral, button.neutral, main .btn.neutral, main button.neutral { background: #fff; color: #475569; border-color: #c3ccd5; font-weight: 500; }
+.btn.neutral:hover, button.neutral:hover, main .btn.neutral:hover, main button.neutral:hover { background: #fff; color: var(--text); border-color: #8a96a3; }
+main .btn.danger, main button.danger { background: var(--err); border-color: var(--err); color: #fff; }
+main .btn.danger:hover, main button.danger:hover { background: #8f1d17; border-color: #8f1d17; }
+/* search / filter buttons are secondary: outline, so the page's main action stays the only filled button */
+main .filters button, main .dashbar button, main form.find button { background: #fff; color: var(--ac); border-color: var(--ac); }
+main .filters button:hover, main .dashbar button:hover { background: #fff; color: var(--ac-dark); border-color: var(--ac-dark); }
+main button.x, main button.x:hover, main button.pin, main button.pin:hover, main button.pweye, main button.pweye:hover { background: none; border: 0; }
+main button.pweye:hover { background: #eef1f5; }
+.bi { display: inline-block; min-width: 1em; text-align: center; font-weight: 400; }
+/* rows of tabs (Adjust stock: Add / Deduct): an underlined tab instead of two buttons */
+main .tabs { border-bottom: 1px solid var(--line); gap: 0 !important; margin-bottom: .8rem !important; }
+main .tabs .btn, main .tabs .btn.light { background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0;
+  color: var(--muted); padding: .45rem .9rem; margin-bottom: -1px; }
+main .tabs .btn:not(.light) { color: var(--ac); border-bottom-color: var(--ac); }
+main .tabs .btn:hover { background: none; color: var(--ac-dark); }
+/* long hint lines fold to one line with "More ▾" (static/ui.js) */
+.clamp { display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 0; }
+main button.morebtn, main button.morebtn:hover { background: none; border: 0; color: var(--ac); padding: 0; font-size: .85rem; font-weight: 600;
+  margin: .1rem 0 .6rem; }
+@media print { .clamp { display: block; -webkit-line-clamp: unset; } .morebtn { display: none; } }
+/* phones: filters two per row instead of one long column */
+@media (max-width: 600px) {
+  .filters { gap: .4rem; }
+  .filters > div, .filters > div.grow { flex: 1 1 calc(50% - .4rem); min-width: 0; }
+  .filters > div:has(> button), .filters > div:has(> .btn) { flex: 0 0 auto !important; }
+  .filters > div.grow:has(+ div > button) { flex: 1 1 50%; }
+  .filters.find > div.grow { flex-basis: 100%; }
+  .filters label { font-size: .78rem; }
+  .dashbar > div { flex: 1 1 calc(50% - .8rem); }
+  body.app main .head h1 { font-size: 1.15rem; }
+}
+/* Reports page: each report card in the colour of its area of work */
+.rcard { border-top: 3px solid var(--rc, var(--line)); }
+.rcard[data-cat=sales], .rcard[data-cat=customers] { --rc: #13795b; } .rcard[data-cat=purchases] { --rc: #b45309; }
+.rcard[data-cat=inventory], .rcard[data-cat=stock] { --rc: #1d63b8; } .rcard[data-cat=money] { --rc: #6d3fc8; }
+.rcard[data-cat=branch] { --rc: #475569; } .rcard[data-cat=projects] { --rc: #0e7490; }
+.rcard > h2:first-child { color: var(--rc, var(--text)); }
+.rcard.rmine { border-top: 1px solid var(--line); } .rcard.rmine > h2:first-child { color: var(--ac); }
+/* Button colour by what it does (class act-* from ui.py): create / save green, delete / undo red, edit yellow,
+   print / export blue, search outline, Cancel / Back grey. Filled = main action, outline (.light) = other actions. */
+main .act-ok { --bc: #1e7b45; --bd: #155c33; --bt: #fff; }
+main .act-del { --bc: #b3261e; --bd: #8f1d17; --bt: #fff; }
+main .act-edit { --bc: #f2b705; --bd: #d9a300; --bt: #1d2630; --bl: #8a5a00; }
+main .act-out { --bc: #1a56db; --bd: #1443b5; --bt: #fff; }
+main :is(.btn, button):is(.act-ok, .act-del, .act-edit, .act-out) { background: var(--bc); border-color: var(--bc); color: var(--bt); }
+main :is(.btn, button):is(.act-ok, .act-del, .act-edit, .act-out):hover { background: var(--bd); border-color: var(--bd); color: var(--bt); }
+main :is(.btn, button).light:is(.act-ok, .act-del, .act-edit, .act-out),
+main :is(.btn, button).light:is(.act-ok, .act-del, .act-edit, .act-out):hover { background: #fff; color: var(--bl, var(--bc)); border-color: var(--bl, var(--bc)); }
+main :is(.btn, button).act-find, main :is(.btn, button).act-find:hover { background: #fff; color: #1d2630; border-color: #8a96a3; }
+/* tabs keep their underline look whatever the button's action */
+main .tabs .btn, main .tabs .btn:hover { background: none !important; border: 0 !important; border-bottom: 3px solid transparent !important; color: var(--muted) !important; }
+main .tabs .btn:not(.light) { color: var(--ac) !important; border-bottom-color: var(--ac) !important; }
+td .btn.small { padding: .1rem .5rem; font-size: .8rem; }
+main .act-draft { --bc: #475569; --bd: #334155; --bt: #fff; }
+main :is(.btn, button).act-draft { background: var(--bc); border-color: var(--bc); color: var(--bt); }
+main :is(.btn, button).act-draft:hover { background: var(--bd); border-color: var(--bd); }
+main :is(.btn, button).light.act-draft, main :is(.btn, button).light.act-draft:hover { background: #fff; color: var(--bc); border-color: var(--bc); }
+/* Adjust stock tabs: Add = green, Deduct = red */
+main .tabs .btn.tab-add:not(.light) { color: #1e7b45 !important; border-bottom-color: #1e7b45 !important; }
+main .tabs .btn.tab-deduct:not(.light) { color: #b3261e !important; border-bottom-color: #b3261e !important; }
+/* Stock movement types: each its own colour (text + a short bar before it, no fill), the same on every list */
+.mv { --mc: #475569; color: var(--mc); font-weight: 600; white-space: nowrap; border-left: 4px solid var(--mc); padding-left: .4rem; }
+.mv-purchase { --mc: #1e7b45; } .mv-sale { --mc: #1d4ed8; } .mv-damaged { --mc: #b3261e; } .mv-expired { --mc: #9a3412; }
+.mv-lost { --mc: #be185d; } .mv-correction { --mc: #475569; } .mv-stocktake { --mc: #4d7c0f; }
+.mv-sale_return { --mc: #0e7490; } .mv-purchase_return { --mc: #b45309; } .mv-sale_cancel { --mc: #64748b; }
+.mv-opening, .mv-batch_open { --mc: #6d28d9; } .mv-transfer_out, .mv-transfer_in { --mc: #0369a1; } .mv-transfer_cancel { --mc: #64748b; }
+.mv-project_issue { --mc: #c2410c; } .mv-issue_return { --mc: #0d9488; }
+.mvlegend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .82rem; margin: 0 0 .7rem; }
+@media print { .mv { color: inherit; } }
+/* Help / user manual by category, in the colours of the areas of work */
+.c-main { --hc: #1a56db; } .c-selling { --hc: #13795b; } .c-projects { --hc: #0e7490; } .c-buying { --hc: #b45309; }
+.c-stock { --hc: #1d63b8; } .c-money { --hc: #6d3fc8; } .c-admin { --hc: #475569; }
+section[data-cat=main] { --hc: #1a56db; } section[data-cat=selling] { --hc: #13795b; } section[data-cat=projects] { --hc: #0e7490; }
+section[data-cat=buying] { --hc: #b45309; } section[data-cat=stock] { --hc: #1d63b8; } section[data-cat=money] { --hc: #6d3fc8; }
+section[data-cat=admin] { --hc: #475569; }
+.helptext section[data-cat] h2, .manual section[data-cat] h2 { color: var(--hc); border-left: 4px solid var(--hc); padding-left: .5rem; }
+.helptext h3, .manual h3 { font-size: .98rem; margin: 1rem 0 .3rem; }
+.hpurpose { border-left: 3px solid var(--hc, var(--brand)); padding: .1rem 0 .1rem .6rem; margin: .2rem 0 .8rem; }
+.hpurpose b { color: var(--hc, var(--brand)); }
+.helpnav .hcat { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--hc);
+  padding: .55rem .6rem .15rem; border-top: 1px solid var(--line); margin-top: .2rem; }
+.helpnav .hcat:first-child { border-top: 0; margin-top: 0; }
+.helpnav button[class*="c-"] { border-left: 3px solid transparent; border-radius: 0 6px 6px 0; }
+.helpnav button[class*="c-"].on { color: var(--hc); background: #eef1f5; border-left-color: var(--hc); }
+.hcols { list-style: none; padding: 0; } .hcols li { margin-bottom: .45rem; }
+.hc { display: inline-block; width: 1.4rem; height: .7rem; background: var(--c); border-radius: 3px; margin-right: .5rem; vertical-align: middle; }
+.hb { display: inline-block; padding: .1rem .55rem; border-radius: 6px; background: var(--c); color: #fff; font-weight: 600; font-size: .85rem; margin-right: .2rem; }
+.hb.dark { color: #1d2630; } .hb.line { background: #fff; color: #1d2630; border: 1px solid #8a96a3; }
+.hm { display: inline-block; color: var(--c); border-left: 4px solid var(--c); padding-left: .35rem; font-weight: 600; font-size: .88rem; margin-right: .5rem; }
+.mtoc { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .8rem; margin-bottom: 1.2rem; }
+.mtoc > div { border-top: 3px solid var(--hc); padding-top: .3rem; }
+.mtoc b { display: block; color: var(--hc); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; margin-bottom: .2rem; }
+.mtoc a { display: block; font-size: .9rem; padding: .1rem 0; }
+@media print { .hb, .hc, .hm, .hcat { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .mtoc { display: none; } }
+@media (max-width: 900px) { .helpnav .hcat { display: none; } }

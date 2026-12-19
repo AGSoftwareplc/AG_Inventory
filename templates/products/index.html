@@ -18,7 +18,7 @@
   <td class="n">{{ p.stock|qty }} {{ p.unit }}</td>
   <td class="n">{{ p.price|money }}</td>
   {% if can('reports') %}<td class="n{{ ' vneg' if p.avg_cost|round > p.price }}"{% if p.avg_cost|round > p.price %} title="Cost above the selling price"{% endif %}>{{ p.avg_cost|money }}</td>{% endif %}
-  <td class="n">{% if can('products') %}<a href="{{ url_for('products.edit', pid=p.id) }}">Edit</a>{% endif %}</td>
+  <td class="n">{% if can('products') %}<a class="btn light small" href="{{ url_for('products.edit', pid=p.id) }}">Edit</a>{% endif %}</td>
 </tr>
 {% else %}<tr><td colspan="7" class="muted">No products found.</td></tr>{% endfor %}
 </table></div>

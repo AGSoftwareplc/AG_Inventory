@@ -390,8 +390,9 @@ def create_app(database=None, testing=False):
             resp.set_etag(etag, weak=True)
         return resp
 
-    import admin, contacts, expenses, i18n, inventory, mizan_platform, products, projects, purchases, reports, sales
+    import admin, contacts, expenses, i18n, inventory, mizan_platform, products, projects, purchases, reports, sales, ui
     i18n.init_app(app)  # English / Amharic (lang/am.txt)
+    ui.init_app(app)  # icons on buttons (runs before the translation)
     for bp in (auth, reports.dash, admin.bp, contacts.bp, expenses.bp, inventory.bp, mizan_platform.bp, products.bp,
                projects.bp, purchases.bp, reports.bp, sales.bp):
         app.register_blueprint(bp)
