@@ -15,6 +15,23 @@
 </div><div class="actions"><button>Save settings</button></div></form>
 <p class="muted">Every new business starts on the free trial. A new trial length applies to businesses registered from now on; tick the box above to give it to the businesses on trial now as well. When a trial ends, the business keeps working for the days set above, then becomes read-only until it pays. Price changes apply to the next payment of every business without its own price. A business's own price is set on its page.</p>
 
+<h2 id="mail">E-mail for new registrations</h2>
+<form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="mail">
+<p class="muted" style="margin-top:0">Get an e-mail each time a business registers itself. Use a mailbox of your hosting, for example noreply@appmizan.org made in cPanel &gt; Email Accounts. No mail server of your own is needed.</p>
+<label><input type="checkbox" name="mail_on" value="1" {{ 'checked' if m.mail_on == '1' }}> Send me an e-mail for each new registration</label>
+<div class="grid">
+<div><label>Mail server (outgoing, SMTP)</label><input name="mail_host" value="{{ m.mail_host }}" placeholder="mail.appmizan.org" autocomplete="off"></div>
+<div><label>Port</label><input name="mail_port" value="{{ m.mail_port }}" inputmode="numeric"></div>
+<div><label>Security</label><select name="mail_security">{% for k, label in security %}<option value="{{ k }}" {{ 'selected' if m.mail_security == k }}>{{ label }}</option>{% endfor %}</select></div>
+<div><label>Mailbox (username)</label><input name="mail_user" value="{{ m.mail_user }}" placeholder="noreply@appmizan.org" autocomplete="off"></div>
+<div><label>Mailbox password {% if m.mail_password %}(saved; leave empty to keep it){% endif %}</label><input name="mail_password" type="password" autocomplete="new-password"></div>
+<div><label>From (empty = the mailbox)</label><input name="mail_from" value="{{ m.mail_from }}"></div>
+<div style="grid-column:1/-1"><label>Send to (your organizational e-mail; several separated by commas)</label><input name="mail_to" value="{{ m.mail_to }}" placeholder="info@agsoftware.com"></div>
+</div>
+<div class="actions"><button>Save e-mail settings</button> <button name="test" value="1" class="light">Save and send a test e-mail</button></div>
+{% if last_mail %}<p class="muted">Last e-mail: {{ last_mail.at[:16] }} · <span class="badge {{ 'ok' if last_mail.action == 'mail_sent' else 'err' }}">{{ 'Sent' if last_mail.action == 'mail_sent' else 'Failed' }}</span> {{ last_mail.details }}</p>{% endif %}
+</form>
+
 <h2>Platform administrators</h2>
 <div class="card tablewrap" style="padding:0"><table><tr><th>Username</th><th>Name</th><th>Last login</th><th>Status</th><th></th></tr>
 {% for a in admins %}<tr><td>{{ a.username }}</td><td>{{ a.full_name }}</td><td>{{ (a.last_login or '')[:16] }}</td><td><span class="badge {{ 'ok' if a.active else 'err' }}">{{ 'Active' if a.active else 'Off' }}</span></td>

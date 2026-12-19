@@ -1613,3 +1613,32 @@ Password * = የይለፍ ቃል *
 At least 10 characters, with a capital letter, a small letter, a number and a symbol (such as ! @ # $). It must not contain the username or the business name. = ቢያንስ 10 ቁምፊዎች፣ አንድ ትልቅ ፊደል፣ አንድ ትንሽ ፊደል፣ አንድ ቁጥር እና አንድ ምልክት (እንደ ! @ # $) ያለው። የተጠቃሚ ስሙን ወይም የንግዱን ስም መያዝ የለበትም።
 The password is too weak. {} = የይለፍ ቃሉ ደካማ ነው። {}
 The password is too easy to guess. {} = የይለፍ ቃሉ በቀላሉ የሚገመት ነው። {}
+
+# ---- Mizan Platform: e-mail for new registrations (notify.py)
+E-mail for new registrations = ለአዲስ ምዝገባዎች ኢሜይል
+Get an e-mail each time a business registers itself. Use a mailbox of your hosting, for example noreply@appmizan.org made in cPanel > Email Accounts. No mail server of your own is needed. = አንድ ንግድ ራሱን ባስመዘገበ ቁጥር ኢሜይል ያግኙ። የሆስቲንግዎን የኢሜይል ሳጥን ይጠቀሙ፣ ለምሳሌ በcPanel > Email Accounts የተፈጠረ noreply@appmizan.org። የራስዎ የኢሜይል ሰርቨር አያስፈልግም።
+Send me an e-mail for each new registration = ለእያንዳንዱ አዲስ ምዝገባ ኢሜይል ይላክልኝ
+Mail server (outgoing, SMTP) = የኢሜይል ሰርቨር (የሚወጣ፣ SMTP)
+Port = ፖርት
+Security = ደህንነት
+SSL (port 465) = SSL (ፖርት 465)
+STARTTLS (port 587) = STARTTLS (ፖርት 587)
+None (port 25) = የለም (ፖርት 25)
+Mailbox (username) = የኢሜይል ሳጥን (የተጠቃሚ ስም)
+Mailbox password = የኢሜይል ሳጥኑ የይለፍ ቃል
+Mailbox password (saved; leave empty to keep it) = የኢሜይል ሳጥኑ የይለፍ ቃል (ተቀምጧል፤ ለማቆየት ባዶ ይተዉት)
+From (empty = the mailbox) == ላኪ (ባዶ = የኢሜይል ሳጥኑ)
+Send to (your organizational e-mail; several separated by commas) = ተቀባይ (የድርጅትዎ ኢሜይል፤ ብዙ ከሆኑ በኮማ ይለዩ)
+Save e-mail settings = የኢሜይል ቅንብሮችን አስቀምጥ
+Save and send a test e-mail = አስቀምጥና የሙከራ ኢሜይል ላክ
+Last e-mail: {} · = የመጨረሻው ኢሜይል፦ {} ·
+Failed = አልተሳካም
+{} new = {} አዲስ
+E-mail settings saved. = የኢሜይል ቅንብሮች ተቀምጠዋል።
+Test e-mail sent to {}. Check that inbox (and its spam folder). = የሙከራ ኢሜይል ወደ {} ተልኳል። ያንን የገቢ ሳጥን (እና የስፓም አቃፊውን) ይመልከቱ።
+The test e-mail could not be sent: {} = የሙከራ ኢሜይሉ ሊላክ አልቻለም፦ {}
+The mail port must be a number such as 465 or 587. = የኢሜይል ፖርቱ እንደ 465 ወይም 587 ያለ ቁጥር መሆን አለበት።
+Write full e-mail addresses, such as noreply@appmizan.org. = ሙሉ የኢሜይል አድራሻዎችን ይጻፉ፣ ለምሳሌ noreply@appmizan.org።
+Write full e-mail addresses in "Send to", separated by commas. = በ"ተቀባይ" ውስጥ ሙሉ የኢሜይል አድራሻዎችን በኮማ ለይተው ይጻፉ።
+To send e-mails, fill in the mail server, the mailbox and "Send to". = ኢሜይል ለመላክ የኢሜይል ሰርቨሩን፣ የኢሜይል ሳጥኑን እና "ተቀባይ"ን ይሙሉ።
+The e-mail settings are not complete. = የኢሜይል ቅንብሮቹ ያልተሟሉ ናቸው።

@@ -12,6 +12,7 @@ from flask import Blueprint, Flask, flash, g, redirect, render_template, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import core
+import notify
 import pgdb
 import saas
 from core import (BASE_DIR, audit, can, check_csrf, close_db, csrf_field, fmt_money, fmt_qty,
@@ -137,6 +138,9 @@ def register():
             reg = {k: f.get(k, '') for k in ('phone', 'email', 'tin', 'address', 'notes')}
             core.save_registration(bid, dict(reg, name=name, code=code, contact=contact))
             saas.log('signup', f"{code} {name} ({f.get('admin_username', '').strip()}, {phone})", bid)
+            notify.new_registration(bid, name, code, contact, phone, reg['email'].strip(), reg['address'].strip(),
+                                    f.get('admin_username', '').strip(),
+                                    request.url_root.rstrip('/') + url_for('platform.business', bid=bid))
             with _fails_lock:
                 _signups.setdefault(ip, []).append(now)
             return render_template('register_done.html', name=name, username=f.get('admin_username', '').strip(),

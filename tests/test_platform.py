@@ -493,3 +493,93 @@ class SelfRegistrationTest(unittest.TestCase):
         r = self.register()
         self.assertEqual(r.status_code, 302)
         self.assertIsNone(self.biz(2))
+
+
+class RegistrationMailTest(unittest.TestCase):
+    """Mizan Platform e-mails AG Software when a business registers itself (notify.py)."""
+    tearDown, post, plogin, platform = PlatformTest.tearDown, PlatformTest.post, PlatformTest.plogin, PlatformTest.platform
+
+    def setUp(self):
+        import app as app_module
+        app_module._signups.clear()  # the 5-an-hour limit counts registrations made by other tests
+        PlatformTest.setUp(self)
+    register = SelfRegistrationTest.register
+    FORM = SelfRegistrationTest.FORM
+    MAIL = {'what': 'mail', 'mail_on': '1', 'mail_host': 'mail.appmizan.org', 'mail_port': '465',
+            'mail_security': 'ssl', 'mail_user': 'noreply@appmizan.org', 'mail_password': 'Secret#1',
+            'mail_to': 'info@agsoftware.example'}
+
+    def fake_smtp(self, fail=False):
+        sent = []
+
+        class Fake:
+            def __init__(self, host, port, timeout=None, context=None):
+                if fail:
+                    raise OSError('connection refused')
+                self.host = host
+
+            def login(self, user, pw):
+                sent.append(('login', user, pw))
+
+            def send_message(self, msg):
+                sent.append(('msg', msg['To'], msg['Subject'], msg.get_content()))
+
+            def quit(self):
+                pass
+        from unittest import mock
+        p = mock.patch('notify.smtplib.SMTP_SSL', Fake)
+        p.start()
+        self.addCleanup(p.stop)
+        return sent
+
+    def log(self, action):
+        con = self.platform()
+        try:
+            return con.execute('SELECT * FROM platform_log WHERE action=? ORDER BY id DESC', (action,)).fetchone()
+        finally:
+            con.close()
+
+    def test_settings_test_mail_and_registration_mail(self):
+        sent = self.fake_smtp()
+        self.post('/platform/settings', self.MAIL)
+        page = self.c.get('/platform/settings').data.decode()
+        self.assertIn('mail.appmizan.org', page)
+        self.assertNotIn('Secret#1', page)  # the password is never shown back
+        self.assertIn('saved; leave empty to keep it', page)
+        # saving again with the password box empty keeps the password; the test e-mail uses it
+        r = self.post('/platform/settings', dict(self.MAIL, mail_password='', test='1'), follow_redirects=True)
+        self.assertIn(b'Test e-mail sent', r.data)
+        self.assertEqual(sent[0], ('login', 'noreply@appmizan.org', 'Secret#1'))
+        self.assertEqual(sent[1][2], 'Mizan test e-mail')
+        # a business registers itself: AG Software gets an e-mail with its details and a link
+        r = self.register()
+        self.assertIn(b'waiting for approval', r.data)
+        to, subject, body = sent[-1][1:]
+        self.assertEqual((to, subject), ('info@agsoftware.example', 'New Mizan registration: Selam Shop'))
+        self.assertIn('0911223344', body)
+        self.assertIn('/platform/businesses/2', body)
+        self.assertTrue(self.log('mail_sent'))
+        # the Dashboard link shows how many wait
+        self.plogin('admin', 'admin123')
+        self.assertIn(b'1 new</span>', self.c.get('/platform/payments').data)
+
+    def test_mail_failure_never_breaks_registration(self):
+        self.post('/platform/settings', self.MAIL)
+        self.fake_smtp(fail=True)
+        r = self.register()
+        self.assertIn(b'waiting for approval', r.data)
+        self.assertIn('connection refused', self.log('mail_failed')['details'])
+        self.plogin('admin', 'admin123')
+        r = self.post('/platform/settings', dict(self.MAIL, test='1'), follow_redirects=True)
+        self.assertIn(b'could not be sent', r.data)
+        self.assertIn(b'Failed', self.c.get('/platform/settings').data)
+
+    def test_mail_off_or_incomplete(self):
+        sent = self.fake_smtp()
+        self.register()
+        self.assertEqual(sent, [])  # e-mail is off until it is set up
+        self.plogin('admin', 'admin123')
+        r = self.post('/platform/settings', dict(self.MAIL, mail_to=''), follow_redirects=True)
+        self.assertIn(b'fill in the mail server', r.data)
+        r = self.post('/platform/settings', dict(self.MAIL, mail_port='abc'), follow_redirects=True)
+        self.assertIn(b'mail port', r.data)
