@@ -1,11 +1,11 @@
 {# User manual. Each <section> is one Help topic; the pop-up shows the topic for the current page. #}
-<section id="help-start" data-title="Getting started">
+<section id="help-start" data-title="Getting started" data-cat="main">
 <h2>Getting started</h2>
+<p class="hpurpose"><b>What it is for:</b> The order of daily work: log in, set up the business, add staff and products, then start selling.</p>
 <p>Mizan Smart Business follows how goods move through the shop. You buy from suppliers, receive the goods into stock, sell them at the POS, and then check money and reports.</p>
 <ol>
   <li><b>Starter logins</b> for each role:
-    <ul>
-  <li><b>Button colours:</b> green = add or save, red = delete or undo, yellow = edit, blue = print or export, grey = cancel or back. The filled button is the main action of the page. Each area of work also has its own colour (thin line and title bar): selling green, buying orange, stock blue, money and reports purple.</li><li>Administrator: <code>admin</code> / <code>admin123</code></li>
+    <ul><li>Administrator: <code>admin</code> / <code>admin123</code></li>
         <li>Sales Attendants: <code>cashier</code> / <code>cashier123</code>, <code>cashier2</code> / <code>sales222</code>, <code>cashier3</code> / <code>sales333</code></li>
         <li>Inventory Manager: <code>storekeeper</code> / <code>store123</code></li>
         <li>Manager: <code>manager</code> / <code>manager123</code>, Cashier: <code>cashdesk</code> / <code>cashdesk123</code>, Purchaser: <code>purchaser</code> / <code>buyer123</code></li>
@@ -59,8 +59,45 @@
 <p><b>Help:</b> click <b>? Help</b> or press <b>F1</b> on any page to read about that page. <b>Open full manual / print</b> shows the whole manual on one page.</p>
 </section>
 
-<section id="help-pos" data-title="Sell (POS)">
+<section id="help-colours" data-title="Colours and buttons" data-cat="main">
+<h2>Colours and buttons</h2>
+<p class="hpurpose">What each colour means, so you can tell at a glance where you are and what a button does.</p>
+<h3>Each area of work has its own colour</h3>
+<p>The menu group, the thin line under the top bar and the bar beside the page title show the area you are in.</p>
+<ul class="hcols">
+  <li><span class="hc" style="--c:#1a56db"></span><b>Start / Dashboard</b>: blue</li>
+  <li><span class="hc" style="--c:#13795b"></span><b>Selling</b> (POS, sales, customers): green</li>
+  <li><span class="hc" style="--c:#0e7490"></span><b>Projects &amp; orders</b>: teal</li>
+  <li><span class="hc" style="--c:#b45309"></span><b>Buying</b> (purchases, suppliers): orange</li>
+  <li><span class="hc" style="--c:#1d63b8"></span><b>Stock</b> (stock levels, products, adjust, stocktake, transfers): blue</li>
+  <li><span class="hc" style="--c:#6d3fc8"></span><b>Money &amp; reports</b> (expenses, daily report, reports): purple</li>
+  <li><span class="hc" style="--c:#475569"></span><b>Administration</b> (users, settings, backup): grey</li>
+</ul>
+<h3>Buttons: the colour says what the button does</h3>
+<ul class="hcols">
+  <li><span class="hb" style="--c:#1e7b45">✓ Save</span> <span class="hb" style="--c:#1e7b45">+ New</span> green: add, save, confirm, approve</li>
+  <li><span class="hb" style="--c:#475569">✎ Save as draft</span> grey-blue: save as a draft (stock does not change yet)</li>
+  <li><span class="hb dark" style="--c:#f2b705">✎ Edit</span> yellow: change a record</li>
+  <li><span class="hb" style="--c:#b3261e">🗑 Delete</span> <span class="hb" style="--c:#b3261e">↩ Reverse</span> red: delete, deduct, return, reverse or reject</li>
+  <li><span class="hb" style="--c:#1a56db">🖨 Print</span> <span class="hb" style="--c:#1a56db">⬇ Excel</span> blue: print, PDF, export or import</li>
+  <li><span class="hb line">🔍 Search</span> white: search or show a list</li>
+  <li><span class="hb line">✕ Cancel</span> <span class="hb line">← Back</span> grey outline: leave without saving</li>
+</ul>
+<p>A <b>filled</b> button is the main action of the page. An <b>outlined</b> button of the same colour is another action of the same kind.</p>
+<h3>Stock movements: each type has its own colour</h3>
+<p>On <i>Stock movements</i>, <i>Adjust stock</i>, a product's page and a batch's page, the type of each movement is shown in its colour:</p>
+<ul class="hcols">
+  <li><span class="hm" style="--c:#1e7b45">Purchase receiving</span> <span class="hm" style="--c:#6d28d9">Opening stock</span> <span class="hm" style="--c:#0e7490">Customer return</span> <span class="hm" style="--c:#0d9488">Back from order / project</span>: stock coming in</li>
+  <li><span class="hm" style="--c:#1d4ed8">Sale</span> <span class="hm" style="--c:#b45309">Supplier return</span> <span class="hm" style="--c:#c2410c">Issued to order / project</span>: stock going out</li>
+  <li><span class="hm" style="--c:#b3261e">Damaged</span> <span class="hm" style="--c:#9a3412">Expired</span> <span class="hm" style="--c:#be185d">Lost</span>: stock lost (Adjust stock, Deduct tab)</li>
+  <li><span class="hm" style="--c:#475569">Stock correction</span> <span class="hm" style="--c:#4d7c0f">Stocktake correction</span>: counts put right</li>
+  <li><span class="hm" style="--c:#0369a1">Transfer sent</span> <span class="hm" style="--c:#0369a1">Transfer received</span>: between branches</li>
+</ul>
+<p>Long hints on a page show one line; click <b>More ▾</b> to read the rest.</p>
+</section>
+<section id="help-pos" data-title="Sell (POS)" data-cat="selling">
 <h2>Selling at the POS</h2>
+<p class="hpurpose"><b>What it is for:</b> Sell at the counter: scan or search products, take the payment and print the receipt.</p>
 <ol>
   <li><b>Add products:</b> scan the barcode, or type part of the name or code and press <b>Enter</b>. Use the ↑ ↓ keys to choose another match, or click it. Scanning the same product again adds 1 to its quantity.</li>
   <li><b>Change a quantity:</b> type it in the <i>Qty</i> box. Decimals are allowed, for example 2.5 kg. To remove a line, click <b>×</b>.</li>
@@ -79,8 +116,9 @@
 <p>Clicking <b>Complete sale</b> twice by mistake doesn't record the sale twice.</p>
 </section>
 
-<section id="help-sales" data-title="Sales, returns & cancellations">
+<section id="help-sales" data-title="Sales, returns & cancellations" data-cat="selling">
 <h2>Sales history, returns and cancellations</h2>
+<p class="hpurpose"><b>What it is for:</b> Find past sales, print a receipt again, take a customer return or cancel a sale.</p>
 <ul>
   <li><b>Sales history</b> lists sales by date with their payment status: <i>Paid</i>, <i>Partially paid</i> or <i>Unpaid</i>. Use the <i>Status</i> box to show only one of them, or <i>Owing</i> for every sale with money still due. You can search by receipt number, customer or TT No. Click a receipt number to open it.</li>
   <li><b>Receive a payment</b> (credit sale): open the sale, enter the amount (part payments are fine), the method, the TT No. if there is one and the date, then click <b>Save payment</b>. The balance owed goes down. A payment never creates a new sale or changes stock.</li>
@@ -95,8 +133,9 @@
 <p>Sales are never deleted. Every correction is recorded with the user and the reason.</p>
 </section>
 
-<section id="help-returns" data-title="Returns (customer and supplier)">
+<section id="help-returns" data-title="Returns (customer and supplier)" data-cat="selling">
 <h2>Returns</h2>
+<p class="hpurpose"><b>What it is for:</b> Goods coming back from a customer, or going back to a supplier. Always started from the sale or the purchase.</p>
 <p>There is no separate Returns page. A return is always made <b>from the document it belongs to</b>: the sale for a customer return, the purchase for a return to a supplier. This keeps the return linked to the right prices, costs and stock batch.</p>
 <h3>A customer brings goods back</h3>
 <ol>
@@ -125,8 +164,9 @@
 <p>In <b>Reports</b>: <i>Returns</i> (under Sales) lists customer returns, and <i>Returns to suppliers</i> (under Purchases &amp; suppliers) lists supplier returns. The <b>Daily report</b> shows both for the day.</p>
 </section>
 
-<section id="help-projects" data-title="Projects, proposals &amp; orders">
+<section id="help-projects" data-title="Projects, proposals &amp; orders" data-cat="projects">
 <h2>Projects, proposals &amp; orders</h2>
+<p class="hpurpose"><b>What it is for:</b> Quotations for customers, orders that take stock out, and projects that group them (paid add-on).</p>
 {% if addon('projects') %}
 <p><i>Projects &amp; orders is a paid add-on, turned on for this business.</i> Use these for jobs such as a network installation or building maintenance, and for customer orders taken by phone. Everything is in the <b>Projects &amp; orders</b> menu.</p>
 <ul>
@@ -153,13 +193,15 @@
 {% endif %}
 </section>
 
-<section id="help-customers" data-title="Customers">
+<section id="help-customers" data-title="Customers" data-cat="selling">
 <h2>Customers</h2>
+<p class="hpurpose"><b>What it is for:</b> Customers who buy on credit or often: what they bought, what they paid and what they still owe.</p>
 <p>Register customers who buy on credit or buy often. Each customer page shows their purchase history with the payment status of each sale, every payment they made (with TT No.) and how much they owe. You can use walk-in sales without registering anyone. The <i>Outstanding customer balances</i> report lists everyone who owes money.</p>
 </section>
 
-<section id="help-purchases" data-title="Purchases & receiving">
+<section id="help-purchases" data-title="Purchases & receiving" data-cat="buying">
 <h2>Buying stock: order, receive, pay</h2>
+<p class="hpurpose"><b>What it is for:</b> Buy from suppliers: save a draft, confirm it to put the goods into stock, then pay the supplier.</p>
 <ol>
   <li><b>Purchases → New purchase:</b> choose the supplier and add product lines with the quantity and unit cost. Add the supplier's discount if there is one.
     For goods with an expiry date, enter it on the line. For serial-numbered products, type or scan one serial number per item.
@@ -173,13 +215,15 @@
 <p><b>Cost:</b> each delivery keeps its own cost (FIFO). The average cost shown on a product is the value of its batches still in stock. A purchase discount is spread over the lines.</p>
 </section>
 
-<section id="help-suppliers" data-title="Suppliers">
+<section id="help-suppliers" data-title="Suppliers" data-cat="buying">
 <h2>Suppliers</h2>
+<p class="hpurpose"><b>What it is for:</b> The suppliers you buy from: their purchases, payments and what the shop still owes them.</p>
 <p>Add each supplier with a contact person and phone number. The supplier page shows all purchases, the payments made to them (with TT No.) and the total amount the shop still owes them. The <i>Outstanding supplier balances</i> report lists every supplier the shop owes. You can deactivate a supplier you no longer use. A supplier or customer added by mistake, never used in a purchase, sale or payment, can be deleted with the <b>Delete</b> button on its edit page.</p>
 </section>
 
-<section id="help-inventory" data-title="Stock levels & movements">
+<section id="help-inventory" data-title="Stock levels & movements" data-cat="stock">
 <h2>Stock levels and movements</h2>
+<p class="hpurpose"><b>What it is for:</b> How much of each product is in stock, and every movement in and out, each type in its own colour.</p>
 <ul>
   <li><b>Stock levels</b> shows every active product with its quantity, minimum level and value at cost <b>in the branch you are working in</b>. Rows highlighted in yellow are at or below their minimum, which means it's time to reorder. The yellow bar at the top of every page counts them for this branch.</li>
   <li><b>Stock movements</b> is the full history of this branch: every receiving, sale, return, adjustment, count and transfer, with the date, user, reference and balance after it.</li>
@@ -187,8 +231,9 @@
 <p>Stock changes only through these transactions, never by typing a number directly.</p>
 </section>
 
-<section id="help-batches" data-title="Stock batches (FIFO)">
+<section id="help-batches" data-title="Stock batches (FIFO)" data-cat="stock">
 <h2>Stock batches (FIFO) and expiry dates</h2>
+<p class="hpurpose"><b>What it is for:</b> Each delivery is a batch with its own cost and expiry date. The soonest-expiring or oldest goes out first.</p>
 <p>Every time stock comes in, it becomes a <b>batch</b>: a delivery on a purchase, opening stock, a transfer from another branch, or extra stock found in a count. Each batch keeps where it came from, the date received, the quantity received, the quantity still in stock, its unit cost and, if you enter one, its expiry date.</p>
 <ul>
   <li><b>Which batch is sold first:</b> batches with an expiry date go first, the one that expires soonest first. Then the oldest batch received goes first (<i>First In, First Out</i>). The system does this by itself. If one batch is not enough, it takes the rest from the next one.</li>
@@ -202,8 +247,9 @@
 <p>When this feature was installed, the stock already in each branch became one <i>opening batch</i> per product at its average cost, and a copy of the data was saved first in the <code>backups</code> folder.</p>
 </section>
 
-<section id="help-products" data-title="Products & categories">
+<section id="help-products" data-title="Products & categories" data-cat="stock">
 <h2>Products and categories</h2>
+<p class="hpurpose"><b>What it is for:</b> The goods you sell: code, name, price, cost, unit, category and minimum stock.</p>
 <ul>
   <li><b>New product:</b> enter a unique code, the name, category, unit (pcs, kg, litre…), selling price and minimum stock level. A barcode is optional. The unit is chosen from the business's list; to add one, such as <i>sack</i>, choose <b>+ New unit…</b> at the bottom of the list and type it: it joins the list when you save. An administrator can also add, remove or reorder units in <b>⚙ Admin → Business profile → Units of measure</b>.</li>
   <li><b>Several products at once:</b> click <b>+ Several products</b>. Type one product per row. A new empty row appears as you type in the last one, and <b>×</b> removes a row. Click <b>Save all products</b>. If a row has a mistake, such as a missing price or a code that is already used, nothing is saved yet. That row turns red with the reason, and everything you typed stays in place.</li>
@@ -220,8 +266,9 @@
 </ul>
 </section>
 
-<section id="help-serials" data-title="Serial numbers &amp; warranty">
+<section id="help-serials" data-title="Serial numbers &amp; warranty" data-cat="selling">
 <h2>Serial numbers and warranty</h2>
+<p class="hpurpose"><b>What it is for:</b> Items with their own number (phones, laptops): find a serial number and see its warranty.</p>
 <p>For phones, laptops, TVs and other goods where every item has its own number.</p>
 <ul>
   <li><b>Switch it on:</b> edit the product and tick <i>Track serial numbers</i>. For stock that was already in the shop, register the numbers on the product page, tab <i>Serial numbers</i>.</li>
@@ -235,8 +282,9 @@
 </ul>
 </section>
 
-<section id="help-adjust" data-title="Adjust stock">
+<section id="help-adjust" data-title="Adjust stock" data-cat="stock">
 <h2>Adjusting stock</h2>
+<p class="hpurpose"><b>What it is for:</b> Add stock that was found, or deduct stock that was damaged, expired or lost, always with a reason.</p>
 <p>Use this for stock that changes without a sale or purchase. There are two tabs, and you always type a normal (positive) quantity:</p>
 <ul>
   <li><b>+ Add stock:</b> stock you found or a count that was too low. Enter how many to add.</li>
@@ -247,8 +295,9 @@
 <p>A reason is always required. Every adjustment is saved with your name and appears in the <i>Damaged / expired / lost</i> report.</p>
 </section>
 
-<section id="help-stocktake" data-title="Stocktake (counting)">
+<section id="help-stocktake" data-title="Stocktake (counting)" data-cat="stock">
 <h2>Stocktake: counting the shelves</h2>
+<p class="hpurpose"><b>What it is for:</b> Count the shelves and correct the stock to what was counted.</p>
 <ol>
   <li>Click <b>Start new count</b>, for all products or one category.</li>
   <li>Click <b>Print count sheet</b> if you want to count on paper.</li>
@@ -259,8 +308,9 @@
 <p><b>Serial-numbered products:</b> scan every item on the shelf into the <i>Serial numbers scanned</i> box and click <b>Save counts</b>. The count of each product becomes the number scanned, and the sheet lists the items that are <i>Missing</i> (registered in stock but not scanned). Numbers that should not be on the shelf (sold, at another branch, unknown) are shown so you can check them; the stocktake cannot be posted until they are removed from the box. When you post, the missing items are marked <i>Lost</i>.</p>
 </section>
 
-<section id="help-transfers" data-title="Branches and transfers">
+<section id="help-transfers" data-title="Branches and transfers" data-cat="stock">
 <h2>Branches and transfers</h2>
+<p class="hpurpose"><b>What it is for:</b> Send stock from one branch to another, and receive it at the other branch.</p>
 <p>Each branch has its own stock, sales, purchases, expenses and stocktakes. The branch you work in is shown in the top bar; if you work in more than one branch, pick it there. Products, prices, suppliers and customers are shared by all branches. Document numbers start with the branch code, for example <i>MAIN-S-000042</i>.</p>
 <ol>
   <li>To move stock, open <b>Transfers</b> in the branch that sends it and click <b>Send stock to another branch</b>.</li>
@@ -270,14 +320,16 @@
 </ol>
 </section>
 
-<section id="help-expenses" data-title="Expenses">
+<section id="help-expenses" data-title="Expenses" data-cat="money">
 <h2>Expenses</h2>
+<p class="hpurpose"><b>What it is for:</b> Running costs such as rent, electricity, salary and transport, by category.</p>
 <p>Record running costs such as rent, electricity, salary or transport: choose the category, amount, date and payment method. You can add new categories on the same page.</p>
 <p><b>Mistake?</b> Click <b>Reverse</b> on the wrong entry and give a reason. A negative entry cancels it, and you then enter the correct expense. Expenses are never deleted.</p>
 </section>
 
-<section id="help-reports" data-title="Reports">
+<section id="help-reports" data-title="Reports" data-cat="money">
 <h2>Reports</h2>
+<p class="hpurpose"><b>What it is for:</b> All reports in one place, by category: sales, purchases, stock, customers, money and branches.</p>
 <p><b>Reports</b> opens a page with one card per category. Click a report, set the dates and filters, then click <b>Show</b>. Type in <i>Find a report</i> to search all reports; press Enter to open the first match.</p>
 <ul>
   <li><b>Sales:</b> daily report, by day / week / month, by product, category or user, POS and manual sales, returns, cancelled sales, selling above / below the default price.</li>
@@ -297,8 +349,9 @@
 <p><b>Profit:</b> gross profit = sales after discounts and returns − the cost of the goods sold (the cost of the FIFO batches used). Net operating profit = gross profit − expenses.</p>
 </section>
 
-<section id="help-dashboard" data-title="Dashboard">
+<section id="help-dashboard" data-title="Dashboard" data-cat="main">
 <h2>Dashboard</h2>
+<p class="hpurpose"><b>What it is for:</b> The day's sales, purchases, expenses and profit at a glance, with charts.</p>
 <p>The dashboard shows today's figures: sales, purchases, expenses, gross and net profit, stock value, low-stock products and best sellers. Staff without report rights see only counts, not money figures.</p>
 <p><b>Filter row at the top:</b> choose the <b>Branch</b> (if you work in more than one) and the <b>From</b> and <b>To</b> dates, then click <b>Show</b>. The chosen branch and period are shown at the right. Administrators can choose <b>All branches</b>; this adds a <b>Branches compared</b> chart with each branch's sales, profit and stock value.</p>
 <p><b>Cards</b> use the menu colours: green for selling, orange for buying, purple for money, blue for stock and amber for low stock.</p>
@@ -311,8 +364,9 @@
 </ul>
 </section>
 
-<section id="help-admin" data-title="Users, settings & backup">
+<section id="help-admin" data-title="Users, settings & backup" data-cat="admin">
 <h2>Administration (administrators only)</h2>
+<p class="hpurpose"><b>What it is for:</b> Users and roles, business profile and logo, branches, backup and subscription (administrators only).</p>
 <p>Open it with the <b>⚙ Admin</b> button at the top of every page, or with <i>Users, settings &amp; backup</i> at the bottom of the side menu. The tabs at the top of the page switch between the sections below.</p>
 <ul>
   <li><b>Users:</b> create one login per person and tick the branches they work in (an administrator works in all). The phone number is optional and shows in the users list, so you can reach staff quickly. To stop someone logging in, untick <i>Active</i>. To set a new password, type it and save. If someone forgot their password, open the user and click <b>Reset to default password</b>: the password becomes <code>123456</code>, and the person must choose a new one when they log in. Usernames must be unique across all businesses.</li>
@@ -343,8 +397,9 @@
 </ul>
 </section>
 
-<section id="help-demo" data-title="Demo data (for showing the app)">
+<section id="help-demo" data-title="Demo data (for showing the app)" data-cat="admin">
 <h2>Demo data</h2>
+<p class="hpurpose"><b>What it is for:</b> Sample businesses full of data, for showing Mizan to customers.</p>
 <p>To show Mizan to a customer, load three demo businesses full of realistic records from the last 90 days. They are separate businesses with their own logins, so <b>your own shop's data is never changed</b>.</p>
 <ul>
   <li><b>Load or reset:</b> on the shop PC, double-click <code>demo.bat</code> in the program folder (Linux: <code>.venv/bin/python demo.py</code>). Running it again throws the old demo data away and makes fresh data up to today. The app can stay open.</li>
@@ -361,8 +416,9 @@
 <p>Every business has: cash, bank (TT No.) and mobile payments; discounts; price changes at the till; credit sales with part payments; manual sales; customer returns and cancelled sales; confirmed, part-paid, unpaid, draft and cancelled purchases; returns to suppliers; transfers received, short, cancelled and in transit; damaged, lost and expired stock; a posted and an open stocktake; price rises; monthly expenses with one reversal; and low-stock items. Each business also has a project with an accepted proposal turned into an order (partly sold and issued), proposals in every status (draft, pending, approved, accepted, rejected with a reason, cancelled) and standalone orders, one of them short of stock.</p>
 </section>
 
-<section id="help-faq" data-title="Questions & problems">
+<section id="help-faq" data-title="Questions & problems" data-cat="main">
 <h2>Questions and problems</h2>
+<p class="hpurpose"><b>What it is for:</b> Short answers to common questions and problems.</p>
 <dl>
   <dt><b>Where is the return function?</b></dt>
   <dd>On the sale or purchase itself. Customer return: <i>Selling → Sales history</i>, open the sale, <i>Customer return</i>. Return to supplier: <i>Buying → Purchases &amp; receiving</i>, open the purchase, <i>Return to supplier</i>. See <i>Returns</i>.</dd>
