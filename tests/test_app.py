@@ -871,6 +871,14 @@ class ShopTest(unittest.TestCase):
         for rule in ("'Required'", "'Enter a number'", "'Must be more than 0'", "'Cannot be below 0'", 'data-need'):
             self.assertIn(rule, js)
 
+    def test_column_sorting_script(self):
+        # every list sorts by a click on its column heading (static/forms.js sorts(), arrows in style.css)
+        js = self.c.get('/static/forms.js').data.decode()
+        for part in ('function sorts(', "'Click to sort'", 'aria-sort', 'mzsort:'):
+            self.assertIn(part, js)
+        self.assertIn('th.sortable', self.c.get('/static/style.css').data.decode())
+        self.assertIn('Sorting a list', open(os.path.join(os.path.dirname(__file__), '..', 'templates', '_help.html'), encoding='utf-8').read())
+
     def test_reset_password_to_default(self):
         cashier = self.one("SELECT id FROM users WHERE username='cashier'")['id']
         r = self.post(f'/admin/users/{cashier}/reset-password', {}, once=False, follow_redirects=True)

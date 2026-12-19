@@ -21,7 +21,7 @@
     'New unit of measure (one short word, e.g. sack, roll, hour):': 'አዲስ የመለኪያ አሃድ (አንድ አጭር ቃል፣ ለምሳሌ ጆንያ፣ ጥቅል፣ ሰዓት):',
     'A unit is one short word: up to 20 letters, no commas.': 'መለኪያ አንድ አጭር ቃል ነው፤ እስከ 20 ፊደላት፣ ያለ ኮማ።',
     'No matching rows.': 'የሚዛመድ መስመር የለም።', '{} of {} rows': '{} / {} መስመሮች',
-    'Show password': 'የይለፍ ቃሉን አሳይ', 'Hide password': 'የይለፍ ቃሉን ደብቅ',
+    'Click to sort': 'ለመደርደር ይጫኑ', 'Show password': 'የይለፍ ቃሉን አሳይ', 'Hide password': 'የይለፍ ቃሉን ደብቅ',
     'The cart is empty.': 'ጋሪው ባዶ ነው።', 'Saving…': 'በማስቀመጥ ላይ…',
     'Amount paid is less than the total. Choose a registered customer to sell on credit.':
       'የተከፈለው ገንዘብ ከጠቅላላው ያነሰ ነው። በዱቤ ለመሸጥ የተመዘገበ ደንበኛ ይምረጡ።',
@@ -297,9 +297,106 @@
     });
   }
 
+  /* Column sorting on every list: click (or tap, or Enter) a column heading to sort A→Z / smallest first,
+     again for Z→A / largest first, a third time for the page's own order. The choice is remembered per page.
+     Sorts the rows on the page; a row that belongs to the one above it (e.g. its serial numbers) moves with it,
+     and totals at the bottom stay at the bottom. Left alone: tables with boxes to type in (line editors,
+     counts), tables in the help, and tables with class "nosort". */
+  var SORTKEY = 'mzsort:' + location.pathname + ':';
+  function cleanNum(s, loose) {
+    var t = s.replace(/−/g, '-').replace(/[,\s\u00a0]/g, '');
+    if (/^[+-]?\d+(\.\d+)?%?$/.test(t)) return parseFloat(t);
+    if (loose) { var m = t.match(/^[^\d+-]*([+-]?\d+(\.\d+)?)/); if (m) return parseFloat(m[1]); }
+    return null;
+  }
+  function sorts(root) {
+    if (!root.querySelectorAll) return;
+    Array.prototype.forEach.call(document.querySelectorAll('table'), function (table, tIndex) {
+      if (table.dataset.sortReady || table.classList.contains('nosort') || table.closest('dialog, .nosort, .helptext')) return;
+      var rows = Array.prototype.slice.call(table.rows);
+      var head = rows.filter(function (r) { return r.cells.length && Array.prototype.every.call(r.cells, function (c) { return c.tagName === 'TH'; }); });
+      head = head[head.length - 1];
+      if (!head) return;
+      var cols = [], pos = 0;
+      Array.prototype.forEach.call(head.cells, function (th) {
+        if (th.colSpan === 1 && th.textContent.trim()) cols.push({th: th, i: pos});
+        pos += th.colSpan;
+      });
+      var ncols = pos;
+      function isData(r) {
+        if (r.rowIndex <= head.rowIndex) return false;
+        if (r.classList.contains('total') || r.querySelector('th')) return false;
+        return r.cells.length === ncols && Array.prototype.every.call(r.cells, function (c) { return c.colSpan === 1 && c.rowSpan === 1; });
+      }
+      var data = rows.filter(function (r) { return r.rowIndex > head.rowIndex && isData(r); });
+      if (data.length < 2 || cols.length === 0) return;
+      // boxes that belong to a form around the whole table (line editors, counts) must keep their order;
+      // a small form inside one row (rename, reverse) moves with its row
+      if (data.some(function (r) {
+        return Array.prototype.some.call(r.querySelectorAll('input:not([type=hidden]):not([type=checkbox]), select, textarea'),
+          function (x) { return !x.form || !r.contains(x.form); });
+      })) return;
+      var parent = data[0].parentNode;
+      if (data.some(function (r) { return r.parentNode !== parent; })) return;
+      table.dataset.sortReady = '1';
+      // groups: a data row plus the non-data rows right under it, up to the next data row
+      var groups = [], foot = [], last = data[data.length - 1];
+      Array.prototype.forEach.call(parent.rows, function (r) {
+        if (r.rowIndex <= head.rowIndex) return;
+        if (isData(r)) groups.push({rows: [r], n: groups.length});
+        else if (groups.length && r.rowIndex < last.rowIndex) groups[groups.length - 1].rows.push(r);
+        else if (groups.length) foot.push(r);
+      });
+      var state = {col: -1, dir: 0};
+      function apply(save) {
+        cols.forEach(function (c) {
+          c.th.setAttribute('aria-sort', c.i === state.col ? (state.dir > 0 ? 'ascending' : 'descending') : 'none');
+        });
+        var c = cols.filter(function (x) { return x.i === state.col; })[0];
+        var loose = c && c.th.classList.contains('n');
+        var keyed = groups.map(function (g) {
+          if (!c) return {g: g, k: null};
+          var cell = g.rows[0].cells[c.i], s = (cell.dataset.sort || cell.textContent).trim();
+          return {g: g, k: s === '' || s === '—' || s === '-' ? null : (cleanNum(s, loose) !== null ? cleanNum(s, loose) : s.toLowerCase())};
+        });
+        keyed.sort(function (a, b) {
+          if (!c) return a.g.n - b.g.n;
+          if (a.k === null || b.k === null) return a.k === b.k ? a.g.n - b.g.n : (a.k === null ? 1 : -1);  // empty cells last
+          var r;
+          if (typeof a.k === 'number' && typeof b.k === 'number') r = a.k - b.k;
+          else if (typeof a.k === 'number' || typeof b.k === 'number') r = typeof a.k === 'number' ? -1 : 1;
+          else r = a.k.localeCompare(b.k, undefined, {numeric: true, sensitivity: 'base'});
+          return r * state.dir || a.g.n - b.g.n;
+        });
+        var anchor = foot.length ? foot[0] : null;
+        keyed.forEach(function (x) { x.g.rows.forEach(function (r) { parent.insertBefore(r, anchor); }); });
+        if (save) try {
+          if (c) localStorage.setItem(SORTKEY + tIndex, state.col + ':' + state.dir); else localStorage.removeItem(SORTKEY + tIndex);
+        } catch (e) { /* private mode: not remembered */ }
+      }
+      cols.forEach(function (c) {
+        var th = c.th;
+        th.classList.add('sortable'); th.tabIndex = 0; th.title = T('Click to sort');
+        function go() {
+          if (state.col !== c.i) state = {col: c.i, dir: 1};
+          else if (state.dir > 0) state.dir = -1;
+          else state = {col: -1, dir: 0};
+          apply(true);
+        }
+        th.addEventListener('click', function (e) { if (!e.target.closest('a, button, input, select')) go(); });
+        th.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      });
+      var saved = null;
+      try { saved = (localStorage.getItem(SORTKEY + tIndex) || '').split(':'); } catch (e) { /* ignore */ }
+      if (saved && saved.length === 2 && cols.some(function (c) { return c.i === +saved[0]; }) && Math.abs(+saved[1]) === 1) {
+        state = {col: +saved[0], dir: +saved[1]}; apply(false);
+      } else cols.forEach(function (c) { c.th.setAttribute('aria-sort', 'none'); });
+    });
+  }
+
   function pcInit() { document.querySelectorAll('form').forEach(function (f) { pcScopes(f).forEach(function (sc) { pcUpdate(sc, f); }); }); }
   window.pcInit = pcInit;
-  function init() { prepare(document); unitLists(document); eyes(document); finds(document); pcInit(); }
+  function init() { prepare(document); unitLists(document); eyes(document); finds(document); sorts(document); pcInit(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   // rows and forms added later by page scripts (product lines, bulk rows) get the same treatment
   new MutationObserver(function (list) {
