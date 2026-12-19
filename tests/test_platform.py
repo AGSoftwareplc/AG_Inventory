@@ -242,7 +242,7 @@ class PlatformTest(unittest.TestCase):
         # also when the business is added from the old Businesses page in the shop admin
         self.shop_login('admin', 'admin123')
         self.post('/admin/businesses', {'name': 'Third', 'code': 'THR', 'admin_username': 'owner3',
-                                        'admin_name': 'Owner Three', 'admin_password': 'secret3'})
+                                        'admin_name': 'Owner Three', 'admin_password': 'secret3', 'phone': '0911223344'})
         b = self.biz(3)
         self.assertEqual((b['trial'], b['end_date']), (1, (date.today() + timedelta(days=44)).isoformat()))
         self.plogin('admin', 'admin123')
