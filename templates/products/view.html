@@ -61,7 +61,7 @@
 {% elif tab == 'moves' %}
 <div class="card tablewrap" style="padding:0"><table>
 <tr><th>Date</th><th>Type</th><th class="n">Qty</th><th class="n">Balance</th><th>Reference</th><th>Reason</th><th>User</th></tr>
-{% for m in moves %}<tr><td>{{ m.at }}</td><td>{{ labels.get(m.move_type, m.move_type) }}</td><td class="n">{{ '+' if m.qty > 0 }}{{ m.qty|qty }}</td><td class="n">{{ m.balance|qty }}</td><td>{{ m.ref_no }}</td><td>{{ m.reason }}</td><td>{{ m.username }}</td></tr>
+{% for m in moves %}<tr><td>{{ m.at }}</td><td><span class="mv mv-{{ m.move_type }}">{{ labels.get(m.move_type, m.move_type) }}</span></td><td class="n">{{ '+' if m.qty > 0 }}{{ m.qty|qty }}</td><td class="n">{{ m.balance|qty }}</td><td>{{ m.ref_no }}</td><td>{{ m.reason }}</td><td>{{ m.username }}</td></tr>
 {% else %}<tr><td colspan="7" class="muted">No movements yet.</td></tr>{% endfor %}
 </table></div>
 <p><a href="{{ url_for('inventory.movements', pid=p.id, start='2000-01-01') }}">All movements with date filter</a></p>

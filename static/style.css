@@ -502,3 +502,34 @@ main button.morebtn, main button.morebtn:hover { background: none; border: 0; co
 .rcard[data-cat=branch] { --rc: #475569; } .rcard[data-cat=projects] { --rc: #0e7490; }
 .rcard > h2:first-child { color: var(--rc, var(--text)); }
 .rcard.rmine { border-top: 1px solid var(--line); } .rcard.rmine > h2:first-child { color: var(--ac); }
+/* Button colour by what it does (class act-* from ui.py): create / save green, delete / undo red, edit yellow,
+   print / export blue, search outline, Cancel / Back grey. Filled = main action, outline (.light) = other actions. */
+main .act-ok { --bc: #1e7b45; --bd: #155c33; --bt: #fff; }
+main .act-del { --bc: #b3261e; --bd: #8f1d17; --bt: #fff; }
+main .act-edit { --bc: #f2b705; --bd: #d9a300; --bt: #1d2630; --bl: #8a5a00; }
+main .act-out { --bc: #1a56db; --bd: #1443b5; --bt: #fff; }
+main :is(.btn, button):is(.act-ok, .act-del, .act-edit, .act-out) { background: var(--bc); border-color: var(--bc); color: var(--bt); }
+main :is(.btn, button):is(.act-ok, .act-del, .act-edit, .act-out):hover { background: var(--bd); border-color: var(--bd); color: var(--bt); }
+main :is(.btn, button).light:is(.act-ok, .act-del, .act-edit, .act-out),
+main :is(.btn, button).light:is(.act-ok, .act-del, .act-edit, .act-out):hover { background: #fff; color: var(--bl, var(--bc)); border-color: var(--bl, var(--bc)); }
+main :is(.btn, button).act-find, main :is(.btn, button).act-find:hover { background: #fff; color: #1d2630; border-color: #8a96a3; }
+/* tabs keep their underline look whatever the button's action */
+main .tabs .btn, main .tabs .btn:hover { background: none !important; border: 0 !important; border-bottom: 3px solid transparent !important; color: var(--muted) !important; }
+main .tabs .btn:not(.light) { color: var(--ac) !important; border-bottom-color: var(--ac) !important; }
+td .btn.small { padding: .1rem .5rem; font-size: .8rem; }
+main .act-draft { --bc: #475569; --bd: #334155; --bt: #fff; }
+main :is(.btn, button).act-draft { background: var(--bc); border-color: var(--bc); color: var(--bt); }
+main :is(.btn, button).act-draft:hover { background: var(--bd); border-color: var(--bd); }
+main :is(.btn, button).light.act-draft, main :is(.btn, button).light.act-draft:hover { background: #fff; color: var(--bc); border-color: var(--bc); }
+/* Adjust stock tabs: Add = green, Deduct = red */
+main .tabs .btn.tab-add:not(.light) { color: #1e7b45 !important; border-bottom-color: #1e7b45 !important; }
+main .tabs .btn.tab-deduct:not(.light) { color: #b3261e !important; border-bottom-color: #b3261e !important; }
+/* Stock movement types: each its own colour (text + a short bar before it, no fill), the same on every list */
+.mv { --mc: #475569; color: var(--mc); font-weight: 600; white-space: nowrap; border-left: 4px solid var(--mc); padding-left: .4rem; }
+.mv-purchase { --mc: #1e7b45; } .mv-sale { --mc: #1d4ed8; } .mv-damaged { --mc: #b3261e; } .mv-expired { --mc: #9a3412; }
+.mv-lost { --mc: #be185d; } .mv-correction { --mc: #475569; } .mv-stocktake { --mc: #4d7c0f; }
+.mv-sale_return { --mc: #0e7490; } .mv-purchase_return { --mc: #b45309; } .mv-sale_cancel { --mc: #64748b; }
+.mv-opening, .mv-batch_open { --mc: #6d28d9; } .mv-transfer_out, .mv-transfer_in { --mc: #0369a1; } .mv-transfer_cancel { --mc: #64748b; }
+.mv-project_issue { --mc: #c2410c; } .mv-issue_return { --mc: #0d9488; }
+.mvlegend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .82rem; margin: 0 0 .7rem; }
+@media print { .mv { color: inherit; } }

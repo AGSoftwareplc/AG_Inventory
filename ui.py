@@ -1,45 +1,54 @@
 """Button labels with a small icon in front of the word, in one place for every page.
 
 A button or a.btn whose English text starts with a known word (Save, Search, Print, Cancel...) gets an icon
-before it, so each button is easy to recognise. Cancel / Back / Close buttons also get the class "neutral"
-(grey outline), so the main action of a page stands out. Runs before the translation (i18n.py), which keeps
+before it and a colour by what it does: create / save green, delete / undo red, edit yellow, print / export blue,
+search outline, Cancel / Back / Close grey outline (class "neutral"). Runs before the translation (i18n.py), which keeps
 the icon and translates the words after it. Buttons whose text already starts with a sign (+, −, ⬆...) are left as they are.
 """
 import re
 
 from flask import g
 
-ICONS = [  # first word(s) of the English label -> icon
-    (('Save', 'Confirm', 'Complete', 'Approve', 'Record', 'Receive', 'Mark'), '✓'),
-    (('Search', 'Show', 'Find', 'Check'), '🔍'),
-    (('Print',), '🖨'),
-    (('Delete', 'Remove'), '🗑'),
-    (('Edit', 'Change'), '✎'),
-    (('Cancel', 'Close', 'Reject'), '✕'),
-    (('Back', 'All businesses'), '←'),
-    (('Deduct',), '−'),
-    (('Add', 'New', 'Create', 'Register'), '+'),
-    (('Excel', 'Download', 'Export'), '⬇'),
-    (('Import', 'Upload'), '⬆'),
-    (('PDF',), '📄'),
-    (('Send',), '➤'),
-    (('Reverse', 'Return', 'Restore', 'Reset', 'Reopen', 'Reactivate', 'Write off'), '↩'),
-    (('Suspend', 'Turn off'), '⏸'),
-    (('Turn on',), '▶'),
+# first word(s) of the English label -> (icon, kind). The kind gives the button its colour (style.css .act-*):
+# ok = create / save (green), del = delete / undo (red), edit = change (yellow), out = print / export (blue),
+# draft = save as draft (slate), find = search (outline), back = cancel / back (grey outline)
+ACTIONS = [
+    (('Save as draft', 'Save draft'), '✎', 'draft'),
+    (('Save', 'Confirm', 'Complete', 'Approve', 'Record', 'Receive', 'Mark'), '✓', 'ok'),
+    (('Search', 'Show', 'Find', 'Check'), '🔍', 'find'),
+    (('Print',), '🖨', 'out'),
+    (('Delete', 'Remove'), '🗑', 'del'),
+    (('Edit', 'Change'), '✎', 'edit'),
+    (('Cancel', 'Close', 'Back', 'All businesses'), None, 'back'),
+    (('Reject',), '✕', 'del'),
+    (('Deduct',), '−', 'del'),
+    (('Add', 'New', 'Create', 'Register'), '+', 'ok'),
+    (('Excel', 'Download', 'Export'), '⬇', 'out'),
+    (('Import', 'Upload'), '⬆', 'out'),
+    (('PDF',), '📄', 'out'),
+    (('Send',), '➤', 'ok'),
+    (('Reverse', 'Return', 'Restore', 'Reset', 'Write off', 'Suspend', 'Turn off'), '↩', 'del'),
+    (('Reopen', 'Reactivate', 'Turn on'), '▶', 'ok'),
 ]
-NEUTRAL = ('Cancel', 'Back', 'Close', 'All businesses')
-SKIP_CLASSES = {'x', 'pin', 'minibtn', 'pweye', 'helpbtn', 'glowbtn', 'noicon'}
+SIGNS = {'+': 'ok', '−': 'del', '⬆': 'out', '⬇': 'out', '←': 'back', '✕': 'back', '🖨': 'out'}  # labels that already start with a sign
+BACK_ICONS = {'Back': '←', 'All businesses': '←'}
+SKIP_CLASSES = {'x', 'pin', 'minibtn', 'pweye', 'helpbtn', 'glowbtn', 'noicon', 'morebtn'}
 
-_BTN = re.compile(r'(<button\b[^>]*>|<a\b[^>]*\bclass="[^"]*\bbtn\b[^"]*"[^>]*>)(\s*)([A-Z][^<]*)(?=<)')
+_BTN = re.compile(r'(<button\b[^>]*>|<a\b[^>]*\bclass="[^"]*\bbtn\b[^"]*"[^>]*>)(\s*)([^<\s][^<]*)(?=<)')
 _CLASS = re.compile(r'\bclass="([^"]*)"')
 _SKIP = re.compile(r'(<(?:script|style|textarea)\b.*?</(?:script|style|textarea)\s*>)', re.S | re.I)
 
 
-def _icon(text):
-    for words, icon in ICONS:
+def _action(text):
+    """(icon or None, kind) for a button label, or None when it is not a known action."""
+    if text[:1] in SIGNS:
+        return None, SIGNS[text[:1]]
+    for words, icon, kind in ACTIONS:
         for w in words:
             if text == w or text.startswith(w + ' ') or text.startswith(w + ':'):
-                return icon
+                if kind == 'back':
+                    icon = BACK_ICONS.get(w, '✕')
+                return icon, kind
     return None
 
 
@@ -49,13 +58,15 @@ def _button(m):
     classes = cm.group(1).split() if cm else []
     if SKIP_CLASSES & set(classes):
         return m.group(0)
-    icon = _icon(text.strip())
-    if not icon:
+    act = _action(text.strip())
+    if not act:
         return m.group(0)
-    if text.strip().startswith(NEUTRAL) and 'neutral' not in classes:
-        tag = (tag[:cm.start(1)] + cm.group(1) + ' neutral' + tag[cm.end(1):]) if cm else \
-            tag[:-1] + ' class="neutral">'
-    return f'{tag}{space}<span class="bi" aria-hidden="true">{icon}</span> {text}'
+    icon, kind = act
+    add = 'act-' + kind + (' neutral' if kind == 'back' else '')
+    tag = (tag[:cm.start(1)] + cm.group(1) + ' ' + add + tag[cm.end(1):]) if cm else tag[:-1] + f' class="{add}">'
+    if icon and text.strip()[:1].isalpha():
+        return f'{tag}{space}<span class="bi" aria-hidden="true">{icon}</span> {text}'
+    return f'{tag}{space}{text}'
 
 
 def decorate(body):
