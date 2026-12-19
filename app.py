@@ -97,7 +97,7 @@ def _signup_code(p, name):
     return code
 
 
-PASSWORD_RULES = ('At least 10 characters, with a capital letter, a small letter, a number and a symbol '
+PASSWORD_RULES = ('At least 6 characters, with a capital letter, a small letter, a number and a symbol '
                   '(such as ! @ # $). It must not contain the username or the business name.')
 WEAK_PARTS = ('password', 'passw0rd', 'qwerty', 'asdf', '1234', 'abcd', 'admin', 'welcome', 'letmein', 'mizan')
 
@@ -105,7 +105,7 @@ WEAK_PARTS = ('password', 'passw0rd', 'qwerty', 'asdf', '1234', 'abcd', 'admin',
 def strong_password(pw, username, business):
     """Self registration: the new administrator's password must be strong (it can see the whole business)."""
     low = pw.lower()
-    if (len(pw) < 10 or not any(c.isupper() for c in pw) or not any(c.islower() for c in pw)
+    if (len(pw) < 6 or not any(c.isupper() for c in pw) or not any(c.islower() for c in pw)
             or not any(c.isdigit() for c in pw) or all(c.isalnum() for c in pw)):
         raise core.RuleError('The password is too weak. ' + PASSWORD_RULES)
     words = [w for w in [username.lower()] + business.lower().split() if len(w) >= 3]

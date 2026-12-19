@@ -480,7 +480,7 @@ class SelfRegistrationTest(unittest.TestCase):
     def test_bad_input_robots_and_closed_registration(self):
         r = self.register(confirm='nope')
         self.assertIn(b'not the same', r.data)
-        for weak in ('short#A1', 'nosymbol2026A', 'NOLOWER#2026', 'Selam#20260x', 'Password1!'.lower() + 'X'):
+        for weak in ('Sh#A1', 'nosymbol2026A', 'NOLOWER#2026', 'Selam#20260x', 'Password1!'.lower() + 'X'):
             r = self.register(admin_password=weak, confirm=weak)
             self.assertIn(b'password is too', r.data, weak)
         self.assertIsNone(self.biz(2))

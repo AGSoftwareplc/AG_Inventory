@@ -1610,7 +1610,7 @@ Businesses can register themselves on the login page (each one waits for your ap
 {} rejected: nobody can log in to it. = {} ውድቅ ተደርጓል፤ ማንም ሊገባበት አይችልም።
 Use Approve or Reject in the list below. = ከታች ባለው ዝርዝር አጽድቅ ወይም ውድቅ አድርግ ይጠቀሙ።
 Password * = የይለፍ ቃል *
-At least 10 characters, with a capital letter, a small letter, a number and a symbol (such as ! @ # $). It must not contain the username or the business name. = ቢያንስ 10 ቁምፊዎች፣ አንድ ትልቅ ፊደል፣ አንድ ትንሽ ፊደል፣ አንድ ቁጥር እና አንድ ምልክት (እንደ ! @ # $) ያለው። የተጠቃሚ ስሙን ወይም የንግዱን ስም መያዝ የለበትም።
+At least 6 characters, with a capital letter, a small letter, a number and a symbol (such as ! @ # $). It must not contain the username or the business name. = ቢያንስ 6 ቁምፊዎች፣ አንድ ትልቅ ፊደል፣ አንድ ትንሽ ፊደል፣ አንድ ቁጥር እና አንድ ምልክት (እንደ ! @ # $) ያለው። የተጠቃሚ ስሙን ወይም የንግዱን ስም መያዝ የለበትም።
 The password is too weak. {} = የይለፍ ቃሉ ደካማ ነው። {}
 The password is too easy to guess. {} = የይለፍ ቃሉ በቀላሉ የሚገመት ነው። {}
 
