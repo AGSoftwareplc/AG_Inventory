@@ -5,7 +5,7 @@
 <form class="filters">
   <div class="grow"><label>Search name, code or barcode</label><input name="q" value="{{ q }}" autofocus></div>
   <div><label>Category</label><select name="cat"><option value="">All</option>{% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if cat|string == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
-  <div><label>Show</label><select name="status">{% for v,l in [('active','Active'),('low','Low stock'),('inactive','Inactive'),('all','All')] %}<option value="{{ v }}" {{ 'selected' if status == v }}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label>Show</label><select name="status">{% for v,l in [('active','Active'),('low','Low stock'),('inactive','Inactive'),('all','All')] + ([('loss','Cost above price')] if can('reports') else []) %}<option value="{{ v }}" {{ 'selected' if status == v }}>{{ l }}</option>{% endfor %}</select></div>
   <div style="flex:0"><button>Search</button></div>
 </form>
 <div class="card tablewrap" style="padding:0"><table>
@@ -17,7 +17,7 @@
   <td>{{ p.cat or '' }}</td>
   <td class="n">{{ p.stock|qty }} {{ p.unit }}</td>
   <td class="n">{{ p.price|money }}</td>
-  {% if can('reports') %}<td class="n">{{ p.avg_cost|money }}</td>{% endif %}
+  {% if can('reports') %}<td class="n{{ ' vneg' if p.avg_cost|round > p.price }}"{% if p.avg_cost|round > p.price %} title="Cost above the selling price"{% endif %}>{{ p.avg_cost|money }}</td>{% endif %}
   <td class="n">{% if can('products') %}<a href="{{ url_for('products.edit', pid=p.id) }}">Edit</a>{% endif %}</td>
 </tr>
 {% else %}<tr><td colspan="7" class="muted">No products found.</td></tr>{% endfor %}

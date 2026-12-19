@@ -26,10 +26,23 @@
     'Amount paid is less than the total. Choose a registered customer to sell on credit.':
       'የተከፈለው ገንዘብ ከጠቅላላው ያነሰ ነው። በዱቤ ለመሸጥ የተመዘገበ ደንበኛ ይምረጡ።',
     'You are not allowed to sell on credit. The full amount must be paid.':
-      'በዱቤ ለመሸጥ አልተፈቀደልዎትም። ሙሉው ገንዘብ መከፈል አለበት።'
+      'በዱቤ ለመሸጥ አልተፈቀደልዎትም። ሙሉው ገንዘብ መከፈል አለበት።',
+    'Cost {} is above the selling price {} by {}. Each one sold loses {}.':
+      'ወጪው {} ከመሸጫ ዋጋው {} በ{} ይበልጣል። እያንዳንዱ ሲሸጥ {} ኪሳራ ያመጣል።',
+    'The cost is {} times the selling price: check for extra zeros, or a whole pack or crate cost typed for one item.':
+      'ወጪው የመሸጫ ዋጋውን {} እጥፍ ነው፤ ተጨማሪ ዜሮዎች ወይም የሙሉ ካርቶን/ሳጥን ወጪ ለአንድ እቃ ተጽፎ እንደሆነ ያረጋግጡ።',
+    '{} above the selling price {}.': 'ወጪው በ{} ከመሸጫ ዋጋው {} ይበልጣል።',
+    '{} times: extra zeros or a crate cost?': '{} እጥፍ፤ ተጨማሪ ዜሮ ወይስ የሳጥን ወጪ?',
+    'Sold below cost: {} less than the cost {}.': 'ከወጪ በታች፦ ከወጪው በ{} ያነሰ (ወጪ {})።',
+    'Some costs are above their selling prices:': 'አንዳንድ ወጪዎች ከመሸጫ ዋጋቸው ይበልጣሉ፦',
+    'Some items are sold below cost:': 'አንዳንድ እቃዎች ከወጪ በታች እየተሸጡ ነው፦',
+    '{} row(s) have a purchase cost above the selling price.': '{} መስመሮች የግዢ ወጪያቸው ከመሸጫ ዋጋው ይበልጣል።',
+    'Press OK to save anyway, or Cancel to correct it.': 'ቢሆንም ለማስቀመጥ OK ይጫኑ፣ ለማስተካከል Cancel ይጫኑ።'
   };
   function T(s) { return (document.documentElement.lang === 'am' && AM[s]) || s; }
-  window.T = T;
+  // T with the {} parts filled in order: Tf('Cost {} …', a, b)
+  function Tf(s) { var a = Array.prototype.slice.call(arguments, 1), i = 0; return T(s).replace(/\{\}/g, function () { return a[i++]; }); }
+  window.T = T; window.Tf = Tf;
 
   function visible(el) {
     if (el.type === 'hidden' || el.disabled) return false;
@@ -96,8 +109,89 @@
       e.stopImmediatePropagation();
       first.scrollIntoView({block: 'center', behavior: 'smooth'});
       try { first.focus({preventScroll: true}); } catch (err) { first.focus(); }
+      return;
+    }
+    // cost above the selling price is allowed, but only after the user has seen the difference and said OK
+    var warns = priceWarnings(form);
+    if (warns.length && !confirm(T(form.hasAttribute('data-pc-sale') ? 'Some items are sold below cost:' : 'Some costs are above their selling prices:') +
+                                 '\n\n' + warns.join('\n') + '\n\n' + T('Press OK to save anyway, or Cancel to correct it.'))) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
     }
   }, true);
+
+  /* ---- cost above the selling price (e.g. 4,000 cost for a 100 price: extra zeros, or a crate cost for one bottle).
+     Mark the two values with data-pc="cost" and data-pc="price" in the same table row (or form, outside tables).
+     The value is read from an input, from data-v on any element, or from the chosen option's data-pc-cost /
+     data-pc-price on a product list. A note with the difference appears after the element marked data-pc-note
+     (else after the last data-pc input), and saving asks to confirm. data-pc-sale on the form = selling
+     (price typed against a known cost): the note says "sold below cost". Never blocks. */
+  function pcNum(v) { v = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isNaN(v) ? null : v; }
+  function pcFmt(v) { return v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+  function pcVal(el, kind) {
+    if (!el) return null;
+    if (el.tagName === 'SELECT') { var o = el.selectedOptions[0]; return o && o.value ? pcNum(o.getAttribute('data-pc-' + kind)) : null; }
+    if (el.hasAttribute('data-v')) return pcNum(el.getAttribute('data-v'));
+    return pcNum(el.value);
+  }
+  function pcPair(scope, kind) {
+    var els = scope.querySelectorAll('[data-pc="' + kind + '"], select[data-pc="product"]'), v = null;
+    Array.prototype.forEach.call(els, function (el) { if (v === null) v = pcVal(el, kind); });
+    return v;
+  }
+  function priceNote(cost, price, sale, short) {
+    if (cost === null || price === null || !(cost > price) || cost <= 0) return '';
+    var d = cost - price, x = price > 0 && cost >= 10 * price;
+    if (sale) return Tf('Sold below cost: {} less than the cost {}.', pcFmt(d), pcFmt(cost));
+    if (short)  // narrow table cells: the full text comes in the box shown on saving
+      return Tf('{} above the selling price {}.', pcFmt(d), pcFmt(price)) +
+             (x ? ' ' + Tf('{} times: extra zeros or a crate cost?', Math.round(cost / price).toLocaleString('en-US')) : '');
+    var msg = Tf('Cost {} is above the selling price {} by {}. Each one sold loses {}.', pcFmt(cost), pcFmt(price), pcFmt(d), pcFmt(d));
+    if (x)
+      msg += ' ' + Tf('The cost is {} times the selling price: check for extra zeros, or a whole pack or crate cost typed for one item.',
+                      Math.round(cost / price).toLocaleString('en-US'));
+    return msg;
+  }
+  function pcScopes(form) {
+    var seen = [];
+    Array.prototype.forEach.call(form.querySelectorAll('[data-pc]'), function (el) {
+      var sc = el.closest('tr') || form;
+      if (seen.indexOf(sc) < 0) seen.push(sc);
+    });
+    return seen;
+  }
+  function pcUpdate(scope, form, full) {
+    var sale = form && form.hasAttribute('data-pc-sale'), cost = pcPair(scope, 'cost'), price = pcPair(scope, 'price');
+    var msg = priceNote(cost, price, sale, scope.tagName === 'TR'), whole = full ? priceNote(cost, price, sale) : msg;
+    var at = scope.querySelector('[data-pc-note]');
+    if (!at) { var ins = scope.querySelectorAll('input[data-pc]'); at = ins[ins.length - 1]; }
+    if (!at) return whole;
+    var box = at.parentNode.querySelector('.pcwarn');
+    if (msg && !box) { box = document.createElement('div'); box.className = 'pcwarn'; at.insertAdjacentElement('afterend', box); }
+    if (box) { if (msg) box.textContent = '⚠ ' + msg; else box.remove(); }
+    return whole;
+  }
+  function priceWarnings(form) {
+    var out = [];
+    pcScopes(form).forEach(function (sc) {
+      var msg = pcUpdate(sc, form, true);
+      if (!msg) return;
+      var name = '', sel = sc.querySelector('select[data-pc="product"], [name=pid]'), nm = sc.querySelector('[name=name]');
+      if (sel && sel.selectedOptions && sel.selectedOptions[0]) name = sel.selectedOptions[0].text.split(' (')[0];
+      else if (nm && nm.value) name = nm.value;
+      out.push('• ' + (name ? name + ': ' : '') + msg);
+    });
+    return out;
+  }
+  window.priceNote = priceNote;
+  function pcLive(e) {
+    var el = e.target;
+    if (!el.form || !el.closest) return;
+    var sc = el.closest('tr') || el.form;
+    if (sc.querySelector('[data-pc]')) pcUpdate(sc, el.form);
+  }
+  document.addEventListener('input', pcLive);
+  document.addEventListener('change', pcLive);
   // once a field was marked, it is checked again while typing so the red goes as soon as it is right
   function recheck(e) {
     var el = e.target;
@@ -203,7 +297,9 @@
     });
   }
 
-  function init() { prepare(document); unitLists(document); eyes(document); finds(document); }
+  function pcInit() { document.querySelectorAll('form').forEach(function (f) { pcScopes(f).forEach(function (sc) { pcUpdate(sc, f); }); }); }
+  window.pcInit = pcInit;
+  function init() { prepare(document); unitLists(document); eyes(document); finds(document); pcInit(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   // rows and forms added later by page scripts (product lines, bulk rows) get the same treatment
   new MutationObserver(function (list) {

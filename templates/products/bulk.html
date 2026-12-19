@@ -7,8 +7,8 @@
     {% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if r.category_id|string == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></td>
   <td><select name="unit" data-units style="width:90px">{% for u in units %}<option {{ 'selected' if u == r.unit }}>{{ u }}</option>{% endfor %}</select></td>
   <td><input name="barcode" value="{{ r.barcode }}" style="width:105px"></td>
-  <td><input name="price" inputmode="decimal" data-need value="{{ r.price }}" class="num"></td>
-  <td><input name="cost" inputmode="decimal" value="{{ r.cost }}" class="num"></td>
+  <td><input name="price" data-pc="price" inputmode="decimal" data-need value="{{ r.price }}" class="num"></td>
+  <td><input name="cost" data-pc="cost" inputmode="decimal" value="{{ r.cost }}" class="num"></td>
   <td><input name="opening" inputmode="decimal" value="{{ r.opening }}" class="num"></td>
   <td><input name="min_stock" inputmode="decimal" value="{{ r.min_stock if r.min_stock and r.min_stock != '0' else '' }}" placeholder="0" class="num"></td>
   <td><button type="button" class="x" title="Remove row" onclick="removeRow(this)">×</button></td>

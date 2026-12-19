@@ -2,7 +2,7 @@
 {% block content %}
 <div class="head"><h1>Record a manual sale</h1><a class="btn light" href="{{ url_for('sales.index', source='manual') }}">Manual sales</a></div>
 <p class="muted">For a sale that was made outside the app (for example on paper while the computer was off). It gets an <b>M</b> receipt number and is marked <span class="badge manual">Manual</span> in sales history and reports. You are recorded as the person who entered it; choose who actually sold.</p>
-<form method="post">{{ csrf() }}{{ once() }}
+<form method="post" data-pc-sale>{{ csrf() }}{{ once() }}
 <div class="card grid">
   <div><label>Actual sale date *</label><input type="date" name="date" value="{{ f.date or today }}" max="{{ today }}" required></div>
   <div><label>Sold by (actual seller) *</label><select name="seller_id" required><option value="">Choose…</option>
@@ -29,10 +29,10 @@
 <div class="actions"><button>Save manual sale</button> <a class="btn light" href="{{ url_for('sales.index') }}">Cancel</a></div>
 </form>
 <template id="tpl"><tr>
-  <td><select name="pid" data-need onchange="pick(this)" style="min-width:220px"><option value="">Choose product…</option>
-  {% for p in products %}<option value="{{ p.id }}" data-price="{{ p.price|money_input }}" data-ser="{{ p.serial_tracked }}">{{ p.name }} ({{ p.code }}), in stock {{ p.stock|qty }} {{ p.unit }}</option>{% endfor %}</select></td>
+  <td><select name="pid" data-need data-pc="product" onchange="pick(this)" style="min-width:220px"><option value="">Choose product…</option>
+  {% for p in products %}<option value="{{ p.id }}" data-price="{{ p.price|money_input }}"{% if see_cost %} data-pc-cost="{{ p.avg_cost|money_input }}"{% endif %} data-ser="{{ p.serial_tracked }}">{{ p.name }} ({{ p.code }}), in stock {{ p.stock|qty }} {{ p.unit }}</option>{% endfor %}</select></td>
   <td class="n"><input name="qty" inputmode="decimal" data-need style="width:90px;text-align:right" oninput="calc()"></td>
-  <td class="n"><input name="price" inputmode="decimal" style="width:110px;text-align:right" oninput="calc()"></td>
+  <td class="n"><input name="price" data-pc="price" inputmode="decimal" style="width:110px;text-align:right" oninput="calc()"></td>
   <td class="n lt"></td>
   <td><textarea name="serials" rows="1" class="serials" style="min-width:170px;visibility:hidden"></textarea></td>
   <td><button type="button" class="x" onclick="this.closest('tr').remove();calc()">×</button></td></tr></template>
@@ -68,6 +68,7 @@ function calc() {
     tr.querySelector('.lt').textContent = fmt(t); sum += t;
   });
   document.getElementById('tot').value = fmt(sum - num(document.getElementById('disc').value));
+  if (window.pcInit) pcInit();  // a price below the product's cost: note under the price
 }
 document.getElementById('disc').addEventListener('input', calc);
 if (typed.length) { typed.forEach(function (l) { addLine(l); }); calc(); } else { addLine(); addLine(); addLine(); }

@@ -23,9 +23,10 @@ You can also save the sheet as CSV.</p>
   <div class="tile"><div class="k">Duplicates (skipped)</div><div class="v">{{ counts.Duplicate|qty }}</div></div>
   <div class="tile {{ 'bad' if counts.Error }}"><div class="k">With errors (skipped)</div><div class="v {{ 'vneg' if counts.Error }}">{{ counts.Error|qty }}</div></div>
 </div>
+{% if stage == 'check' and counts.warn %}<div class="flash warn">⚠ {{ counts.warn|qty }} row(s) have a purchase cost above the selling price (marked ⚠ below). They can be imported, but each one sold will show a loss. Check for extra zeros, or a whole pack or crate cost typed for one item.</div>{% endif %}
 <div class="actions">
 {% if stage == 'check' and counts.OK %}
-<form method="post" class="inline">{{ csrf() }}{{ once() }}<input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="action" value="save">
+<form method="post" class="inline"{% if counts.warn %} data-confirm="{{ counts.warn }}"{% endif %}>{{ csrf() }}{{ once() }}<input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="action" value="save">
 <input type="hidden" name="rows" value="{{ checked|selectattr('status', 'equalto', 'OK')|list|tojson|forceescape }}">
 <button>Import the {{ counts.OK|qty }} correct row{{ 's' if counts.OK != 1 }}</button></form>{% endif %}
 {% if counts.Duplicate or counts.Error %}
@@ -37,9 +38,16 @@ You can also save the sheet as CSV.</p>
 <p class="muted">{% if stage == 'check' %}Check the list. Only the rows marked OK are imported. {% endif %}Rows with an error or a duplicate are skipped: download them, correct them in Excel and upload that file again.</p>
 <div class="card tablewrap" style="padding:0"><table>
 <tr><th>Row</th><th>Result</th>{% for f, h, _a in cols %}<th>{{ h }}</th>{% endfor %}<th>Message</th></tr>
-{% for r in checked %}<tr class="{{ 'low' if r.status == 'Error' }}"><td class="muted">{{ r.row }}</td>
+{% for r in checked %}<tr class="{{ 'low' if r.status == 'Error' else ('warnrow' if r.warn) }}"><td class="muted">{{ r.row }}</td>
 <td><span class="badge {{ 'ok' if r.status == 'OK' else ('warn' if r.status == 'Duplicate' else 'err') }}">{{ 'Imported' if stage == 'done' and r.status == 'OK' else r.status }}</span></td>
 {% for f, h, _a in cols %}<td>{{ r.data.get(f, '') }}</td>{% endfor %}<td>{{ r.msg }}</td></tr>{% endfor %}
 </table></div>
 {% endif %}
 {% endblock %}
+{% block scripts %}<script>
+document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+  f.addEventListener('submit', function (e) {
+    if (!confirm(Tf('{} row(s) have a purchase cost above the selling price.', f.dataset.confirm) + '\n\n' + T('Press OK to save anyway, or Cancel to correct it.'))) e.preventDefault();
+  });
+});
+</script>{% endblock %}

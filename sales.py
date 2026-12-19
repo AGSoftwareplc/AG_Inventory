@@ -21,18 +21,24 @@ def pos():
     restore = []
     try:
         for l in json.loads(k.get('items') or '[]'):
-            p = db.execute('SELECT id, name, unit, price, stock, serial_tracked FROM pv WHERE id=?',
+            p = db.execute('SELECT id, name, unit, price, stock, serial_tracked, avg_cost FROM pv WHERE id=?',
                            (int(l['id']),)).fetchone()
             if p:
                 sers = [str(x) for x in (l.get('serials') or [])]
                 restore.append({'id': p['id'], 'name': p['name'], 'unit': p['unit'], 'def': p['price'],
                                 'price': p['price'] if l.get('price') is None else int(l['price']), 'stock': p['stock'],
                                 'sn': bool(p['serial_tracked']), 'serials': sers,
-                                'qty': len(sers) if p['serial_tracked'] else float(l.get('qty') or 0)})
+                                'qty': len(sers) if p['serial_tracked'] else float(l.get('qty') or 0),
+                                'cost': round(p['avg_cost']) if _see_cost() else None})
     except (ValueError, TypeError, KeyError, AttributeError):
         restore = []
     return render_template('sales/pos.html', customers=customers, methods=payment_methods(), k=k, restore=restore,
                            allow_discount=can('discount'), allow_credit=can('credit'), allow_price=can('price_change'))
+
+
+def _see_cost():
+    """Users who may change prices (or see reports) are told when a price is below the product's cost."""
+    return can('price_change') or can('reports')
 
 
 @bp.route('/api/products')
@@ -43,19 +49,27 @@ def api_products():
     if not q:
         return jsonify([])
     db = get_db()
-    cols = 'id, code, barcode, name, unit, price, stock, serial_tracked'
+    cols = 'id, code, barcode, name, unit, price, stock, serial_tracked, avg_cost'
+    see = _see_cost()
+
+    def item(r, **extra):  # cost (cents) only for users who may change prices or see reports
+        d = dict(r, **extra)
+        c = d.pop('avg_cost', 0) or 0
+        if see:
+            d['cost'] = round(c)
+        return d
     # a scanned serial number finds its product, with that serial already filled in
     sn = db.execute("SELECT s.serial, s.product_id FROM serials s WHERE s.serial=? AND s.status='In stock' "
                     'AND s.branch_id=?', (q, branch_id())).fetchone()
     if sn:
         rows = db.execute(f'SELECT {cols} FROM pv WHERE active=1 AND id=?', (sn['product_id'],)).fetchall()
-        return jsonify({'exact': True, 'items': [dict(r, serial=sn['serial']) for r in rows]})
+        return jsonify({'exact': True, 'items': [item(r, serial=sn['serial']) for r in rows]})
     rows = db.execute(f'SELECT {cols} FROM pv WHERE active=1 AND (barcode=? OR code=?)', (q, q)).fetchall()
     exact = bool(rows)
     if not rows:
         rows = db.execute(f'SELECT {cols} FROM pv WHERE active=1 AND (name LIKE ? OR code LIKE ?) ORDER BY name '
                           'LIMIT 15', (f'%{q}%', f'{q}%')).fetchall()
-    return jsonify({'exact': exact, 'items': [dict(r) for r in rows]})
+    return jsonify({'exact': exact, 'items': [item(r) for r in rows]})
 
 
 @bp.route('/api/serials')
@@ -150,7 +164,7 @@ def manual():
             return redirect(url_for('sales.view', sid=sid))
         except (RuleError, ValueError) as e:
             flash(str(e) if isinstance(e, RuleError) else 'Check the lines.', 'error')
-    products = db.execute('SELECT id, code, name, unit, price, stock, serial_tracked FROM pv WHERE active=1 '
+    products = db.execute('SELECT id, code, name, unit, price, stock, serial_tracked, avg_cost FROM pv WHERE active=1 '
                           'ORDER BY name').fetchall()
     sellers = db.execute('SELECT id, full_name, username FROM users WHERE active=1 ORDER BY full_name').fetchall()
     customers = db.execute('SELECT id, name, phone FROM customers ORDER BY name').fetchall()
@@ -161,7 +175,7 @@ def manual():
                                                         f.getlist('price') + [''] * n, f.getlist('serials') + [''] * n)
                  if p or q.strip() or sn.strip()]
     return render_template('sales/manual.html', products=products, sellers=sellers, customers=customers,
-                           methods=payment_methods(), today=today(), f=f, lines=lines)
+                           methods=payment_methods(), today=today(), f=f, lines=lines, see_cost=_see_cost())
 
 
 def _sale(sid):

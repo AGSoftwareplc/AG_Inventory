@@ -1669,3 +1669,10 @@ E-mail not confirmed yet = ኢሜይሉ ገና አልተረጋገጠም
 Thank you. {} is registered and active. Your free trial ({} days) starts today. = እናመሰግናለን። {} ተመዝግቧል፤ ንቁ ነው። የነጻ ሙከራዎ ({} ቀናት) ዛሬ ይጀምራል።
 Log in now with the username {} and the password you chose. = አሁን በተጠቃሚ ስም {} እና በመረጡት የይለፍ ቃል ይግቡ።
 Log in now = አሁን ይግቡ
+# cost above the selling price (warnings, never blocks)
+Cost {} is above the selling price {} by {}. Each one sold loses {}. = ወጪው {} ከመሸጫ ዋጋው {} በ{} ይበልጣል። እያንዳንዱ ሲሸጥ {} ኪሳራ ያመጣል።
+{}. The cost is {} times the selling price: check for extra zeros, or a whole pack or crate cost typed for one item. = {}። ወጪው የመሸጫ ዋጋውን {} እጥፍ ነው፤ ተጨማሪ ዜሮዎች ወይም የሙሉ ካርቶን/ሳጥን ወጪ ለአንድ እቃ ተጽፎ እንደሆነ ያረጋግጡ።
+{} row(s) have a purchase cost above the selling price (marked ⚠ below). They can be imported, but each one sold will show a loss. Check for extra zeros, or a whole pack or crate cost typed for one item. = {} መስመሮች የግዢ ወጪያቸው ከመሸጫ ዋጋው ይበልጣል (ከታች ⚠ የተደረገባቸው)። ሊገቡ ይችላሉ፣ ግን እያንዳንዱ ሲሸጥ ኪሳራ ያሳያል። ተጨማሪ ዜሮዎች ወይም የሙሉ ካርቶን/ሳጥን ወጪ ለአንድ እቃ ተጽፎ እንደሆነ ያረጋግጡ።
+Edit the selling price = የመሸጫ ዋጋውን ያስተካክሉ
+Cost above price = ወጪው ከዋጋ በላይ
+Cost above the selling price = ወጪው ከመሸጫ ዋጋው በላይ ነው

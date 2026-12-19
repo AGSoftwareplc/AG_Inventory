@@ -331,6 +331,8 @@ button.pin.on, button.pin:hover { color: #eda100; }
 input.invalid, select.invalid, textarea.invalid { border-color: var(--err); outline: 2px solid var(--err); outline-offset: 0;
   background: var(--err-bg); }
 input.invalid:focus, select.invalid:focus, textarea.invalid:focus { outline: 2px solid var(--err); border-color: var(--err); }
+.pcwarn { color: var(--warn); font-size: .78rem; font-weight: 600; margin-top: .2rem; line-height: 1.25; text-align: left; white-space: normal; max-width: 34rem; }
+tr.warnrow td { color: var(--warn); }
 .ferr { color: var(--err); font-size: .78rem; font-weight: 600; margin-top: .2rem; line-height: 1.2; text-align: left; white-space: normal; }
 .unitlist { display: flex; flex-wrap: wrap; gap: .35rem; margin: .3rem 0 .5rem; }
 .unitchip a { color: inherit; font-weight: 700; } .unitchip a:hover { text-decoration: none; color: var(--err); }
