@@ -1,0 +1,7 @@
+{# The results of Admin -> All users (also sent alone while typing in the search box). #}
+<div class="card tablewrap" style="padding:0"><table><tr><th>Business</th><th>Username</th><th>Full name</th><th>Phone</th><th>Role</th><th>Status</th><th></th></tr>
+{% for u in rows %}<tr><td>{{ u.business }} <span class="muted">{{ u.code }}</span></td><td><b>{{ u.username }}</b></td><td>{{ u.full_name }}</td><td>{{ u.phone or '' }}</td><td>{{ u.role }}</td>
+<td><span class="badge {{ 'ok' if u.active else 'err' }}">{{ 'Active' if u.active else 'Deactivated' }}</span></td>
+<td><form method="post" action="{{ url_for('admin.all_users_reset', bid=u.bid, uid=u.uid) }}" style="margin:0" onsubmit="return confirm('Reset the password of ' + {{ u.username|tojson|forceescape }} + ' to the default password?')">{{ csrf() }}<input type="hidden" name="q" value="{{ q }}"><button class="light small">Reset password</button></form></td></tr>
+{% else %}<tr><td colspan="7" class="muted">No user matches.</td></tr>{% endfor %}</table></div>
+{% if more %}<p class="muted">Showing the first {{ rows|length }} users. Type more to narrow the list.</p>{% endif %}

@@ -366,7 +366,17 @@ MIGRATIONS = [
     ('sales', 'order_id', 'INTEGER'),
     ('sale_items', 'order_item_id', 'INTEGER'),
 ]
-DEFAULT_PASSWORD = '123456'   # what "Reset to default password" sets; the user must change it at next login
+DEFAULT_PASSWORD = '123456'   # what "Reset to default password" sets until the Super Admin sets another one
+
+
+def default_password():
+    """The password "Reset to default password" gives (set by the Super Admin in Admin -> All users).
+    The user must choose a new one at the next login."""
+    try:
+        r = get_platform().execute("SELECT value FROM platform_settings WHERE key='default_password'").fetchone()
+    except Exception:  # no platform settings yet
+        r = None
+    return r['value'] if r and r['value'] else DEFAULT_PASSWORD
 
 
 def migrate(con):
