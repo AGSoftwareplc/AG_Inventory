@@ -245,7 +245,7 @@ body.loginpage main { position: relative; display: flex; flex-direction: column;
   background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--brand); border-radius: 16px;
   box-shadow: 0 10px 30px rgba(31, 53, 76, .10); }
 .logincard form { text-align: left; margin-top: 1.2rem; }
-.loginlogo { width: 88px; height: 88px; object-fit: contain; }
+.loginlogo { width: 56px; height: 56px; object-fit: contain; }
 .logincard h1 { margin: .4rem 0 0; font-size: 1.9rem; letter-spacing: .01em; color: var(--navy); }
 .logincard h1 span { background: linear-gradient(90deg, #1f354c, #1249e4 55%, #05a8ed); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .logincard h1 small { display: block; font-size: 1.05rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--navy); }
@@ -439,7 +439,18 @@ dialog#help { box-shadow: none; border: 1px solid var(--line); }
 .regcard .muted { text-align: left; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .loginreg { margin: .9rem 0 0; text-align: center; }
-@media (max-width: 600px) { .regcard .grid { grid-template-columns: 1fr; } .regcard .span2 { grid-column: auto; } }
+/* 2026-12-20: no logo and a wide card with 4 columns, so "Send registration" shows without scrolling on a laptop */
+.logincard.regcard { max-width: 900px; padding: 1.2rem 1.8rem 1rem; }
+.regcard h1 { font-size: 1.5rem; margin-top: 0; }
+.regcard h1 small { display: inline; font-size: .9rem; margin-left: .3rem; }
+.regcard form { margin-top: .6rem; }
+.regcard .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.regcard .span4 { grid-column: 1 / -1; }
+.regcard h3 { margin: .7rem 0 .2rem; }
+.regcard .pwrules { margin: .4rem 0 0; }
+.regcard .loginfoot { margin-top: .7rem; }
+@media (max-width: 900px) { .regcard .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .regcard .span2 { grid-column: span 1; } .regcard .span2:first-child { grid-column: 1 / -1; } }
+@media (max-width: 600px) { .regcard .grid { grid-template-columns: 1fr; } .regcard .span2, .regcard .span2:first-child { grid-column: auto; } }
 
 /* Activity colours and clearer buttons (2026-12-19). One solid colour per area of work, the same as its menu group:
    a thin line under the top bar, a bar beside the page title with the page's menu icon, and the page's main buttons.
