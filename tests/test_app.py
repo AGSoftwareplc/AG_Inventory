@@ -305,6 +305,41 @@ class ShopTest(unittest.TestCase):
         self.c.get('/logout')
         self.assertEqual(self.c.get('/inventory/').status_code, 302)  # not logged in -> login page
 
+    def test_several_roles_per_user(self):
+        # Cashier + Purchaser: may sell and buy, but not adjust stock or see reports
+        self.post('/admin/users/new', {'username': 'mimi', 'full_name': 'Mimi', 'role': ['Purchaser', 'Cashier'],
+                                       'password': 'secret1', 'active': '1'}, once=False)
+        u = self.one("SELECT * FROM users WHERE username='mimi'")
+        self.assertEqual(u['role'], 'Cashier')  # main role = first in the list order
+        self.assertEqual(self.one('SELECT GROUP_CONCAT(role) r FROM user_roles WHERE user_id=?', u['id'])['r'],
+                         'Purchaser')
+        self.assertIn('Cashier, Purchaser', self.c.get('/admin/users').data.decode())
+        html = self.c.get(f"/admin/users/{u['id']}").data.decode()
+        self.assertIn('value="Purchaser" checked', html)
+        self.assertIn('value="Cashier" checked', html)
+        self.assertNotIn('value="Manager" checked', html)
+        self.login('mimi', 'secret1')
+        self.assertEqual(self.c.get('/sales/pos').status_code, 200)
+        self.assertEqual(self.c.get('/purchases/new').status_code, 200)
+        self.assertEqual(self.c.get('/inventory/adjust').status_code, 403)
+        self.assertEqual(self.c.get('/admin/users').status_code, 403)
+        # untick Purchaser: buying is gone at once
+        self.login('admin', 'admin123')
+        self.post(f"/admin/users/{u['id']}", {'username': 'mimi', 'full_name': 'Mimi', 'role': 'Cashier',
+                                               'active': '1'}, once=False)
+        self.assertIsNone(self.one('SELECT * FROM user_roles WHERE user_id=?', u['id']))
+        self.login('mimi', 'secret1')
+        self.assertEqual(self.c.get('/purchases/new').status_code, 403)
+        # Administrator stands alone; no role at all is refused
+        self.login('admin', 'admin123')
+        self.post(f"/admin/users/{u['id']}", {'username': 'mimi', 'full_name': 'Mimi',
+                                               'role': ['Administrator', 'Viewer'], 'active': '1'}, once=False)
+        self.assertEqual(self.one("SELECT role FROM users WHERE username='mimi'")['role'], 'Administrator')
+        self.assertIsNone(self.one('SELECT * FROM user_roles WHERE user_id=?', u['id']))
+        r = self.post('/admin/users/new', {'username': 'noro', 'full_name': 'No role', 'password': 'secret1',
+                                           'active': '1'}, once=False)
+        self.assertIn(b'at least one role', r.data)
+
     def test_user_phone(self):
         self.post('/admin/users/new', {'username': 'hana', 'full_name': 'Hana', 'phone': ' +251 911 223344 ',
                                        'role': 'Sales Attendant', 'password': 'secret1', 'active': '1'}, once=False)

@@ -1072,6 +1072,14 @@ def branch_id():
     return g.branch['id'] if g.get('branch') else 1
 
 
+def roles_of(user, db=None):
+    """All roles of a user: the main one (users.role) first, then the extra ones ticked for them.
+    A user with several roles may do everything any of their roles may do."""
+    extra = [r['role'] for r in (db or get_db()).execute(
+        'SELECT role FROM user_roles WHERE user_id=?', (user['id'],)) if r['role'] != user['role']]
+    return [user['role']] + sorted(extra, key=lambda r: ROLES.index(r) if r in ROLES else len(ROLES))
+
+
 def load_user():
     g.user, g.perms, g.business, g.is_super, g.branch, g.branches = None, set(), None, False, None, []
     uid, bid = session.get('uid'), session.get('bid', 1)
@@ -1080,7 +1088,8 @@ def load_user():
         if u and not g.business['suspended'] and not g.business['approval']:
             g.user = u
             g.perms = {r['perm'] for r in get_db().execute(
-                'SELECT perm FROM role_permissions WHERE role=?', (u['role'],))}
+                'SELECT perm FROM role_permissions WHERE role IN (' + ','.join('?' * len(roles_of(u))) + ')',
+                roles_of(u))}
             r = get_platform().execute('SELECT is_super FROM logins WHERE username=? AND business_id=?',
                                        (u['username'], bid)).fetchone()
             g.is_super = bool(r and r['is_super'])
