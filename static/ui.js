@@ -57,3 +57,23 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* Form pop-ups (dialog.formpop), e.g. "+ Add business": opened by their button; opened again by themselves when the
+   form came back with an error (data-open) or when the link ends in #new (Platform dashboard "+ New business"). */
+(function () {
+  function start() {
+    document.querySelectorAll('dialog.formpop').forEach(function (d) {
+      if (d.open || !d.showModal) return;
+      if (d.dataset.open || (location.hash === '#new' && d.id === 'newbiz')) {
+        if (d.dataset.open) {  // the form came back with an error: show the message inside the pop-up too
+          var body = d.querySelector('.popbody');
+          document.querySelectorAll('main .flash.error').forEach(function (m) { body.insertBefore(m.cloneNode(true), body.firstChild); });
+        }
+        d.showModal();
+        var first = d.querySelector('input:not([type=hidden]):not([type=checkbox])');
+        if (first) first.focus();
+      }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
