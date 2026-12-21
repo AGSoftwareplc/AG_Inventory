@@ -2,8 +2,10 @@
 {% block topbar %}{% include 'platform/_nav.html' %}{% endblock %}
 {% block content %}
 <div class="head"><h1>Businesses</h1></div>
-<h2 id="new">New business</h2>
-<form method="post" class="card">{{ csrf() }}<div class="grid">
+<div class="head listhead"><h2>Businesses list</h2><button type="button" onclick="document.getElementById('newbiz').showModal()">+ Add business</button></div>
+<dialog id="newbiz" class="formpop" aria-label="New business" data-open="{{ 1 if kept() else '' }}">
+<div class="pophead"><b>New business</b><button type="button" class="small light" onclick="this.closest('dialog').close()">Close</button></div>
+<div class="popbody"><form method="post">{{ csrf() }}<div class="grid">
 <div><label>Business name *</label><input name="name" value="{{ kept('name') }}" required></div>
 <div><label>Code * (short, e.g. ABEBE)</label><input name="code" value="{{ kept('code') }}" maxlength="10" required></div>
 <div><label>Phone *</label><input name="phone" value="{{ kept('phone') }}" required inputmode="tel" maxlength="30"></div>
@@ -12,9 +14,8 @@
 <div><label>Administrator full name *</label><input name="admin_name" value="{{ kept('admin_name') }}" required></div>
 <div><label>Administrator password * (6 or more)</label><input name="admin_password" type="password" required autocomplete="new-password"></div>
 <div><label><input type="checkbox" name="trial" value="1" checked> Start the free trial</label></div>
-</div><div class="actions"><button>Create business</button></div></form>
-<p class="muted">The business starts empty with a Main branch and the default limits. Untick the trial to give it no end date (for example your own shop); you can set the end date later on its page.</p>
-<h2>Businesses list</h2>
+</div><div class="actions"><button>Create business</button> <button type="button" class="light" onclick="this.closest('dialog').close()">Cancel</button></div></form>
+<p class="muted">The business starts empty with a Main branch and the default limits. Untick the trial to give it no end date (for example your own shop); you can set the end date later on its page.</p></div></dialog>
 <form class="filters" method="get"><input name="q" value="{{ q }}" placeholder="Search name, code, phone, e-mail">
 <select name="state"><option value="">All states</option>{% for x in states %}<option {{ 'selected' if x == st }}>{{ x }}</option>{% endfor %}</select>
 <button class="small">Show</button></form>
