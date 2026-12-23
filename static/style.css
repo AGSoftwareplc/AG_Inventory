@@ -593,3 +593,7 @@ dialog.formpop .popbody > .muted { margin-bottom: 0; }
 .legaltabs .btn.on, main .legaltabs .btn.on { background: var(--brand); border-color: var(--brand); color: #fff; }
 .legalhead { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .legalhead .loginlang { position: static; }
+
+/* Business activity (Mizan Platform) */
+.activity td { vertical-align: top; }
+.activity .todo { margin-bottom: .3rem; min-width: 220px; }

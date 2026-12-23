@@ -1,7 +1,7 @@
 """Mizan Platform (/platform): where AG Software runs Mizan as a service.
 
-A separate login for platform administrators (no shop pages). Four screens: Dashboard, Businesses
-(with each business's subscription, limits and usage), Payments (bank transfers and VAT invoices)
+A separate login for platform administrators (no shop pages). Five screens: Dashboard, Businesses
+(with each business's subscription, limits and usage), Activity (usage counts, see activity.py), Payments (bank transfers and VAT invoices)
 and Settings (price, VAT, trial, grace days, default limits, invoice details, administrators).
 """
 from datetime import date, timedelta
@@ -10,6 +10,7 @@ from functools import wraps
 from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import activity
 import core
 import notify
 import saas
@@ -244,6 +245,14 @@ def business(bid):
 
 
 # ---------------------------------------------------------------- payments and invoices
+@bp.route('/activity')
+@platform_required
+def business_activity():
+    """How each business uses Mizan (counts only) and a simple suggestion for each."""
+    show = request.args.get('show', '')
+    return render_template('platform/activity.html', rows=activity.rows(all_businesses(), show), show=show)
+
+
 @bp.route('/payments', methods=['GET', 'POST'])
 @platform_required
 def payments():

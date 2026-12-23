@@ -420,6 +420,11 @@ def subscription():
     bid = g.business['id']
     if request.method == 'POST':  # "We have paid": the platform confirms it after checking the bank
         f = request.form
+        if f.get('what') == 'offers':
+            saas.set_offers(bid, f.get('offers'), g.user['username'])
+            audit('offers_choice', 'yes' if f.get('offers') else 'no')
+            flash('Your choice is saved.', 'ok')
+            return redirect(url_for('admin.subscription'))
         try:
             total = core.parse_money(f.get('total', ''), 'Amount paid', allow_zero=False)
             saas.add_payment(bid, f.get('paid_on', ''), int(f.get('months') or 0), f.get('reference', ''),

@@ -80,6 +80,76 @@ class PlatformTest(unittest.TestCase):
             self.assertEqual(r.status_code, 302, 'shop login failed')
         return r
 
+    # ---------------------------------------------------------------- business activity
+    def agree(self, bid=2, version=None):
+        with self.app.app_context():
+            b = self.biz(bid)
+            con = core.connect(core.business_file(core.platform_path(), b))
+            con.execute('UPDATE users SET agreed_version=?', (version or core.LEGAL_VERSION,))
+            con.close()
+
+    def activity_row(self, bid=2):
+        import activity
+        with self.app.test_request_context():
+            b = dict(self.biz(bid), **saas.info(self.biz(bid)))
+            a = activity.summary(b)
+            return a, activity.suggestions(b, a)
+
+    def test_activity_counts_only_after_agreement(self):
+        self.new_business()
+        a, tips = self.activity_row()
+        self.assertFalse(a['agreed'])
+        self.assertEqual((a['logins'], a['used'], tips), (0, [], []))
+        self.agree(version='2026-12-23')  # the terms before usage summaries do not count
+        self.assertFalse(self.activity_row()[0]['agreed'])
+        self.agree()
+        self.shop_login('owner2', 'secret2')
+        a, tips = self.activity_row()
+        self.assertEqual((a['agreed'], a['logins'], a['quiet_days']), (True, 1, 0))
+        self.assertIn(('help', 'Help them add products (Excel import).'), tips)
+        self.plogin('admin', 'admin123')
+        page = self.c.get('/platform/activity').get_data(as_text=True)
+        self.assertIn('Second Shop', page)
+        self.assertIn('Help them add products', page)
+        self.assertNotIn('owner2', page)  # no names of users
+        self.assertNotIn('Second Shop', self.c.get('/platform/activity?show=quiet').get_data(as_text=True))
+
+    def test_activity_suggestions(self):
+        import activity
+        base = {'agreed': True, 'last_login': '2026-01-01 08:00', 'quiet_days': 0, 'sales': 30, 'sales_before': 30,
+                'users': 2, 'branches': 1, 'products': 5, 'purchases_ever': 1, 'used': []}
+        b = {'max_users': 10, 'max_branches': 3, 'addon_projects': 0}
+        with self.app.test_request_context():
+            tips = lambda **kw: activity.suggestions(b, dict(base, **kw))  # noqa: E731
+            self.assertEqual(tips(), [])
+            self.assertEqual(tips(quiet_days=13), [])
+            self.assertEqual(tips(quiet_days=14), [('help', 'Call: no login for 14 days.')])
+            self.assertEqual(tips(sales=15), [('help', 'Call: sales recorded fell from 30 to 15.')])
+            self.assertEqual(tips(users=8), [('offer', 'Near its limit: 8 of 10 users.')])
+            self.assertEqual(tips(purchases_ever=0)[0][0], 'help')
+            self.assertEqual(tips(used=[('Serial numbers', 3)])[0][0], 'offer')
+            self.assertEqual(tips(agreed=False, users=8), [])
+
+    def test_activity_needs_platform_login_and_offers_choice(self):
+        self.new_business()
+        self.assertEqual(self.biz(2)['offers_ok'], 0)  # never on by itself
+        self.shop_login('owner2', 'secret2')
+        self.post('/admin/subscription', {'what': 'offers', 'offers': '1'})
+        self.assertEqual(self.biz(2)['offers_ok'], 1)
+        self.set_biz(2, end_date='2020-01-01', trial=0)  # read-only: they can still withdraw it
+        self.post('/admin/subscription', {'what': 'offers'})
+        self.assertEqual(self.biz(2)['offers_ok'], 0)
+        self.c.get('/platform/logout')
+        self.assertEqual(self.c.get('/platform/activity').status_code, 302)
+
+    def test_agree_page_offers_box_only_for_administrators(self):
+        self.new_business()
+        self.app.config['LEGAL_GATE'] = True
+        self.shop_login('owner2', 'secret2')
+        self.assertIn(b'name="offers"', self.c.get('/agree').data)
+        self.post('/agree', {'agree': '1', 'offers': '1'})
+        self.assertEqual(self.biz(2)['offers_ok'], 1)
+
     # ---------------------------------------------------------------- login
     def test_separate_platform_login(self):
         # the Super Admin of the day became a platform administrator with the same password
@@ -465,7 +535,8 @@ class SelfRegistrationTest(unittest.TestCase):
         self.assertIn(b'agree to the Terms of Service', r.data)
         self.assertIsNone(self.biz(2))
         self.assertIn(b'/legal/terms', self.c.get('/register').data)
-        self.register()
+        self.register(offers='1')
+        self.assertEqual(self.biz(2)['offers_ok'], 1)
         self.plogin('admin', 'admin123')
         self.post('/platform/businesses/2', {'what': 'approve'})
         self.app.config['LEGAL_GATE'] = True

@@ -155,6 +155,7 @@ def register():
                                        trial=False)
             p.execute('UPDATE businesses SET approval=? WHERE id=?', ('unverified' if verify else 'pending', bid))
             core.record_agreement(bid, f.get('admin_username', '').strip(), request.remote_addr)
+            saas.set_offers(bid, f.get('offers'), f.get('admin_username', '').strip())
             reg = {k: f.get(k, '') for k in ('phone', 'email', 'tin', 'address', 'notes')}
             core.save_registration(bid, dict(reg, name=name, code=code, contact=contact))
             saas.log('signup', f"{code} {name} ({f.get('admin_username', '').strip()}, {phone})", bid)
@@ -261,9 +262,12 @@ def agree():
                 db.execute("UPDATE users SET agreed_version=?, agreed_at=datetime('now','localtime') WHERE id=?",
                            (core.LEGAL_VERSION, g.user['id']))
                 audit('terms_agreed', f'version {core.LEGAL_VERSION} from {request.remote_addr}', db)
+            if g.user['role'] == core.ADMIN:
+                saas.set_offers(g.business['id'], request.form.get('offers'), g.user['username'])
             nxt = session.pop('after_agree', '')
             return redirect(nxt if nxt.startswith('/') and not nxt.startswith('//') else url_for('dash.index'))
-    return render_template('legal/agree.html', again=bool(g.user['agreed_version']), **legal_args())
+    return render_template('legal/agree.html', again=bool(g.user['agreed_version']),
+                           is_admin=g.user['role'] == core.ADMIN, offers=saas.subscription_of(g.business['id'])[0]['offers_ok'], **legal_args())
 
 
 @auth.route('/logout')
