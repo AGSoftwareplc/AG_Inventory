@@ -333,15 +333,10 @@ def logo():
     path = core.logo_path()
     if not path:
         return ('', 404)
-    with open(path, 'rb') as f:
-        data = f.read()
-    return app_response(data, path)
-
-
-def app_response(data, path):
-    from flask import Response
+    # The browser keeps the logo and only asks "changed?" on each page (ETag): unchanged -> a tiny 304 reply,
+    # instead of sending the whole picture with every page.
     kind = 'image/png' if path.lower().endswith('.png') else 'image/jpeg'
-    return Response(data, mimetype=kind, headers={'Cache-Control': 'no-cache'})
+    return send_file(path, mimetype=kind, max_age=0, conditional=True, etag=True)
 
 
 @auth.route('/help-text')

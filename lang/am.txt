@@ -1684,6 +1684,8 @@ Cost above the selling price = ወጪው ከመሸጫ ዋጋው በላይ ነው
 Phone * (we call it to activate your account) = ስልክ * (መለያዎን ለማንቃት እንደውልበታለን)
 Type a phone number we can call to activate your account, such as 0911 223344 or +251 911 223344. = መለያዎን ለማንቃት ልንደውልበት የምንችል ስልክ ቁጥር ይጻፉ፣ ለምሳሌ 0911 223344 ወይም +251 911 223344።
 Type the business phone number (9 to 15 digits): it is needed to contact them for activation. = የንግዱን ስልክ ቁጥር ይጻፉ (ከ9 እስከ 15 አሃዞች)፤ ለማንቃት እነሱን ለማግኘት ያስፈልጋል።
+Recommended: about 512 × 512 pixels (square or wide), 200 KB or less. A bigger picture is made smaller when you choose it, so pages open faster. = የሚመከር፦ 512 × 512 ፒክሰል ያህል (ካሬ ወይም ሰፊ)፣ 200 ኪባ ወይም ያነሰ። ትልቅ ምስል ሲመርጡት ይቀነሳል፤ ስለዚህ ገጾች በፍጥነት ይከፈታሉ።
+Made smaller to = የተቀነሰው ወደ
 
 # ---- Terms of Service, Privacy Policy and Security Policy (legal pages are English; the UI around them is translated)
 Terms of Service = የአገልግሎት ውሎች

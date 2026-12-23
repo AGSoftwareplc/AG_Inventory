@@ -12,7 +12,9 @@
 <div class="wide logo-edit"><label>Logo (PNG or JPG, up to 1 MB)</label>
   {% if setting('logo_file') %}<img src="{{ url_for('auth.logo') }}" alt="Current logo" class="logo-preview">
   <label class="inline"><input type="checkbox" name="remove_logo" value="1"> Remove logo</label>{% endif %}
-  <input type="file" name="logo" accept=".png,.jpg,.jpeg,image/png,image/jpeg"></div>
+  <input type="file" name="logo" id="logofile" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+  <p class="muted noclamp">Recommended: about 512 × 512 pixels (square or wide), 200 KB or less. A bigger picture is made smaller when you choose it, so pages open faster.</p>
+  <p class="muted noclamp" id="logonote" hidden><span>Made smaller to</span> <b></b></p></div>
 </div>
 <h2>Selling</h2>
 <div class="grid">
@@ -70,6 +72,40 @@
   };
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addUnit(); } });
   draw();
+})();
+</script>
+<script>
+/* Logo: shrink a big picture in the browser before it is sent (longest side 512 px), so the top bar,
+   receipts and printed reports load a small file. PNG stays PNG (keeps a clear background). */
+(function () {
+  var inp = document.getElementById('logofile'), note = document.getElementById('logonote'), MAX = 512;
+  if (!inp || !window.DataTransfer || !window.URL) return;
+  inp.addEventListener('change', function () {
+    note.hidden = true;
+    var file = inp.files[0];
+    if (!file || !/^image\/(png|jpeg)$/.test(file.type)) return;
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, MAX / Math.max(w, h));
+      if (k === 1 && file.size <= 200 * 1024) return;
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      var ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+      var png = file.type === 'image/png';
+      if (!png) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); }
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(function (blob) {
+        if (!blob || blob.size >= file.size) return;
+        var name = file.name.replace(/\.[^.]+$/, '') + (png ? '.png' : '.jpg');
+        var dt = new DataTransfer(); dt.items.add(new File([blob], name, {type: blob.type}));
+        inp.files = dt.files;
+        note.querySelector('b').textContent = c.width + ' × ' + c.height + ' px, ' + Math.max(1, Math.round(blob.size / 1024)) + ' KB';
+        note.hidden = false;
+      }, png ? 'image/png' : 'image/jpeg', 0.88);
+    };
+    img.src = url;
+  });
 })();
 </script>
 {% endblock %}

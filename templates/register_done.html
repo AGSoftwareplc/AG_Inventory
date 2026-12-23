@@ -1,8 +1,7 @@
 {% extends 'base.html' %}{% block title %}Registration received{% endblock %}{% block bodyclass %}loginpage{% endblock %}
 {% block content %}
-<div class="logincard">
+<div class="logincard regflow">
   <div class="loginlang">{% include '_lang.html' %}</div>
-  <img src="{{ url_for('static', filename='ag-mark.png') }}" alt="AG Software" class="loginlogo">
   <h1><span>Mizan</span> <small>Smart Business</small></h1>
   <p class="tagline">Registration received</p>
   {% if active %}<p>Thank you. {{ name }} is registered and active. Your free trial ({{ trial_days }} days) starts today.</p>
