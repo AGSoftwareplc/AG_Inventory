@@ -80,6 +80,9 @@ BUSINESS_COLUMNS = [
     ('address', "TEXT NOT NULL DEFAULT ''"),
     ('notes', "TEXT NOT NULL DEFAULT ''"),
     ('addon_projects', 'INTEGER NOT NULL DEFAULT 0'),  # paid add-on: projects, proposals and orders (off by default)
+    ('offers_ok', 'INTEGER NOT NULL DEFAULT 0'),   # the business agreed to get offers and advice (its own choice)
+    ('offers_at', "TEXT NOT NULL DEFAULT ''"),     # when it last chose
+    ('reminders_off', 'INTEGER NOT NULL DEFAULT 0'),  # 1 = its administrator wants no reminders to use Mizan
     ('approval', "TEXT NOT NULL DEFAULT ''"),      # self-registered: 'unverified' until the e-mail code is typed,
                                                    # then 'pending' until approved, 'rejected'; '' = approved
     ('verify_hash', "TEXT NOT NULL DEFAULT ''"),   # e-mail check of a self registration: hash of the 6-digit code
@@ -129,7 +132,7 @@ STATES = ['Not verified', 'Waiting approval', 'Rejected', 'Trial', 'Active', 'Du
 BADGE = {'Not verified': '', 'Waiting approval': 'warn', 'Rejected': 'err', 'Trial': 'manual', 'Active': 'ok', 'No end date': 'ok', 'Due soon': 'warn', 'Grace': 'warn',
          'Read-only': 'err', 'Suspended': 'err', 'Deactivated': ''}
 # pages a read-only business can still post to (log out, password, branch, pay, download a backup)
-READ_ONLY_ALLOWED = {'auth.login', 'auth.logout', 'auth.password', 'auth.switch_branch', 'admin.subscription',
+READ_ONLY_ALLOWED = {'auth.login', 'auth.logout', 'auth.password', 'auth.agree', 'auth.switch_branch', 'admin.subscription',
                      'admin.backup'}
 
 
@@ -141,7 +144,7 @@ def init(pcon, platform=None):
     for col, definition in BUSINESS_COLUMNS:
         if col not in have:
             pcon.execute(f'ALTER TABLE businesses ADD COLUMN {col} {definition}')
-            added = added or col not in ('addon_projects', 'approval') and not col.startswith('verify_')  # later columns: no reset
+            added = added or col not in ('addon_projects', 'approval', 'offers_ok', 'offers_at', 'reminders_off') and not col.startswith('verify_')  # later columns: no reset
     if added:  # businesses that existed before subscriptions keep working as they did: no limits
         pcon.execute('UPDATE businesses SET max_users=0, max_branches=0, max_storage_mb=0 WHERE end_date IS NULL')
     if 'addon_projects' not in have:  # the add-on is new: businesses already using projects or orders keep them
@@ -407,6 +410,17 @@ def storage_bytes(path, business_id):
         if os.path.exists(f):
             size += os.path.getsize(f)
     return int(size or 0)
+
+
+def set_offers(bid, ok, by=''):
+    """The business's choice to receive offers and advice; kept with the time and in the history."""
+    p = core.get_platform()
+    old = p.execute('SELECT offers_ok, offers_at FROM businesses WHERE id=?', (bid,)).fetchone()
+    if bool(old['offers_ok']) == bool(ok) and old['offers_at']:
+        return
+    p.execute("UPDATE businesses SET offers_ok=?, offers_at=datetime('now','localtime') WHERE id=?",
+              (1 if ok else 0, bid))
+    log('offers', f"{'agreed to' if ok else 'no'} offers and advice, by {by}", bid)
 
 
 def usage(b):

@@ -582,3 +582,29 @@ th.sortable[aria-sort=descending]::after { content: "\25BC"; opacity: .9; font-s
 th.sortable[aria-sort=ascending], th.sortable[aria-sort=descending] { color: var(--navy); }
 th.sortable:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 @media print { th.sortable::after { content: none; } }
+/* Form pop-ups (dialog.formpop), e.g. "+ Add business" on the Businesses lists: calm, no shadow */
+.head.listhead { margin-top: 1rem; }
+.head.listhead h2 { margin: 0; }
+dialog.formpop { width: min(820px, 96vw); max-height: 90vh; padding: 0; border: 1px solid var(--line); border-radius: 10px; box-shadow: none; }
+dialog.formpop::backdrop { background: rgba(20,30,40,.45); }
+dialog.formpop .pophead { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .7rem 1rem;
+  border-bottom: 1px solid var(--line); background: #fff; position: sticky; top: 0; z-index: 1; }
+dialog.formpop .popbody { padding: 1rem; }
+dialog.formpop .popbody > .muted { margin-bottom: 0; }
+@media (max-width: 600px) { dialog.formpop { width: 100vw; max-width: 100vw; max-height: 100%; height: 100%; margin: 0; border-radius: 0; } }
+
+/* Terms, Privacy and Security pages (templates/legal/) */
+.legal { max-width: 860px; margin: 1.5rem auto; line-height: 1.55; }
+.legal h2 { margin-top: 1.2rem; } .legal h3 { margin: 1.1rem 0 .3rem; font-size: 1.02rem; }
+.legal ul { padding-left: 1.3rem; } .legal li { margin: .25rem 0; }
+.legaltabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 1rem; }
+.legalnote { margin-top: 1.5rem; font-size: .85rem; }
+.agreebox { margin: .8rem 0 0; font-size: .92rem; }
+@media print { .legaltabs, .loginlang { display: none; } .legal { margin: 0; max-width: none; border: 0; } }
+.legaltabs .btn.on, main .legaltabs .btn.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.legalhead { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.legalhead .loginlang { position: static; }
+
+/* Business activity (Mizan Platform) */
+.activity td { vertical-align: top; }
+.activity .todo { margin-bottom: .3rem; min-width: 220px; }

@@ -17,7 +17,9 @@ bp = Blueprint('admin', __name__, url_prefix='/admin')
 @admin_required
 def users():
     rows = get_db().execute("SELECT u.*, (SELECT GROUP_CONCAT(b.name, ', ') FROM user_branches ub JOIN branches b "
-                            "ON b.id=ub.branch_id WHERE ub.user_id=u.id) AS branch_names FROM users u "
+                            "ON b.id=ub.branch_id WHERE ub.user_id=u.id) AS branch_names, "
+                            "(SELECT GROUP_CONCAT(ur.role, ', ') FROM user_roles ur WHERE ur.user_id=u.id "
+                            "AND ur.role<>u.role) AS extra_roles FROM users u "
                             "ORDER BY u.active DESC, u.username").fetchall()
     return render_template('admin/users.html', rows=rows)
 
@@ -45,7 +47,12 @@ def user_edit(uid=None):
     u = db.execute('SELECT * FROM users WHERE id=?', (uid,)).fetchone() if uid else None
     if request.method == 'POST':
         f = request.form
-        username, name, role = f.get('username', '').strip(), f.get('full_name', '').strip(), f.get('role')
+        username, name = f.get('username', '').strip(), f.get('full_name', '').strip()
+        # one or more roles may be ticked; Administrator already has everything, so it stands alone
+        roles = [r for r in ROLES if r in f.getlist('role')]
+        if ADMIN in roles:
+            roles = [ADMIN]
+        role = roles[0] if roles else None
         phone = f.get('phone', '').strip()
         pw = f.get('password', '')
         active = 1 if f.get('active') else 0
@@ -53,7 +60,7 @@ def user_edit(uid=None):
             if _locked(u):
                 raise RuleError(SUPER_ONLY)
             if not username or not name or role not in ROLES:
-                raise RuleError('Username, full name and role are required.')
+                raise RuleError('Username, full name and at least one role are required.')
             if (not u or pw) and len(pw) < 6:
                 raise RuleError('Password must be at least 6 characters.')
             if u and u['id'] == g.user['id'] and (role != ADMIN or not active):
@@ -79,12 +86,15 @@ def user_edit(uid=None):
                     uid = db.execute('INSERT INTO users(username, full_name, phone, password_hash, role, active) '
                                      'VALUES (?,?,?,?,?,?)', (username, name, phone, generate_password_hash(pw),
                                                               role, active)).lastrowid
+                db.execute('DELETE FROM user_roles WHERE user_id=?', (uid,))
+                for r in roles[1:]:
+                    db.execute('INSERT INTO user_roles(user_id, role) VALUES (?, ?)', (uid, r))
                 db.execute('DELETE FROM user_branches WHERE user_id=?', (uid,))
                 for b in (branch_ids or [1]):
                     db.execute('INSERT OR IGNORE INTO user_branches(user_id, branch_id) SELECT ?, id FROM branches '
                                'WHERE id=?', (uid, b))
                 core.register_login(u['username'] if u else None, username, g.business['id'])
-                audit('user_save', f'{username} role={role} active={active}', db)
+                audit('user_save', f"{username} role={'+'.join(roles)} active={active}", db)
             flash('User saved.', 'ok')
             return redirect(url_for('admin.users'))
         except sqlite3.IntegrityError:
@@ -94,9 +104,12 @@ def user_edit(uid=None):
     branches = db.execute('SELECT * FROM branches ORDER BY active DESC, id').fetchall()
     mine = {r['branch_id'] for r in db.execute('SELECT branch_id FROM user_branches WHERE user_id=?', (uid,))} \
         if uid else {1}
+    have = core.roles_of(u, db) if u else ['Sales Attendant']
     if request.method == 'POST':
         mine = {int(b) for b in request.form.getlist('branch') if b.isdigit()}
-    return render_template('admin/user_edit.html', u=u, roles=ROLES, f=request.form, branches=branches, mine=mine,
+        have = request.form.getlist('role')
+    return render_template('admin/user_edit.html', u=u, roles=ROLES, have=have, f=request.form, branches=branches,
+                           mine=mine,
                            default_password=core.DEFAULT_PASSWORD, locked=_locked(u))
 
 
@@ -112,11 +125,12 @@ def user_delete(uid):
         return core.fail('You cannot delete yourself.', 'admin.user_edit', uid=uid)
     if _locked(u):
         return core.fail(SUPER_ONLY, 'admin.user_edit', uid=uid)
-    if core.used_in(db, uid, lambda c: c == 'user_id' or c.endswith('_by'), skip=('user_branches', 'report_use')):
+    if core.used_in(db, uid, lambda c: c == 'user_id' or c.endswith('_by'), skip=('user_branches', 'user_roles', 'report_use')):
         return core.fail(f"{u['username']} has history (logins, sales or other records) and cannot be deleted. "
                          'Untick Active and save to deactivate instead.', 'admin.user_edit', uid=uid)
     with tx() as db:
         db.execute('DELETE FROM user_branches WHERE user_id=?', (uid,))
+        db.execute('DELETE FROM user_roles WHERE user_id=?', (uid,))
         db.execute('DELETE FROM report_use WHERE user_id=?', (uid,))
         db.execute('DELETE FROM users WHERE id=?', (uid,))
         core.get_platform().execute('DELETE FROM logins WHERE username=? AND business_id=?',
@@ -406,6 +420,12 @@ def subscription():
     bid = g.business['id']
     if request.method == 'POST':  # "We have paid": the platform confirms it after checking the bank
         f = request.form
+        if f.get('what') == 'offers':
+            saas.set_offers(bid, f.get('offers'), g.user['username'])
+            p.execute('UPDATE businesses SET reminders_off=? WHERE id=?', (0 if f.get('reminders') else 1, bid))
+            audit('offers_choice', f"offers {'yes' if f.get('offers') else 'no'}, reminders {'yes' if f.get('reminders') else 'no'}")
+            flash('Your choice is saved.', 'ok')
+            return redirect(url_for('admin.subscription'))
         try:
             total = core.parse_money(f.get('total', ''), 'Amount paid', allow_zero=False)
             saas.add_payment(bid, f.get('paid_on', ''), int(f.get('months') or 0), f.get('reference', ''),

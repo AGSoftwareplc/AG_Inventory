@@ -23,9 +23,11 @@
       <div><label>Confirm password *</label><input name="confirm" type="password" required minlength="6" autocomplete="new-password"></div>
     </div>
     <p class="muted pwrules">{{ rules }}</p>
+    <p class="agreebox"><label class="inline"><input type="checkbox" name="agree" value="1" required {{ 'checked' if f.agree }}> <span>I have read and agree to the <a href="{{ url_for('auth.legal', doc='terms') }}" target="_blank">Terms of Service</a>, the <a href="{{ url_for('auth.legal', doc='privacy') }}" target="_blank">Privacy Policy</a> and the <a href="{{ url_for('auth.legal', doc='security') }}" target="_blank">Security Policy</a>. *</span></label></p>
+    <p class="agreebox"><label class="inline"><input type="checkbox" name="offers" value="1" {{ 'checked' if f.offers }}> <span>Send me offers and advice about Mizan (optional)</span></label></p>
     <div class="hp" aria-hidden="true"><label>Website</label><input name="website" tabindex="-1" autocomplete="off"></div>
     <button class="big" style="width:100%;margin-top:1rem">Send registration</button>
   </form>
-  <p class="loginfoot">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a> · Powered by <b>AG Software PLC</b></p>
+  <p class="loginfoot">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a> · Powered by <b>AG Software PLC</b><br>{% include 'legal/_links.html' %}</p>
 </div>
 {% endblock %}

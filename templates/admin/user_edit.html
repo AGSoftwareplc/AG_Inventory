@@ -6,9 +6,11 @@
 <div><label>Username *</label><input name="username" value="{{ f.username or (u.username if u else '') }}" required></div>
 <div><label>Full name *</label><input name="full_name" value="{{ f.full_name or (u.full_name if u else '') }}" required></div>
 <div><label>Phone</label><input name="phone" type="tel" value="{{ f.phone or (u.phone if u else '') }}" placeholder="+251 9..."></div>
-<div><label>Role *</label><select name="role">{% for r in roles %}<option {{ 'selected' if (f.role or (u.role if u else 'Sales Attendant')) == r }}>{{ r }}</option>{% endfor %}</select></div>
 <div><label>{{ 'New password (leave empty to keep)' if u else 'Password * (6+ characters)' }}</label><input type="password" name="password" autocomplete="new-password" {{ '' if u else 'required' }}></div>
 <div><label><input type="checkbox" name="active" value="1" {{ 'checked' if (not u or u.active) }}> Active (can log in)</label></div>
+<div class="wide"><label>Roles * (tick one or more)</label>
+  <div class="checks">{% for r in roles %}<label class="inline"><input type="checkbox" name="role" value="{{ r }}" {{ 'checked' if r in have }}> {{ r }}</label>{% endfor %}</div>
+  <small class="muted">A user with several roles may do everything each of those roles may do. Administrator already includes everything.</small></div>
 <div class="wide"><label>Works in these branches{{ ' *' }}</label>
   <div class="checks">{% for br in branches %}<label class="inline"><input type="checkbox" name="branch" value="{{ br.id }}" {{ 'checked' if br.id in mine }}> {{ br.name }}{% if not br.active %} (closed){% endif %}</label>{% endfor %}</div>
   <small class="muted">Administrators can work in every branch.</small></div>

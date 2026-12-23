@@ -41,6 +41,10 @@ PERMS = {
     'proposal_approve': 'Approve or reject proposals and record the customer\'s decision',
     'orders': 'Create orders, convert accepted proposals and issue stock to orders / projects',
 }
+# Terms of Service, Privacy Policy and Security Policy (templates/legal/). Change the version when their text
+# changes in an important way: every user is then asked to agree again at the next page they open.
+LEGAL_VERSION = '2026-12-23.2'
+LEGAL_EFFECTIVE = '23 December 2026'
 ADMIN = 'Administrator'
 ROLES = [ADMIN, 'Manager', 'Sales Attendant', 'Cashier', 'Inventory Manager', 'Purchaser', 'Accountant',
          'Viewer', 'Pharmacist']
@@ -342,6 +346,8 @@ MIGRATIONS = [
     ('audit_log', 'branch_id', 'INTEGER'),
     ('users', 'must_change', 'INTEGER NOT NULL DEFAULT 0'),   # 1 = password was reset; choose a new one at login
     ('users', 'phone', "TEXT NOT NULL DEFAULT ''"),       # optional contact phone of the user
+    ('users', 'agreed_version', "TEXT NOT NULL DEFAULT ''"),  # Terms/Privacy/Security version the user agreed to
+    ('users', 'agreed_at', "TEXT NOT NULL DEFAULT ''"),
     # FIFO batches and payments: the TT number / bank or mobile reference of each payment
     ('sale_payments', 'reference', "TEXT NOT NULL DEFAULT ''"),
     ('purchase_payments', 'reference', "TEXT NOT NULL DEFAULT ''"),
@@ -586,6 +592,19 @@ def create_business(name, code, admin_username, admin_name, admin_password, tria
 REG_FIELDS = ('name', 'code', 'contact', 'phone', 'email', 'tin', 'address', 'notes')
 REG_TO_SETTING = {'name': 'shop_name', 'phone': 'shop_phone', 'email': 'shop_email', 'tin': 'shop_tin',
                   'address': 'shop_address'}  # registration fields the business shows on receipts and its profile
+
+
+def record_agreement(bid, username, ip=''):
+    """The person who registered a business ticked "I agree": record it on their user, with the time."""
+    b = get_platform().execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+    con = connect(business_file(platform_path(), b))
+    try:
+        con.execute("UPDATE users SET agreed_version=?, agreed_at=datetime('now','localtime') WHERE username=?",
+                    (LEGAL_VERSION, username))
+        con.execute('INSERT INTO audit_log(action, details) VALUES (?, ?)',
+                    ('terms_agreed', f'version {LEGAL_VERSION} at registration from {ip}'))
+    finally:
+        con.close()
 
 
 def save_registration(bid, form):
@@ -1072,6 +1091,14 @@ def branch_id():
     return g.branch['id'] if g.get('branch') else 1
 
 
+def roles_of(user, db=None):
+    """All roles of a user: the main one (users.role) first, then the extra ones ticked for them.
+    A user with several roles may do everything any of their roles may do."""
+    extra = [r['role'] for r in (db or get_db()).execute(
+        'SELECT role FROM user_roles WHERE user_id=?', (user['id'],)) if r['role'] != user['role']]
+    return [user['role']] + sorted(extra, key=lambda r: ROLES.index(r) if r in ROLES else len(ROLES))
+
+
 def load_user():
     g.user, g.perms, g.business, g.is_super, g.branch, g.branches = None, set(), None, False, None, []
     uid, bid = session.get('uid'), session.get('bid', 1)
@@ -1080,7 +1107,8 @@ def load_user():
         if u and not g.business['suspended'] and not g.business['approval']:
             g.user = u
             g.perms = {r['perm'] for r in get_db().execute(
-                'SELECT perm FROM role_permissions WHERE role=?', (u['role'],))}
+                'SELECT perm FROM role_permissions WHERE role IN (' + ','.join('?' * len(roles_of(u))) + ')',
+                roles_of(u))}
             r = get_platform().execute('SELECT is_super FROM logins WHERE username=? AND business_id=?',
                                        (u['username'], bid)).fetchone()
             g.is_super = bool(r and r['is_super'])

@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block title %}{{ titles[doc] }}{% endblock %}{% block bodyclass %}legalpage{% endblock %}
+{% block content %}
+<div class="legal card">
+  <div class="legalhead"><p class="muted"><b>Mizan Smart Business</b> · {{ co.name }}</p>{% if not g.user %}<div class="loginlang">{% include '_lang.html' %}</div>{% endif %}</div>
+  <nav class="legaltabs">{% for key in ('terms', 'privacy', 'security') %}<a class="btn small {{ 'on' if key == doc else 'light' }}" href="{{ url_for('auth.legal', doc=key) }}">{{ titles[key] }}</a> {% endfor %}
+    <a class="btn light small" href="#" onclick="window.print();return false">🖨 Print</a></nav>
+  {% include 'legal/_' ~ doc ~ '.html' %}
+  <p class="muted legalnote">These documents are written in English. A translation is for convenience; the English text applies if the two differ.</p>
+  <p><a href="{{ url_for('auth.agree') if g.user else url_for('auth.login') }}">← {{ 'Back' if g.user else 'Log in' }}</a></p>
+</div>
+{% endblock %}

@@ -9,7 +9,7 @@ import secrets
 import threading
 import time
 
-from flask import (Blueprint, Flask, flash, g, make_response, redirect, render_template, request, send_file, session,
+from flask import (Blueprint, Flask, abort, flash, g, make_response, redirect, render_template, request, send_file, session,
                    url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -144,6 +144,8 @@ def register():
             email = f.get('email', '').strip()
             if verify and ('@' not in email or '.' not in email.split('@')[-1]):
                 raise core.RuleError('Type your e-mail address: we send a code to it to confirm the registration.')
+            if not f.get('agree'):
+                raise core.RuleError('Please read and agree to the Terms of Service, Privacy Policy and Security Policy.')
             if f.get('admin_password', '') != f.get('confirm', ''):
                 raise core.RuleError('The two passwords are not the same.')
             strong_password(f.get('admin_password', ''), f.get('admin_username', '').strip(), name)
@@ -152,6 +154,8 @@ def register():
             bid = core.create_business(name, code, f.get('admin_username', ''), contact, f.get('admin_password', ''),
                                        trial=False)
             p.execute('UPDATE businesses SET approval=? WHERE id=?', ('unverified' if verify else 'pending', bid))
+            core.record_agreement(bid, f.get('admin_username', '').strip(), request.remote_addr)
+            saas.set_offers(bid, f.get('offers'), f.get('admin_username', '').strip())
             reg = {k: f.get(k, '') for k in ('phone', 'email', 'tin', 'address', 'notes')}
             core.save_registration(bid, dict(reg, name=name, code=code, contact=contact))
             saas.log('signup', f"{code} {name} ({f.get('admin_username', '').strip()}, {phone})", bid)
@@ -212,6 +216,58 @@ def register_verify():
             flash(str(e), 'error')
         return redirect(url_for('auth.register_verify'))
     return render_template('register_verify.html', name=str(b['name']), email=str(b['email']), minutes=notify.CODE_MINUTES)
+
+
+LEGAL_TITLES = {'terms': 'Terms of Service', 'privacy': 'Privacy Policy', 'security': 'Security Policy'}
+
+
+def _company():
+    """AG Software's name and contact, from Mizan Platform > Settings, for the legal pages."""
+    from markupsafe import escape
+    s = saas.settings()
+    bits = [f'<b>{escape(s.get("company_name") or "AG Software PLC")}</b>']
+    if s.get('company_address'):
+        bits.append(str(escape(s['company_address'])))
+    if s.get('company_phone'):
+        bits.append('phone ' + str(escape(s['company_phone'])))
+    if s.get('company_email'):
+        e = escape(s['company_email'])
+        bits.append(f'e-mail <a href="mailto:{e}">{e}</a>')
+    return {'name': s.get('company_name') or 'AG Software PLC', 'contact': ', '.join(bits)}
+
+
+def legal_args():
+    return dict(co=_company(), version=core.LEGAL_VERSION, effective=core.LEGAL_EFFECTIVE, titles=LEGAL_TITLES)
+
+
+@auth.route('/legal/<doc>')
+def legal(doc):
+    """Terms of Service, Privacy Policy and Security Policy: open to everyone, logged in or not."""
+    if doc not in LEGAL_TITLES:
+        abort(404)
+    return render_template('legal/page.html', doc=doc, **legal_args())
+
+
+@auth.route('/agree', methods=['GET', 'POST'])
+@login_required
+def agree():
+    """Every user agrees to the current Terms, Privacy and Security Policy before using Mizan."""
+    if g.user['agreed_version'] == core.LEGAL_VERSION:
+        return redirect(url_for('dash.index'))
+    if request.method == 'POST':
+        if not request.form.get('agree'):
+            flash('Tick the box to agree, or log out.', 'error')
+        else:
+            with tx() as db:
+                db.execute("UPDATE users SET agreed_version=?, agreed_at=datetime('now','localtime') WHERE id=?",
+                           (core.LEGAL_VERSION, g.user['id']))
+                audit('terms_agreed', f'version {core.LEGAL_VERSION} from {request.remote_addr}', db)
+            if g.user['role'] == core.ADMIN:
+                saas.set_offers(g.business['id'], request.form.get('offers'), g.user['username'])
+            nxt = session.pop('after_agree', '')
+            return redirect(nxt if nxt.startswith('/') and not nxt.startswith('//') else url_for('dash.index'))
+    return render_template('legal/agree.html', again=bool(g.user['agreed_version']),
+                           is_admin=g.user['role'] == core.ADMIN, offers=saas.subscription_of(g.business['id'])[0]['offers_ok'], **legal_args())
 
 
 @auth.route('/logout')
@@ -333,6 +389,7 @@ def create_app(database=None, testing=False):
         DATA_DIR=data_dir,
         BACKUP_DIR=os.path.join(BASE_DIR, 'backups'),
         TESTING=testing,
+        LEGAL_GATE=not testing,   # ask users to agree to the Terms (tests turn it on where they check it)
         MAX_CONTENT_LENGTH=200 * 1024 * 1024,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE='Lax',
@@ -422,6 +479,12 @@ def create_app(database=None, testing=False):
         if g.user and g.user['must_change'] and request.endpoint not in ('auth.password', 'auth.logout', 'auth.logo'):
             flash('Your password was reset. Please choose a new password to continue.', 'error')
             return redirect(url_for('auth.password'))
+        # the Terms of Service, Privacy and Security Policy must be agreed to (again after they change)
+        if (g.user and app.config['LEGAL_GATE'] and g.user['agreed_version'] != core.LEGAL_VERSION
+                and request.endpoint not in ('auth.agree', 'auth.legal', 'auth.logout', 'auth.logo', 'auth.password')):
+            if request.method == 'GET':
+                session['after_agree'] = request.full_path.rstrip('?')
+            return redirect(url_for('auth.agree'))
         if g.user and not app.config['TESTING']:
             try:
                 core.daily_backup()
