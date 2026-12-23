@@ -791,6 +791,35 @@ class ShopTest(unittest.TestCase):
         r = self.post('/admin/businesses', {'toggle': '1'}, once=False, follow_redirects=True)
         self.assertIn(b'cannot close your own business', r.data)
 
+    def test_super_admin_finds_and_resets_any_user(self):
+        self.post('/admin/businesses', {'name': 'Second Shop', 'code': 'SEC', 'admin_username': 'owner2',
+                                        'admin_name': 'Owner Two', 'admin_password': 'secret2', 'phone': '0911223344'},
+                  once=False)
+        html = self.c.get('/admin/all-users').get_data(as_text=True)
+        self.assertIn('owner2', html)
+        self.assertIn('cashier', html)
+        part = self.c.get('/admin/all-users?part=1&q=second+owner').get_data(as_text=True)
+        self.assertIn('owner2', part)
+        self.assertNotIn('cashier', part)
+        self.assertNotIn('<h1>', part)  # only the results, for search as you type
+        # the Super Admin sets the default password, then resets owner2 of the other business
+        r = self.post('/admin/all-users/default-password', {'default_password': 'abc'}, once=False,
+                      follow_redirects=True)
+        self.assertIn(b'at least 6 characters', r.data)
+        self.post('/admin/all-users/default-password', {'default_password': 'Mizan2027'}, once=False)
+        r = self.post('/admin/all-users/2/1/reset', {'q': 'owner2'}, once=False, follow_redirects=True)
+        self.assertIn(b'reset to Mizan2027', r.data)
+        # a business administrator's own reset uses the new default too
+        cashier = self.one("SELECT id FROM users WHERE username='cashier'")['id']
+        r = self.post(f'/admin/users/{cashier}/reset-password', {}, once=False, follow_redirects=True)
+        self.assertIn(b'reset to Mizan2027', r.data)
+        self.login('owner2', 'Mizan2027')
+        r = self.c.get('/')
+        self.assertIn('/password', r.headers['Location'])  # must choose a new password
+        self.post('/password', {'current': 'Mizan2027', 'new': 'owner2new', 'confirm': 'owner2new'}, once=False)
+        self.assertEqual(self.c.get('/admin/all-users').status_code, 403)  # not a Super Admin
+        self.assertEqual(self.post('/admin/all-users/1/1/reset', {}, once=False).status_code, 403)
+
     def test_only_super_admin_changes_super_admin(self):
         sup = self.one("SELECT id FROM users WHERE username='admin'")['id']
         self.post('/admin/users/new', {'username': 'boss2', 'full_name': 'Boss Two', 'role': 'Administrator',

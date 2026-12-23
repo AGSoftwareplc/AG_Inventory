@@ -1680,3 +1680,20 @@ Cost above the selling price = ወጪው ከመሸጫ ዋጋው በላይ ነው
 Phone * (we call it to activate your account) = ስልክ * (መለያዎን ለማንቃት እንደውልበታለን)
 Type a phone number we can call to activate your account, such as 0911 223344 or +251 911 223344. = መለያዎን ለማንቃት ልንደውልበት የምንችል ስልክ ቁጥር ይጻፉ፣ ለምሳሌ 0911 223344 ወይም +251 911 223344።
 Type the business phone number (9 to 15 digits): it is needed to contact them for activation. = የንግዱን ስልክ ቁጥር ይጻፉ (ከ9 እስከ 15 አሃዞች)፤ ለማንቃት እነሱን ለማግኘት ያስፈልጋል።
+
+# ---- Super Admin: All users (reset any user's password)
+All users = ሁሉም ተጠቃሚዎች
+Users of every business. Type a username, name, phone, role or business to find someone, then click = የሁሉም ንግዶች ተጠቃሚዎች። አንድን ሰው ለማግኘት የተጠቃሚ ስም፣ ስም፣ ስልክ፣ ሚና ወይም ንግድ ይጻፉ፣ ከዚያ ይጫኑ
+: the password becomes the default password below, and they must choose a new one when they log in. = ፡ የይለፍ ቃሉ ከታች ያለው ነባሪ የይለፍ ቃል ይሆናል፣ ሲገቡም አዲስ መምረጥ አለባቸው።
+Find a user = ተጠቃሚ ፈልግ
+Type a username, name, phone or business = የተጠቃሚ ስም፣ ስም፣ ስልክ ወይም ንግድ ይጻፉ
+Reset password = የይለፍ ቃል መልስ
+No user matches. = የሚዛመድ ተጠቃሚ የለም።
+Showing the first {} users. Type more to narrow the list. = የመጀመሪያዎቹ {} ተጠቃሚዎች ይታያሉ። ዝርዝሩን ለማጥበብ ተጨማሪ ይጻፉ።
+Default password = ነባሪ የይለፍ ቃል
+Default password * (6 or more, no spaces) = ነባሪ የይለፍ ቃል * (6 ወይም ከዚያ በላይ፣ ያለ ክፍተት)
+"Reset password" here and "Reset to default password" in each business's Users page give this password. = እዚህ ያለው "የይለፍ ቃል መልስ" እና በየንግዱ የተጠቃሚዎች ገጽ ላይ ያለው "ወደ ነባሪ የይለፍ ቃል መልስ" ይህን የይለፍ ቃል ይሰጣሉ።
+Default password saved. Resets from now on use it. = ነባሪ የይለፍ ቃል ተቀምጧል። ከአሁን ጀምሮ የሚደረጉ መልሶች ይህን ይጠቀማሉ።
+The default password must be at least 6 characters, without spaces. = ነባሪ የይለፍ ቃሉ ቢያንስ 6 ቁምፊዎች፣ ያለ ክፍተት መሆን አለበት።
+Password of {} ({}) reset to {}. They must choose a new password when they log in. = የ{} ({}) የይለፍ ቃል ወደ {} ተመልሷል። ሲገቡ አዲስ የይለፍ ቃል መምረጥ አለባቸው።
+Find users of all businesses = የሁሉም ንግዶች ተጠቃሚዎችን ፈልግ

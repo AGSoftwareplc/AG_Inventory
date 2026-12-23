@@ -97,7 +97,7 @@ def user_edit(uid=None):
     if request.method == 'POST':
         mine = {int(b) for b in request.form.getlist('branch') if b.isdigit()}
     return render_template('admin/user_edit.html', u=u, roles=ROLES, f=request.form, branches=branches, mine=mine,
-                           default_password=core.DEFAULT_PASSWORD, locked=_locked(u))
+                           default_password=core.default_password(), locked=_locked(u))
 
 
 @bp.route('/users/<int:uid>/delete', methods=['POST'])
@@ -135,13 +135,104 @@ def user_reset_password(uid):
         return core.fail('User not found.', 'admin.users')
     if _locked(u):
         return core.fail(SUPER_ONLY, 'admin.user_edit', uid=uid)
+    pw = core.default_password()
     with tx() as db:
-        db.execute('UPDATE users SET password_hash=?, must_change=1 WHERE id=?',
-                   (generate_password_hash(core.DEFAULT_PASSWORD), uid))
+        db.execute('UPDATE users SET password_hash=?, must_change=1 WHERE id=?', (generate_password_hash(pw), uid))
         audit('password_reset', u['username'], db)
-    flash(f"Password of {u['username']} reset to {core.DEFAULT_PASSWORD}. "
+    flash(f"Password of {u['username']} reset to {pw}. "
           'They must choose a new password when they log in.', 'ok')
     return redirect(url_for('admin.user_edit', uid=uid))
+
+
+# ---------------------------------------------------------------- Super Admin: users of every business
+def _super_only():
+    if not g.is_super:
+        abort(403)
+
+
+def find_users(q, limit=200):
+    """Users of every business whose username, name, phone, role or business contains every typed word."""
+    words = q.lower().split()
+    out, more = [], False
+    p = core.get_platform()
+    for b in p.execute('SELECT * FROM businesses ORDER BY id').fetchall():
+        try:
+            con = core.connect(core.business_file(core.platform_path(), b))
+        except Exception:  # a business database that cannot be opened: leave it out
+            continue
+        try:
+            users = con.execute('SELECT id, username, full_name, phone, role, active FROM users '
+                                'ORDER BY username').fetchall()
+        except Exception:
+            users = []
+        finally:
+            con.close()
+        for u in users:
+            text = ' '.join(str(x or '') for x in (u['username'], u['full_name'], u['phone'], u['role'],
+                                                   b['name'], b['code'])).lower()
+            if all(w in text for w in words):
+                if len(out) >= limit:
+                    more = True
+                    break
+                out.append({'bid': b['id'], 'business': b['name'], 'code': b['code'], 'uid': u['id'],
+                            'username': u['username'], 'full_name': u['full_name'], 'phone': u['phone'],
+                            'role': u['role'], 'active': u['active']})
+        if more:
+            break
+    return out, more
+
+
+@bp.route('/all-users')
+@admin_required
+def all_users():
+    """Super Admin: find any user of any business (search as you type) and reset their password."""
+    _super_only()
+    q = request.args.get('q', '').strip()
+    rows, more = find_users(q)
+    tpl = 'admin/_all_users_rows.html' if request.args.get('part') else 'admin/all_users.html'
+    return render_template(tpl, rows=rows, more=more, q=q, default_password=core.default_password())
+
+
+@bp.route('/all-users/<int:bid>/<int:uid>/reset', methods=['POST'])
+@admin_required
+def all_users_reset(bid, uid):
+    _super_only()
+    q = request.form.get('q', '')
+    b = core.get_platform().execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+    if not b:
+        return core.fail('Business not found.', 'admin.all_users', q=q)
+    pw = core.default_password()
+    con = core.connect(core.business_file(core.platform_path(), b))
+    try:
+        u = con.execute('SELECT * FROM users WHERE id=?', (uid,)).fetchone()
+        if not u:
+            return core.fail('User not found.', 'admin.all_users', q=q)
+        con.execute('UPDATE users SET password_hash=?, must_change=1 WHERE id=?', (generate_password_hash(pw), uid))
+        con.execute('INSERT INTO audit_log(user_id, action, details) VALUES (?,?,?)',
+                    (None, 'password_reset', f"{u['username']} (by Super Admin {g.user['username']})"))
+    finally:
+        con.close()
+    with tx() as db:
+        audit('password_reset_any', f"{u['username']} of {b['name']} ({b['code']})", db)
+    flash(f"Password of {u['username']} ({b['name']}) reset to {pw}. "
+          'They must choose a new password when they log in.', 'ok')
+    return redirect(url_for('admin.all_users', q=q))
+
+
+@bp.route('/all-users/default-password', methods=['POST'])
+@admin_required
+def default_password_save():
+    """Super Admin: the password that "Reset to default password" gives, in every business."""
+    _super_only()
+    pw = request.form.get('default_password', '').strip()
+    if len(pw) < 6 or ' ' in pw:
+        return core.fail('The default password must be at least 6 characters, without spaces.', 'admin.all_users')
+    core.get_platform().execute('INSERT OR REPLACE INTO platform_settings(key, value) VALUES (?, ?)',
+                                ('default_password', pw))
+    with tx() as db:
+        audit('default_password', 'changed', db)
+    flash('Default password saved. Resets from now on use it.', 'ok')
+    return redirect(url_for('admin.all_users'))
 
 
 @bp.route('/branches')
