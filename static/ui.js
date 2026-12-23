@@ -41,7 +41,7 @@
   function start() {
     var nav = document.getElementById('helpnav');
     if (nav) { groupNav(nav); new MutationObserver(function () { groupNav(nav); }).observe(nav, { childList: true }); }
-    var man = document.querySelector('.manual');
+    var man = document.querySelector('.manual:not(.badge)');
     if (man && !man.querySelector('.mtoc')) {
       var toc = document.createElement('div'); toc.className = 'mtoc';
       CATS.forEach(function (c) {

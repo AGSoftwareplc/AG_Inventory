@@ -43,7 +43,7 @@ PERMS = {
 }
 # Terms of Service, Privacy Policy and Security Policy (templates/legal/). Change the version when their text
 # changes in an important way: every user is then asked to agree again at the next page they open.
-LEGAL_VERSION = '2026-12-23'
+LEGAL_VERSION = '2026-12-23.2'
 LEGAL_EFFECTIVE = '23 December 2026'
 ADMIN = 'Administrator'
 ROLES = [ADMIN, 'Manager', 'Sales Attendant', 'Cashier', 'Inventory Manager', 'Purchaser', 'Accountant',
