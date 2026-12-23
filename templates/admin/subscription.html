@@ -28,8 +28,9 @@
 <div><label>Method</label><select name="method">{% for m in ['Bank transfer', 'Bank deposit', 'telebirr', 'Cheque'] %}<option>{{ m }}</option>{% endfor %}</select></div>
 <div><label>Note</label><input name="note" value="{{ kept('note') }}"></div>
 </div><div class="actions"><button>Send to AG Software</button></div></form>
-<h2>Offers and advice</h2>
+<h2>Messages from AG Software</h2>
 <form method="post" class="card">{{ csrf() }}<input type="hidden" name="what" value="offers">
+<p><label class="inline"><input type="checkbox" name="reminders" value="1" {{ 'checked' if not b.reminders_off }}> <span>Remind and help me to use Mizan</span></label></p>
 <p><label class="inline"><input type="checkbox" name="offers" value="1" {{ 'checked' if b.offers_ok }}> <span>Send me offers and advice about Mizan</span></label></p>
 <p class="muted">Optional. You can change this at any time.</p>
 <div class="actions"><button class="small">Save choice</button></div></form>

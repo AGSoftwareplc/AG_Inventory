@@ -2,16 +2,17 @@
 {% block topbar %}{% include 'platform/_nav.html' %}{% endblock %}
 {% block content %}
 <div class="head"><h1>Business activity</h1></div>
-<p class="muted">How each business uses Mizan, to help you decide whom to call and what to suggest. Counts only: no customer names, products, prices or amounts.</p>
+<p class="muted">How each business uses Mizan, to help you find those that do not use it actively and help them start. Counts only: no customer names, products, prices or amounts.</p>
 <form class="filters" method="get">
-<div><select name="show" aria-label="Show">{% for k, t in [('', 'All businesses'), ('help', 'Needs a call or training'), ('offer', 'May get an offer'), ('quiet', 'No login for 14 days')] %}<option value="{{ k }}" {{ 'selected' if k == show }}>{{ t }}</option>{% endfor %}</select></div>
+<div><select name="show" aria-label="Show">{% for k, t in [('', 'All businesses'), ('inactive', 'Not active'), ('help', 'Needs help'), ('offer', 'May get an offer')] %}<option value="{{ k }}" {{ 'selected' if k == show }}>{{ t }}</option>{% endfor %}</select></div>
 <button class="small">Show</button></form>
 {% include '_find.html' %}
 <div class="card tablewrap" style="padding:0"><table class="activity"><tr><th>Business</th><th>What to do</th><th>Last login</th><th class="n">Logins, 30 days</th><th class="n">Sales recorded, 30 days</th><th class="n">30 days before</th><th>Features used, 90 days</th><th>Reports opened most</th></tr>
 {% for b in rows %}{% set a = b.a %}<tr>
-<td><a href="{{ url_for('platform.business', bid=b.id) }}"><b>{{ b.name }}</b></a> <span class="badge {{ b.badge }}">{{ b.state }}</span>{% if b.phone %}<div><a href="tel:{{ b.phone }}">{{ b.phone }}</a></div>{% endif %}
+<td><a href="{{ url_for('platform.business', bid=b.id) }}"><b>{{ b.name }}</b></a> <span class="badge {{ b.badge }}">{{ b.state }}</span>{% if b.why %} <span class="badge err">Not active</span>{% endif %}{% if b.phone %}<div><a href="tel:{{ b.phone }}">{{ b.phone }}</a></div>{% endif %}
 <div class="muted">{{ 'Agreed to offers' if b.offers_ok else 'No offers: not agreed' }}</div></td>
-<td>{% for kind, text in b.tips %}<div class="todo"><span class="badge {{ 'warn' if kind == 'help' else 'manual' }}">{{ 'Help' if kind == 'help' else 'Offer' }}</span> <span>{{ text }}</span>{% if kind == 'offer' and not b.offers_ok %} <span class="muted">Only if they ask: they have not agreed to offers.</span>{% endif %}</div>{% else %}<span class="muted">Nothing now</span>{% endfor %}</td>
+<td>{% for kind, text in b.tips %}<div class="todo"><span class="badge {{ 'warn' if kind == 'help' else 'manual' }}">{{ 'Help' if kind == 'help' else 'Offer' }}</span> <span>{{ text }}</span>{% if kind == 'offer' and not b.offers_ok %} <span class="muted">Only if they ask: they have not agreed to offers.</span>{% endif %}</div>{% else %}<span class="muted">Nothing now</span>{% endfor %}
+{% if b.why %}{% if b.reminders_off %}<div class="muted">Does not want reminders</div>{% else %}<a class="btn light small" href="{{ url_for('platform.remind', bid=b.id) }}">Write reminder</a>{% endif %}{% endif %}{% if b.reminded %}<div class="muted">Last reminder: {{ b.reminded[:10] }}</div>{% endif %}</td>
 <td style="white-space:nowrap">{{ a.last_login[:10] or 'never' }}</td>
 {% if a.agreed %}<td class="n">{{ a.logins|num }}</td><td class="n">{{ a.sales|num }}{% if a.change is not none %} <span class="muted">({{ '+' if a.change > 0 }}{{ a.change }}%)</span>{% endif %}</td><td class="n">{{ a.sales_before|num }}</td>
 <td>{% for n, c in a.used %}<div><span>{{ n }}</span>: {{ c|num }}</div>{% endfor %}{% if a.unused %}<div class="muted"><span>Not used:</span> {% for n in a.unused %}<span>{{ n }}</span>{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}</td>

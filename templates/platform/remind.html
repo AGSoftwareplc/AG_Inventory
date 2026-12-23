@@ -1,0 +1,30 @@
+{% extends 'base.html' %}{% block title %}Reminder · Mizan Platform{% endblock %}
+{% block topbar %}{% include 'platform/_nav.html' %}{% endblock %}
+{% block content %}
+<div class="head"><h1>Reminder</h1><div><a class="btn light small" href="{{ url_for('platform.business_activity') }}">Business activity</a></div></div>
+<p><b>{{ b.name }}</b>{% if b.contact %} · {{ b.contact }}{% endif %}{% if b.phone %} · {{ b.phone }}{% endif %}{% if b.email %} · {{ b.email }}{% endif %}</p>
+{% if last %}<p class="muted">Last reminder: {{ last[:10] }}</p>{% endif %}
+<form method="get" class="filters"><div><label>Language of the message</label><select name="lang" onchange="this.form.submit()"><option value="en">English</option><option value="am" {{ 'selected' if lang == 'am' }}>አማርኛ</option></select></div></form>
+<form method="post" class="card" id="remind">{{ csrf() }}
+<p class="muted">Check the text, change it if you like, then send it. Do not add offers: only businesses that agreed may get those.</p>
+<label>Subject (e-mail)</label><input name="subject" value="{{ kept('subject', subject) }}" maxlength="150">
+<label>Message</label><textarea name="text" rows="11">{{ kept('text', text) }}</textarea>
+<div class="actions">{% if can_mail %}<button name="how" value="email">Send e-mail</button>{% endif %}
+{% if b.phone %}<a class="btn light" id="sms" href="sms:{{ b.phone|replace(' ', '')|replace('-', '') }}">Open as SMS</a>{% endif %}
+<button type="button" class="light" id="copy">Copy text</button>
+<button name="how" value="self" class="light">I sent it myself</button></div>
+{% if not can_mail %}<p class="muted">E-mail is not possible: the business has no e-mail address, or the mailbox in Settings is not set up.</p>{% endif %}
+<p class="muted">After sending by SMS or another app, click "I sent it myself" so the date is kept.</p>
+<span id="copied" hidden>Copied</span>
+</form>
+<script>
+(function () {
+  var box = document.querySelector('#remind textarea'), sms = document.getElementById('sms');
+  if (sms) { var to = sms.getAttribute('href'); sms.addEventListener('click', function () { sms.href = to + '?body=' + encodeURIComponent(box.value); }); }
+  document.getElementById('copy').addEventListener('click', function () {
+    box.focus(); box.select();
+    if (document.execCommand('copy')) document.getElementById('copied').hidden = false;
+  });
+})();
+</script>
+{% endblock %}

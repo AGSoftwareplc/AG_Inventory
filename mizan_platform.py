@@ -253,6 +253,49 @@ def business_activity():
     return render_template('platform/activity.html', rows=activity.rows(all_businesses(), show), show=show)
 
 
+@bp.route('/businesses/<int:bid>/remind', methods=['GET', 'POST'])
+@platform_required
+def remind(bid):
+    """A friendly reminder for a business that is not active: check the text, then e-mail, SMS or copy it."""
+    b = core.get_platform().execute('SELECT * FROM businesses WHERE id=?', (bid,)).fetchone()
+    if not b:
+        abort(404)
+    b = dict(b, **saas.info(b))
+    why = activity.stage(b, activity.summary(b)) if b['state'] in activity.WORKING else ''
+    last, cfg = activity.last_reminder(bid), notify.mail_settings()
+    if b['reminders_off'] or not why:
+        flash('This business does not want reminders.' if b['reminders_off'] else 'This business does not need a reminder now.', 'error')
+        return redirect(url_for('platform.business_activity'))
+    if request.method == 'POST':
+        f, how = request.form, request.form.get('how')
+        try:
+            if last[:10] == date.today().isoformat():
+                raise RuleError('A reminder was already sent to this business today.')
+            if how == 'email':
+                subject, text = ' '.join(f.get('subject', '').split()), f.get('text', '').strip()
+                if not subject or not text:
+                    raise RuleError('Write the subject and the message.')
+                if '@' not in b['email']:
+                    raise RuleError('This business has no e-mail address.')
+                try:
+                    notify.send(cfg, subject, text, to=b['email'])
+                except RuleError:
+                    raise
+                except Exception as e:  # wrong mail settings, server not reachable, address refused
+                    saas.log('mail_failed', f'reminder: {type(e).__name__}: {e}'[:500], bid)
+                    raise RuleError('The e-mail could not be sent. Check Settings, or send it by SMS.')
+            saas.log('reminder', f"{why}, {'by e-mail' if how == 'email' else 'by SMS or another app'}", bid)
+            flash('Reminder sent.' if how == 'email' else 'Reminder marked as sent.', 'ok')
+            return redirect(url_for('platform.business_activity'))
+        except RuleError as e:
+            return core.fail(e, 'platform.remind', bid=bid)
+    lang = 'am' if request.args.get('lang') == 'am' else 'en'
+    subject, text = activity.reminder(b, why, lang, request.url_root.rstrip('/') + url_for('auth.login'),
+                                      saas.settings().get('company_phone', ''))
+    return render_template('platform/remind.html', b=b, last=last, lang=lang, subject=subject, text=text,
+                           can_mail=bool('@' in b['email'] and cfg['mail_host'] and cfg['mail_user']))
+
+
 @bp.route('/payments', methods=['GET', 'POST'])
 @platform_required
 def payments():

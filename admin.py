@@ -422,7 +422,8 @@ def subscription():
         f = request.form
         if f.get('what') == 'offers':
             saas.set_offers(bid, f.get('offers'), g.user['username'])
-            audit('offers_choice', 'yes' if f.get('offers') else 'no')
+            p.execute('UPDATE businesses SET reminders_off=? WHERE id=?', (0 if f.get('reminders') else 1, bid))
+            audit('offers_choice', f"offers {'yes' if f.get('offers') else 'no'}, reminders {'yes' if f.get('reminders') else 'no'}")
             flash('Your choice is saved.', 'ok')
             return redirect(url_for('admin.subscription'))
         try:

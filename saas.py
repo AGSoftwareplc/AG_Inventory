@@ -82,6 +82,7 @@ BUSINESS_COLUMNS = [
     ('addon_projects', 'INTEGER NOT NULL DEFAULT 0'),  # paid add-on: projects, proposals and orders (off by default)
     ('offers_ok', 'INTEGER NOT NULL DEFAULT 0'),   # the business agreed to get offers and advice (its own choice)
     ('offers_at', "TEXT NOT NULL DEFAULT ''"),     # when it last chose
+    ('reminders_off', 'INTEGER NOT NULL DEFAULT 0'),  # 1 = its administrator wants no reminders to use Mizan
     ('approval', "TEXT NOT NULL DEFAULT ''"),      # self-registered: 'unverified' until the e-mail code is typed,
                                                    # then 'pending' until approved, 'rejected'; '' = approved
     ('verify_hash', "TEXT NOT NULL DEFAULT ''"),   # e-mail check of a self registration: hash of the 6-digit code
@@ -143,7 +144,7 @@ def init(pcon, platform=None):
     for col, definition in BUSINESS_COLUMNS:
         if col not in have:
             pcon.execute(f'ALTER TABLE businesses ADD COLUMN {col} {definition}')
-            added = added or col not in ('addon_projects', 'approval', 'offers_ok', 'offers_at') and not col.startswith('verify_')  # later columns: no reset
+            added = added or col not in ('addon_projects', 'approval', 'offers_ok', 'offers_at', 'reminders_off') and not col.startswith('verify_')  # later columns: no reset
     if added:  # businesses that existed before subscriptions keep working as they did: no limits
         pcon.execute('UPDATE businesses SET max_users=0, max_branches=0, max_storage_mb=0 WHERE end_date IS NULL')
     if 'addon_projects' not in have:  # the add-on is new: businesses already using projects or orders keep them
