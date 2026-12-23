@@ -129,7 +129,7 @@ STATES = ['Not verified', 'Waiting approval', 'Rejected', 'Trial', 'Active', 'Du
 BADGE = {'Not verified': '', 'Waiting approval': 'warn', 'Rejected': 'err', 'Trial': 'manual', 'Active': 'ok', 'No end date': 'ok', 'Due soon': 'warn', 'Grace': 'warn',
          'Read-only': 'err', 'Suspended': 'err', 'Deactivated': ''}
 # pages a read-only business can still post to (log out, password, branch, pay, download a backup)
-READ_ONLY_ALLOWED = {'auth.login', 'auth.logout', 'auth.password', 'auth.switch_branch', 'admin.subscription',
+READ_ONLY_ALLOWED = {'auth.login', 'auth.logout', 'auth.password', 'auth.agree', 'auth.switch_branch', 'admin.subscription',
                      'admin.backup'}
 
 

@@ -305,6 +305,38 @@ class ShopTest(unittest.TestCase):
         self.c.get('/logout')
         self.assertEqual(self.c.get('/inventory/').status_code, 302)  # not logged in -> login page
 
+    def test_terms_privacy_security_agreement(self):
+        self.c.get('/logout')
+        for doc, words in (('terms', b'Terms of Service'), ('privacy', b'1321/2024'), ('security', b'Security Policy')):
+            r = self.c.get(f'/legal/{doc}')  # open to everyone
+            self.assertEqual(r.status_code, 200)
+            self.assertIn(words, r.data)
+        self.assertEqual(self.c.get('/legal/other').status_code, 404)
+        self.assertIn(b'/legal/privacy', self.c.get('/login').data)
+        self.app.config['LEGAL_GATE'] = True
+        self.login('admin', 'admin123')
+        r = self.c.get('/products/')
+        self.assertEqual(r.status_code, 302)
+        self.assertIn('/agree', r.headers['Location'])
+        self.assertIn(b'I agree and continue', self.c.get('/agree').data)
+        r = self.post('/agree', {}, once=False)
+        self.assertIn(b'Tick the box', r.data)
+        r = self.post('/agree', {'agree': '1'}, once=False)
+        self.assertIn('/products/', r.headers['Location'])  # back to the page they wanted
+        u = self.one("SELECT * FROM users WHERE username='admin'")
+        self.assertEqual(u['agreed_version'], core.LEGAL_VERSION)
+        self.assertTrue(u['agreed_at'])
+        self.assertIsNotNone(self.one("SELECT * FROM audit_log WHERE action='terms_agreed'"))
+        self.assertEqual(self.c.get('/products/').status_code, 200)
+        # a new version: asked again
+        old = core.LEGAL_VERSION
+        core.LEGAL_VERSION = '2099-01-01'
+        try:
+            self.assertEqual(self.c.get('/products/').status_code, 302)
+            self.assertIn(b'Our terms were updated', self.c.get('/agree').data)
+        finally:
+            core.LEGAL_VERSION = old
+
     def test_several_roles_per_user(self):
         # Cashier + Purchaser: may sell and buy, but not adjust stock or see reports
         self.post('/admin/users/new', {'username': 'mimi', 'full_name': 'Mimi', 'role': ['Purchaser', 'Cashier'],

@@ -1684,3 +1684,25 @@ Cost above the selling price = ወጪው ከመሸጫ ዋጋው በላይ ነው
 Phone * (we call it to activate your account) = ስልክ * (መለያዎን ለማንቃት እንደውልበታለን)
 Type a phone number we can call to activate your account, such as 0911 223344 or +251 911 223344. = መለያዎን ለማንቃት ልንደውልበት የምንችል ስልክ ቁጥር ይጻፉ፣ ለምሳሌ 0911 223344 ወይም +251 911 223344።
 Type the business phone number (9 to 15 digits): it is needed to contact them for activation. = የንግዱን ስልክ ቁጥር ይጻፉ (ከ9 እስከ 15 አሃዞች)፤ ለማንቃት እነሱን ለማግኘት ያስፈልጋል።
+
+# ---- Terms of Service, Privacy Policy and Security Policy (legal pages are English; the UI around them is translated)
+Terms of Service = የአገልግሎት ውሎች
+Privacy Policy = የግላዊነት ፖሊሲ
+Security Policy = የደህንነት ፖሊሲ
+Terms = ውሎች
+Privacy = ግላዊነት
+Security = ደህንነት
+Agreement = ስምምነት
+🖨 Print = 🖨 አትም
+Please read and agree = እባክዎ ያንብቡ እና ይስማሙ
+Our terms were updated. = ውሎቻችን ተሻሽለዋል።
+Before you use Mizan Smart Business, please read and agree to: = ሚዛን ስማርት ቢዝነስን ከመጠቀምዎ በፊት እባክዎ የሚከተሉትን ያንብቡ እና ይስማሙ፡
+: how the service, trial, subscription and payments work, your data, and our responsibilities. = ፡ አገልግሎቱ፣ ሙከራው፣ ምዝገባው እና ክፍያዎቹ እንዴት እንደሚሠሩ፣ የእርስዎ መረጃ እና የእኛ ኃላፊነቶች።
+: what personal data is kept, why, for how long, and your rights. = ፡ ምን የግል መረጃ እንደሚቀመጥ፣ ለምን፣ ለምን ያህል ጊዜ እና መብቶችዎ።
+: how data is protected and what each user must do. = ፡ መረጃ እንዴት እንደሚጠበቅ እና እያንዳንዱ ተጠቃሚ ምን ማድረግ እንዳለበት።
+I have read and agree to the Terms of Service, the Privacy Policy and the Security Policy (version {}). = የአገልግሎት ውሎችን፣ የግላዊነት ፖሊሲን እና የደህንነት ፖሊሲን (እትም {}) አንብቤ እስማማለሁ።
+I agree and continue = እስማማለሁ፣ ቀጥል
+I do not agree (log out) = አልስማማም (ውጣ)
+Tick the box to agree, or log out. = ለመስማማት ሳጥኑን ምልክት ያድርጉ፣ ወይም ይውጡ።
+Please read and agree to the Terms of Service, Privacy Policy and Security Policy. = እባክዎ የአገልግሎት ውሎችን፣ የግላዊነት ፖሊሲን እና የደህንነት ፖሊሲን ያንብቡ እና ይስማሙ።
+These documents are written in English. A translation is for convenience; the English text applies if the two differ. = እነዚህ ሰነዶች የተጻፉት በእንግሊዝኛ ነው። ትርጉም ለምቾት ብቻ ነው፤ ሁለቱ ከተለያዩ የእንግሊዝኛው ጽሑፍ ተፈጻሚ ይሆናል።

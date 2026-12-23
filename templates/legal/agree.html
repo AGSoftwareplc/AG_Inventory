@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block title %}Agreement{% endblock %}{% block bodyclass %}legalpage{% endblock %}
+{% block content %}
+<div class="legal card">
+  <h1>Please read and agree</h1>
+  <p>{{ 'Our terms were updated.' if again else 'Before you use Mizan Smart Business, please read and agree to:' }}</p>
+  <ul class="agreelist">
+    <li><a href="{{ url_for('auth.legal', doc='terms') }}" target="_blank">Terms of Service</a>: how the service, trial, subscription and payments work, your data, and our responsibilities.</li>
+    <li><a href="{{ url_for('auth.legal', doc='privacy') }}" target="_blank">Privacy Policy</a>: what personal data is kept, why, for how long, and your rights.</li>
+    <li><a href="{{ url_for('auth.legal', doc='security') }}" target="_blank">Security Policy</a>: how data is protected and what each user must do.</li>
+  </ul>
+  <form method="post">{{ csrf() }}
+    <p><label class="inline"><input type="checkbox" name="agree" value="1" required> I have read and agree to the Terms of Service, the Privacy Policy and the Security Policy (version {{ version }}).</label></p>
+    <div class="actions"><button>I agree and continue</button> <a class="btn light" href="{{ url_for('auth.logout') }}">I do not agree (log out)</a></div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+<h2 id="security">Security Policy</h2>
+<p class="muted">Version {{ version }} · Effective {{ effective }}</p>
+<p>This policy describes how Mizan Smart Business protects data, and what every Customer and User must do. It follows widely used good practice, such as the principles of ISO/IEC 27001 and the OWASP recommendations for web applications.</p>
+
+<h3>1. What AG Software does</h3>
+<ul>
+  <li><b>Separate data per business:</b> each business has its own database. A user can only see the business they belong to.</li>
+  <li><b>Access control:</b> every user has one or more roles. A role gives only the permissions the administrator ticks, and users only work in the branches given to them.</li>
+  <li><b>Passwords:</b> stored only as salted one-way hashes, never in plain text. Too many wrong passwords lock the login for 15 minutes. A password reset by an administrator must be changed at the next login. New business administrators must choose a strong password.</li>
+  <li><b>Protection of every form</b> against cross-site request forgery, and browser safety headers against framing and content sniffing.</li>
+  <li><b>Encrypted connection (HTTPS)</b> on the hosted Service, with secure cookies.</li>
+  <li><b>Audit log</b> of logins and important actions, kept per business.</li>
+  <li><b>Backups:</b> automatic daily backups, plus backups the Customer can download.</li>
+  <li><b>Least privilege for staff:</b> only authorised AG Software staff can reach the servers, and only to run and support the Service.</li>
+  <li><b>Updates:</b> we keep the software and its components up to date and fix security problems with priority.</li>
+  <li><b>Incidents:</b> we investigate security incidents, limit the damage, inform affected Customers without undue delay and, where required, the authorities (see the Privacy Policy).</li>
+</ul>
+
+<h3>2. What the Customer and Users must do</h3>
+<ul>
+  <li>Use a strong, private password for each person. Never share a login between staff.</li>
+  <li>Give each user only the roles and branches they need. Deactivate users who leave at once.</li>
+  <li>Log out on shared computers, and keep computers and phones that use Mizan locked, updated and free of malware.</li>
+  <li>For a Mizan installed on your own computer or server: protect that machine, keep regular copies of the backups in a safe place, and use HTTPS if it is reachable from the internet.</li>
+  <li>Check the audit log from time to time, and report anything unusual to us.</li>
+</ul>
+
+<h3>3. Reporting a security problem</h3>
+<p>If you find a weakness or think an account or data was misused, contact {{ co.contact|safe }} at once. Please do not test or exploit weaknesses on the live Service without our written permission, and do not disclose a problem publicly before we had a reasonable time to fix it.</p>
