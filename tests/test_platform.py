@@ -431,7 +431,7 @@ class SelfRegistrationTest(unittest.TestCase):
 
     FORM = {'name': 'Selam Shop', 'phone': '0911223344', 'email': 'selam@example.com', 'address': 'Adama',
             'admin_name': 'Selam Owner', 'admin_username': 'selam', 'admin_password': 'Tena#2026yes',
-            'confirm': 'Tena#2026yes'}
+            'confirm': 'Tena#2026yes', 'agree': '1'}
 
     def register(self, **extra):
         self.c.get('/platform/logout')
@@ -459,6 +459,19 @@ class SelfRegistrationTest(unittest.TestCase):
         self.assertEqual(self.state(b), 'Trial')
         self.shop_login('selam', 'Tena#2026yes')
         self.assertEqual(self.c.get('/').status_code, 200)
+
+    def test_register_needs_agreement_and_records_it(self):
+        r = self.register(agree='')
+        self.assertIn(b'agree to the Terms of Service', r.data)
+        self.assertIsNone(self.biz(2))
+        self.assertIn(b'/legal/terms', self.c.get('/register').data)
+        self.register()
+        self.plogin('admin', 'admin123')
+        self.post('/platform/businesses/2', {'what': 'approve'})
+        self.app.config['LEGAL_GATE'] = True
+        self.shop_login('selam', 'Tena#2026yes')
+        r = self.c.get('/')
+        self.assertEqual(r.status_code, 200)  # agreed when registering: not asked again
 
     def test_reject_and_super_admin_approval(self):
         self.register()

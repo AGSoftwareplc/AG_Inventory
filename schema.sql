@@ -62,6 +62,12 @@ CREATE TABLE IF NOT EXISTS transfer_items (
   received_qty REAL NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS user_roles (   -- extra roles of a user (the main one is users.role); permissions add up
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  role TEXT NOT NULL,
+  PRIMARY KEY (user_id, role)
+);
+
 CREATE TABLE IF NOT EXISTS role_permissions (
   role TEXT NOT NULL, perm TEXT NOT NULL, PRIMARY KEY (role, perm)
 );

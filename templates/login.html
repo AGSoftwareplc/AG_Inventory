@@ -12,6 +12,6 @@
     <button class="big glowbtn" style="width:100%">Log in</button>
   </form>
   {% if not platform and signup_open() %}<p class="loginreg">New business? <a href="{{ url_for('auth.register') }}">Register here</a></p>{% endif %}
-  <p class="loginfoot">Powered by <b>AG Software PLC</b></p>
+  <p class="loginfoot">Powered by <b>AG Software PLC</b>{% if not platform %}<br>{% include 'legal/_links.html' %}{% endif %}</p>
 </div>
 {% endblock %}
