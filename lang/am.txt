@@ -1460,6 +1460,7 @@ As Super Admin you manage the businesses on this computer. Each business has its
 Data file = የመረጃ ፋይል
 yours = የእርስዎ
 Add a business = ንግድ ጨምር
++ Add business = + ንግድ ጨምር
 The new business starts empty with a Main branch, on the free trial set in Mizan Platform. Its administrator logs in with the username above, then fills in the business profile and logo, branches, users and products. A closed business keeps its data, but nobody can log in to it. = አዲሱ ንግድ በዋና ቅርንጫፍ ባዶ ሆኖ ይጀምራል፣ በሚዛን ፕላትፎርም በተቀመጠው ነፃ ሙከራ። አስተዳዳሪው ከላይ ባለው የተጠቃሚ ስም ገብቶ የንግድ መገለጫውንና አርማውን፣ ቅርንጫፎችን፣ ተጠቃሚዎችን እና ምርቶችን ይሞላል። የተዘጋ ንግድ መረጃውን ይይዛል፣ ግን ማንም ሊገባበት አይችልም።
 {} + VAT {}% {} = {} + ቫት {}% {}
 Storage {} MB = ማከማቻ {} ሜባ
