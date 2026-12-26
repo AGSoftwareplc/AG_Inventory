@@ -27,5 +27,10 @@
 </div>
 <div class="actions"><button>Save product</button> <a class="btn light" href="{{ url_for('products.index') }}">Cancel</a></div>
 </form>
+{% if p and g.user.role == 'Administrator' %}<details class="card purgebox"><summary><b>Delete this product and all its history</b> (administrators)</summary>
+<p class="muted">Removes the product and everything about it: stock, batches, movements, serial numbers, and its lines on sales, purchases, returns, transfers, stocktakes, proposals and orders. Sales and purchases that also had other products keep those, with new totals; those that had only this product are deleted with their payments. A backup is made first. This cannot be undone.</p>
+<form method="post" action="{{ url_for('products.purge', pid=p.id) }}" class="filters" onsubmit="return confirm('Delete {{ p.code }} and all its history for good?')">{{ csrf() }}
+<div class="grow"><label>Type the product code <b>{{ p.code }}</b> to confirm</label><input name="confirm" autocomplete="off" required></div>
+<div style="flex:0"><button class="danger">Delete with history</button></div></form></details>{% endif %}
 {% if p %}<form method="post" action="{{ url_for('products.delete', pid=p.id) }}" onsubmit="return confirm('Delete this product permanently?')">{{ csrf() }}<button class="light small">Delete product (only if it was never used)</button></form>{% endif %}
 {% endblock %}
