@@ -997,3 +997,108 @@ def profit(db, start, end):
     return {'sales_count': s['n'], 'gross_sales': s['rev'], 'returns': r['refund'],
             'net_sales': net_sales, 'cogs': net_cogs, 'gross_profit': gross,
             'expenses': exp, 'net_profit': gross - exp}
+
+
+# ---------------------------------------------------------------- delete a product with its whole history
+def _ids(db, sql, args):
+    return sorted({r[0] for r in db.execute(sql, args) if r[0] is not None})
+
+
+def _gone(db, table, ids, child, key):
+    """Delete the documents in ids that no longer have any line in the child table."""
+    for i in ids:
+        if not db.execute(f'SELECT 1 FROM {child} WHERE {key}=? LIMIT 1', (i,)).fetchone():
+            yield i
+
+
+def purge_product(db, pid):
+    """Delete a product and EVERYTHING that mentions it: stock, batches, movements, serial numbers, price
+    changes, stocktake / transfer / issue lines, proposal and order lines, and its lines on sales,
+    purchases and returns. Sales and purchases that still have other products keep them and get new
+    totals; those left with no line are deleted with their payments. Cannot be undone (back up first).
+    Returns a short summary of what was removed."""
+    p = db.execute('SELECT * FROM products WHERE id=?', (pid,)).fetchone()
+    if not p:
+        raise RuleError('Product not found.')
+    n = {}
+    sales = _ids(db, 'SELECT sale_id FROM sale_items WHERE product_id=?', (pid,))
+    purs = _ids(db, 'SELECT purchase_id FROM purchase_items WHERE product_id=?', (pid,))
+    trs = _ids(db, 'SELECT transfer_id FROM transfer_items WHERE product_id=?', (pid,))
+    sts = _ids(db, 'SELECT stocktake_id FROM stocktake_items WHERE product_id=?', (pid,))
+    iss = _ids(db, 'SELECT issue_id FROM stock_issue_items WHERE product_id=?', (pid,))
+    prets = _ids(db, 'SELECT return_id FROM returns WHERE product_id=?', (pid,))
+    # serial numbers and their events
+    sids = _ids(db, 'SELECT id FROM serials WHERE product_id=?', (pid,))
+    for s in sids:
+        db.execute('DELETE FROM serial_events WHERE serial_id=?', (s,))
+    n['serial numbers'] = len(sids)
+    db.execute('DELETE FROM serials WHERE product_id=?', (pid,))
+    db.execute('DELETE FROM batch_moves WHERE batch_id IN (SELECT id FROM stock_batches WHERE product_id=?) '
+               'OR move_id IN (SELECT id FROM stock_moves WHERE product_id=?)', (pid, pid))
+    db.execute('UPDATE sale_services SET order_item_id=NULL WHERE order_item_id IN '
+               '(SELECT id FROM order_items WHERE product_id=?)', (pid,))
+    db.execute('UPDATE stock_issue_items SET order_item_id=NULL WHERE order_item_id IN '
+               '(SELECT id FROM order_items WHERE product_id=?)', (pid,))
+    # lines first, then what they point to (stock batches point to purchase lines)
+    for table in ('returns', 'stock_batches', 'stock_moves', 'sale_items', 'purchase_items', 'transfer_items',
+                  'stocktake_items', 'stock_issue_items', 'price_changes', 'product_stock',
+                  'proposal_items', 'order_items'):
+        n[table] = db.execute(f'DELETE FROM {table} WHERE product_id=?', (pid,)).rowcount
+    # sales: new totals, or gone when no line is left
+    for sid in sales:
+        left = db.execute('SELECT qty, price FROM sale_items WHERE sale_id=? UNION ALL '
+                          'SELECT qty, price FROM sale_services WHERE sale_id=?', (sid, sid)).fetchall()
+        if not left:
+            db.execute("DELETE FROM returns WHERE kind='sale' AND doc_id=?", (sid,))
+            db.execute('DELETE FROM sale_payments WHERE sale_id=?', (sid,))
+            db.execute('UPDATE serials SET sale_id=NULL, sale_item_id=NULL WHERE sale_id=?', (sid,))
+            db.execute('DELETE FROM sales WHERE id=?', (sid,))
+            n['sales'] = n.get('sales', 0) + 1
+            continue
+        s = db.execute('SELECT * FROM sales WHERE id=?', (sid,)).fetchone()
+        sub = sum(rnd(r['qty'] * r['price']) for r in left)
+        disc = min(s['discount'], sub)
+        total = sub - disc
+        db.execute('UPDATE sales SET subtotal=?, discount=?, total=?, paid=MIN(paid, ?) WHERE id=?',
+                   (sub, disc, total, total, sid))
+    # purchases
+    for pur in purs:
+        left = db.execute('SELECT qty, unit_cost FROM purchase_items WHERE purchase_id=?', (pur,)).fetchall()
+        if not left:
+            db.execute("DELETE FROM returns WHERE kind='purchase' AND doc_id=?", (pur,))
+            db.execute('DELETE FROM purchase_returns WHERE purchase_id=?', (pur,))
+            db.execute('DELETE FROM purchase_payments WHERE purchase_id=?', (pur,))
+            db.execute('UPDATE serials SET purchase_id=NULL, purchase_item_id=NULL WHERE purchase_id=?', (pur,))
+            db.execute('DELETE FROM purchases WHERE id=?', (pur,))
+            n['purchases'] = n.get('purchases', 0) + 1
+            continue
+        pr = db.execute('SELECT * FROM purchases WHERE id=?', (pur,)).fetchone()
+        gross = sum(rnd(r['qty'] * r['unit_cost']) for r in left)
+        disc = min(pr['discount'], gross)
+        total = gross - disc
+        db.execute('UPDATE purchases SET discount=?, total=?, paid=MIN(paid, ?) WHERE id=?',
+                   (disc, total, total, pur))
+    # purchase return documents: new amount, or gone when empty
+    for rid in prets:
+        amt = db.execute('SELECT COALESCE(SUM(amount), 0) FROM returns WHERE return_id=?', (rid,)).fetchone()[0]
+        if db.execute('SELECT 1 FROM returns WHERE return_id=? LIMIT 1', (rid,)).fetchone():
+            db.execute('UPDATE purchase_returns SET amount=? WHERE id=?', (amt, rid))
+        else:
+            db.execute('DELETE FROM purchase_returns WHERE id=?', (rid,))
+    for t in _gone(db, 'transfers', trs, 'transfer_items', 'transfer_id'):
+        db.execute('UPDATE serials SET transfer_id=NULL WHERE transfer_id=?', (t,))
+        db.execute('DELETE FROM transfers WHERE id=?', (t,))
+    for t in list(_gone(db, 'stocktakes', sts, 'stocktake_items', 'stocktake_id')):
+        db.execute('DELETE FROM stocktakes WHERE id=?', (t,))
+    for t in list(_gone(db, 'stock_issues', iss, 'stock_issue_items', 'issue_id')):
+        db.execute('DELETE FROM stock_issues WHERE id=?', (t,))
+    db.execute('DELETE FROM products WHERE id=?', (pid,))
+    parts = [f"{n['sale_items']} sale line(s)", f"{n['purchase_items']} purchase line(s)",
+             f"{n['stock_moves']} stock movement(s)"]
+    if n.get('sales'):
+        parts.append(f"{n['sales']} sale(s) that had only this product")
+    if n.get('purchases'):
+        parts.append(f"{n['purchases']} purchase(s) that had only this product")
+    if n['serial numbers']:
+        parts.append(f"{n['serial numbers']} serial number(s)")
+    return f"{p['code']} {p['name']}: " + ', '.join(parts)

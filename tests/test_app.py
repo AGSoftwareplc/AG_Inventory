@@ -372,6 +372,46 @@ class ShopTest(unittest.TestCase):
                                            'active': '1'}, once=False)
         self.assertIn(b'at least one role', r.data)
 
+    def test_delete_product_and_category_with_history(self):
+        a = self.product('AAA', price='100', opening='10')
+        b = self.product('BBB', price='50', opening='10')
+        self.purchase(a['id'], '5', '60')
+        self.sell([(a['id'], 1)], tendered='100')                 # a sale with only AAA
+        self.sell([(a['id'], 2), (b['id'], 1)], tendered='250')   # AAA and BBB together
+        self.assertEqual(self.one('SELECT COUNT(*) n FROM sales')['n'], 2)
+        # wrong confirmation: nothing happens
+        self.post(f"/products/{a['id']}/purge", {'confirm': 'nope'}, once=False)
+        self.assertIsNotNone(self.one('SELECT 1 FROM products WHERE id=?', a['id']))
+        # only administrators
+        self.post('/admin/users/new', {'username': 'mgr', 'full_name': 'M', 'role': 'Manager',
+                                       'password': 'secret1', 'active': '1'}, once=False)
+        self.login('mgr', 'secret1')
+        self.assertEqual(self.post(f"/products/{a['id']}/purge", {'confirm': 'AAA'}, once=False).status_code, 403)
+        self.assertNotIn(b'Delete with history', self.c.get(f"/products/{a['id']}/edit").data)
+        self.login('admin', 'admin123')
+        self.assertIn(b'Delete with history', self.c.get(f"/products/{a['id']}/edit").data)
+        r = self.post(f"/products/{a['id']}/purge", {'confirm': 'aaa'}, once=False, follow_redirects=True)
+        self.assertIn(b'Deleted with all its history', r.data)
+        for t in ('products WHERE id', 'stock_moves WHERE product_id', 'sale_items WHERE product_id',
+                  'purchase_items WHERE product_id', 'stock_batches WHERE product_id', 'product_stock WHERE product_id'):
+            self.assertIsNone(self.one(f'SELECT 1 FROM {t}=?', a['id']), t)
+        self.assertEqual(self.one('SELECT COUNT(*) n FROM sales')['n'], 1)      # the AAA-only sale is gone
+        self.assertEqual(self.one('SELECT COUNT(*) n FROM purchases')['n'], 0)  # the AAA-only purchase too
+        s = self.one('SELECT * FROM sales')
+        self.assertEqual((s['subtotal'], s['total'], s['paid']), (5000, 5000, 5000))  # only BBB is left
+        self.assertIsNotNone(self.one("SELECT 1 FROM audit_log WHERE action='product_purge'"))
+        # a whole category with its products
+        cat = self.one("SELECT id FROM categories WHERE name='Drinks'")['id']
+        self.post('/products/categories/purge', {'cid': cat, 'confirm': 'Wrong'}, once=False)
+        self.assertIsNotNone(self.one('SELECT 1 FROM categories WHERE id=?', cat))
+        r = self.post('/products/categories/purge', {'cid': cat, 'confirm': 'drinks'}, once=False,
+                      follow_redirects=True)
+        self.assertIn(b'deleted with all their history', r.data)
+        self.assertIsNone(self.one('SELECT 1 FROM categories WHERE id=?', cat))
+        self.assertIsNone(self.one('SELECT 1 FROM products'))
+        self.assertIsNone(self.one('SELECT 1 FROM sales'))
+        self.assertIsNone(self.one('SELECT 1 FROM sale_payments'))
+
     def test_user_phone(self):
         self.post('/admin/users/new', {'username': 'hana', 'full_name': 'Hana', 'phone': ' +251 911 223344 ',
                                        'role': 'Sales Attendant', 'password': 'secret1', 'active': '1'}, once=False)

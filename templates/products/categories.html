@@ -9,4 +9,10 @@
 <div class="grow"><input name="name" value="{{ c.name }}"></div><div><label><input type="checkbox" name="active" value="1" {{ 'checked' if c.active }}> Active</label></div><div style="flex:0"><button class="small light">Save</button></div></form>
 {% if not c.n %}<form method="post" action="{{ url_for('products.cat_delete', cid=c.id) }}" style="margin:.2rem 0 0" onsubmit="return confirm('Delete this category?')">{{ csrf() }}<button class="small light">Delete</button></form>{% endif %}</td></tr>
 {% else %}<tr><td colspan="3" class="muted">No categories yet.</td></tr>{% endfor %}</table></div>
+{% if g.user.role == 'Administrator' and rows %}<details class="card purgebox"><summary><b>Delete a category with all its products and their history</b> (administrators)</summary>
+<p class="muted">Removes the category, every product in it, and all their history (stock, movements, serial numbers, and their lines on sales, purchases, returns, transfers and orders). Sales and purchases left with no line are deleted with their payments. A backup is made first. This cannot be undone.</p>
+<form method="post" action="{{ url_for('products.cat_purge') }}" class="filters" onsubmit="return confirm('Delete this category, its products and all their history for good?')">{{ csrf() }}
+<div><label>Category</label><select name="cid">{% for c in rows %}<option value="{{ c.id }}">{{ c.name }} ({{ c.n }})</option>{% endfor %}</select></div>
+<div class="grow"><label>Type the category name to confirm</label><input name="confirm" autocomplete="off" required></div>
+<div style="flex:0"><button class="danger">Delete with history</button></div></form></details>{% endif %}
 {% endblock %}

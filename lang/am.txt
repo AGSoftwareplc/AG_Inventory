@@ -1771,3 +1771,14 @@ Reminder sent. = ማስታወሻው ተልኳል።
 Reminder marked as sent. = ማስታወሻው እንደተላከ ተመዝግቧል።
 Messages from AG Software = ከAG Software የሚላኩ መልእክቶች
 Remind and help me to use Mizan = ሚዛንን እንድጠቀም አስታውሱኝ እና እርዱኝ
+
+# ---- Delete a product / category with all its history (administrators)
+Delete this product and all its history = ይህን ምርት ከሙሉ ታሪኩ ጋር ሰርዝ
+(administrators) = (አስተዳዳሪዎች)
+Delete with history = ከታሪኩ ጋር ሰርዝ
+Type the product code = የምርቱን ኮድ ይጻፉ
+to confirm = ለማረጋገጥ
+Delete a category with all its products and their history = ምድብን ከሁሉም ምርቶቹና ከታሪካቸው ጋር ሰርዝ
+Type the category name to confirm = ለማረጋገጥ የምድቡን ስም ይጻፉ
+Removes the product and everything about it: stock, batches, movements, serial numbers, and its lines on sales, purchases, returns, transfers, stocktakes, proposals and orders. Sales and purchases that also had other products keep those, with new totals; those that had only this product are deleted with their payments. A backup is made first. This cannot be undone. = ምርቱን እና ስለ እሱ ያለውን ሁሉ ያስወግዳል፤ ክምችት፣ ባቾች፣ እንቅስቃሴዎች፣ ተከታታይ ቁጥሮች እና በሽያጮች፣ ግዢዎች፣ ተመላሾች፣ ዝውውሮች፣ ቆጠራዎች፣ ፕሮፖዛሎችና ትዕዛዞች ላይ ያሉ መስመሮቹን። ሌሎች ምርቶችም የነበሯቸው ሽያጮችና ግዢዎች እነዚያን በአዲስ ድምር ይይዛሉ፤ ይህን ምርት ብቻ የያዙት ከክፍያዎቻቸው ጋር ይሰረዛሉ። መጀመሪያ ምትኬ ይሠራል። ይህ አይመለስም።
+Removes the category, every product in it, and all their history (stock, movements, serial numbers, and their lines on sales, purchases, returns, transfers and orders). Sales and purchases left with no line are deleted with their payments. A backup is made first. This cannot be undone. = ምድቡን፣ በውስጡ ያሉትን ሁሉንም ምርቶች እና ሙሉ ታሪካቸውን ያስወግዳል (ክምችት፣ እንቅስቃሴዎች፣ ተከታታይ ቁጥሮች እና በሽያጮች፣ ግዢዎች፣ ተመላሾች፣ ዝውውሮችና ትዕዛዞች ላይ ያሉ መስመሮቻቸውን)። ምንም መስመር ያልቀረላቸው ሽያጮችና ግዢዎች ከክፍያዎቻቸው ጋር ይሰረዛሉ። መጀመሪያ ምትኬ ይሠራል። ይህ አይመለስም።

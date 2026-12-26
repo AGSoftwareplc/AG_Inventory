@@ -302,6 +302,33 @@ def delete(pid):
     return redirect(url_for('products.index'))
 
 
+def _backup_first():
+    """A copy of the business's data before a delete that cannot be undone (SQLite; PostgreSQL hosts back up
+    the database themselves). Returns the backup file name, or ''."""
+    if core.pgdb.enabled():
+        return ''
+    import os
+    return os.path.basename(core.backup_db())
+
+
+@bp.route('/<int:pid>/purge', methods=['POST'])
+@core.admin_required
+def purge(pid):
+    """Administrator: delete a product with all its history (test data, a product typed by mistake...)."""
+    db = get_db()
+    p = db.execute('SELECT * FROM products WHERE id=?', (pid,)).fetchone()
+    if not p:
+        return fail('Product not found.', 'products.index')
+    if request.form.get('confirm', '').strip().lower() != str(p['code']).lower():
+        return fail(f"Type the product code {p['code']} to confirm.", 'products.edit', pid=pid)
+    saved = _backup_first()
+    with tx() as db:
+        done = rules.purge_product(db, pid)
+        audit('product_purge', done, db)
+    flash(f'Deleted with all its history: {done}.' + (f' A backup was made first ({saved}).' if saved else ''), 'ok')
+    return redirect(url_for('products.index'))
+
+
 # ---------------------------------------------------------------- categories
 @bp.route('/categories', methods=['GET', 'POST'])
 @requires('products')
@@ -326,6 +353,29 @@ def cats():
     rows = get_db().execute('SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id=c.id) '
                             'AS n FROM categories c ORDER BY name').fetchall()
     return render_template('products/categories.html', rows=rows)
+
+
+@bp.route('/categories/purge', methods=['POST'])
+@core.admin_required
+def cat_purge():
+    """Administrator: delete a category with all its products and their whole history."""
+    db = get_db()
+    cid = request.form.get('cid', type=int)
+    c = db.execute('SELECT * FROM categories WHERE id=?', (cid,)).fetchone()
+    if not c:
+        return fail('Category not found.', 'products.cats')
+    if request.form.get('confirm', '').strip().lower() != str(c['name']).lower():
+        return fail(f"Type the category name {c['name']} to confirm.", 'products.cats')
+    saved = _backup_first()
+    pids = [r['id'] for r in db.execute('SELECT id FROM products WHERE category_id=?', (cid,))]
+    with tx() as db:
+        for pid in pids:
+            audit('product_purge', rules.purge_product(db, pid), db)
+        db.execute('DELETE FROM categories WHERE id=?', (cid,))
+        audit('category_purge', f"{c['name']} with {len(pids)} product(s)", db)
+    flash(f"Category {c['name']} and its {len(pids)} product(s) deleted with all their history."
+          + (f' A backup was made first ({saved}).' if saved else ''), 'ok')
+    return redirect(url_for('products.cats'))
 
 
 @bp.route('/categories/<int:cid>/delete', methods=['POST'])
