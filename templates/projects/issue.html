@@ -17,7 +17,7 @@
 {% for r in items if r.qty - r.returned_qty > 0.0005 %}<option value="{{ url_for('projects.issue_return', lid=r.id) }}">{{ r.name }} (up to {{ (r.qty - r.returned_qty)|qty }})</option>{% endfor %}</select></div>
 <div><label>Quantity</label><input name="qty" inputmode="decimal" required></div>
 <div><label>Reason *</label><input name="reason" required placeholder="e.g. not used on site"></div>
-<div class="wide"><label>Serial numbers <span class="muted">(serial-numbered products)</span></label><textarea name="serials" rows="1" class="serials"></textarea></div></div>
+<div class="wide"><label>Serial numbers</label><textarea name="serials" rows="1" class="serials"></textarea></div></div>
 <div class="actions"><button class="light">Bring back</button></div></form>
 <script>(function () { var f = document.getElementById('backform'), s = f.querySelector('[name=line]'); if (s.value) f.action = s.value; else f.remove(); })();</script>{% endif %}
 {% endblock %}

@@ -10,7 +10,7 @@
   <div class="wide"><label>Notes</label><input name="notes" value="{{ f.notes if f else (pur.notes if pur else '') }}"></div>
 </div>
 <div class="card tablewrap">
-<table id="lines"><tr><th>Product</th><th class="n">Quantity</th><th class="n">Unit cost ({{ currency }})</th><th class="n">Line total</th><th>Expiry date <span class="muted">(optional)</span></th><th>Serial numbers <span class="muted">(only for serial-numbered products)</span></th><th></th></tr></table>
+<table id="lines"><tr><th>Product</th><th class="n">Quantity</th><th class="n">Unit cost ({{ currency }})</th><th class="n">Line total</th><th>Expiry date <span class="muted">(optional)</span></th><th>Serial numbers</th><th></th></tr></table>
 <div class="actions"><button type="button" class="light small" onclick="addLine()">+ Add line</button></div>
 <div class="grid" style="margin-top:1rem;max-width:520px;margin-left:auto">
   <div><label>Discount ({{ currency }})</label><input name="discount" id="disc" inputmode="decimal" value="{{ f.discount if f else (pur.discount|money_input if pur else '') }}"></div>
