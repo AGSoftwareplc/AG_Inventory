@@ -16,5 +16,5 @@
 <h2>History</h2>
 <div class="card tablewrap" style="padding:0"><table><tr><th>Date</th><th>What happened</th><th>Reference</th><th>Branch</th><th>User</th></tr>
 {% for e in events %}<tr><td>{{ e.at }}</td><td>{{ e.event }}</td><td>{{ e.ref_no }}</td><td>{{ e.branch or '' }}</td><td>{{ e.username or '' }}</td></tr>{% endfor %}</table></div>
-{% else %}<p class="muted">Use this when a customer brings a device back: you see who bought it, on which receipt, whether it is still under warranty, the supplier it came from and everything that happened to it.</p>{% endif %}
+{% else %}<p class="muted">Shows who bought it, its warranty and its full history.</p>{% endif %}
 {% endblock %}

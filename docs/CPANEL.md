@@ -103,7 +103,7 @@ choose a backup `.db` file made on the PC.
 ## Backups
 
 - Mizan makes a backup of each business once a day in `/home/appmizan/mizan/backups` and keeps 30.
-- **⚙ Admin → Business profile & backup → Make and download a backup now** downloads a `.db` file of the
+- **⚙ Admin → Business profile & backup → Download a backup now** downloads a `.db` file of the
   business you are logged in to. It is the same kind of file the PC version makes: you can restore it online
   or on a shop PC.
 - cPanel → **Backup** can also download the whole PostgreSQL database (all businesses) as one file.

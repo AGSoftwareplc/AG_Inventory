@@ -52,7 +52,7 @@ automatically on start; `data/` and `backups/` are kept. Tell users to reload th
   passwords (for example `manager` / `manager123`, `cashdesk`, `purchaser`, `accountant`, `viewer`, `pharmacist`).
   Existing users are not changed. Change the new passwords or delete those logins in **⚙ Admin → Users**.
 - **New menus.** *Projects & orders* (projects, proposals with PDF, orders, stock issued to a job),
-  *Check serial / warranty*, and *Deduct stock* on the adjust stock page. Give users the rights they need in
+  *Serial / warranty*, and *Deduct stock* on the adjust stock page. Give users the rights they need in
   **⚙ Admin → Role permissions**.
 
 ## Demo data (optional)

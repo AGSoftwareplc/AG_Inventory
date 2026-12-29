@@ -21,7 +21,7 @@
     These are the starting permissions. Change them in <b>⚙ Admin → Role permissions</b>.
     <b>Several roles for one person:</b> tick more than one role, for example <i>Cashier</i> and <i>Purchaser</i>. The person may then do everything each ticked role may do. This is a good way to give someone a few jobs without making them a Manager.</li>
   <li><b>Add products:</b> use <b>Products → New product</b>, or <b>+ Several products</b> to type many at once. For goods already on the shelf, enter the <i>Opening stock</i> and <i>Purchase cost</i>.</li>
-  <li><b>Start working:</b> sell with <b>Sell (POS)</b>, and buy with <b>Purchases &amp; receiving</b>.</li>
+  <li><b>Start working:</b> sell with <b>Sell (POS)</b>, and buy with <b>Purchases</b>.</li>
 </ol>
 <p><b>The menu on the left</b> is in the order of daily work. It shows only what your role is allowed to do. On a phone, tap ☰ to open it. Each area has its own colour: <b style="color:#13795b">Selling</b> green, <b style="color:#0e7490">Projects &amp; orders</b> teal, <b style="color:#b45309">Buying</b> orange, <b style="color:#1d63b8">Stock</b> blue, <b style="color:#6d3fc8">Money &amp; reports</b> purple and <b style="color:#475569">Administration</b> grey. Click a group title to fold it open or shut. Click <b>«</b> next to the blue <b>Sell (POS)</b> button to show icons only (point at an icon to see its name), and <b>»</b> to widen it again. The menu remembers your choice.</p>
 <p><b>The top bar</b> shows the business logo and name (set them in <b>⚙ Admin → Business profile &amp; backup</b>; until a logo is uploaded, the initials of the name are shown), the branch you are working in (📍), <b>⚙ Admin</b> for administrators, the <b>🌐 language</b> list, <b>? Help</b>, <b>Password</b> and <b>Log out</b>.</p>
@@ -30,11 +30,11 @@
 <p><b>Where to find things:</b></p>
 <table class="helpfind">
   <tr><td>Sell</td><td><b>Sell (POS)</b> (blue button at the top of the menu)</td></tr>
-  <tr><td>Customer brings a device back (warranty?)</td><td><b>Selling → Check serial / warranty</b>: scan the serial number (see <i>Serial numbers &amp; warranty</i>)</td></tr>
+  <tr><td>Customer brings a device back (warranty?)</td><td><b>Selling → Serial / warranty</b>: scan the serial number (see <i>Serial numbers &amp; warranty</i>)</td></tr>
   <tr><td>Customer brings goods back</td><td><b>Selling → Sales history</b> → open the sale → <i>Customer return</i> (see <i>Returns</i>)</td></tr>
-  <tr><td>Send goods back to a supplier</td><td><b>Buying → Purchases &amp; receiving</b> → open the purchase → <i>Return to supplier</i> (see <i>Returns</i>)</td></tr>
+  <tr><td>Send goods back to a supplier</td><td><b>Buying → Purchases</b> → open the purchase → <i>Return to supplier</i> (see <i>Returns</i>)</td></tr>
   <tr><td>Customer pays a credit sale</td><td><b>Selling → Sales history</b> → open the sale → <i>Receive a payment</i></td></tr>
-  <tr><td>Pay a supplier</td><td><b>Buying → Purchases &amp; receiving</b> → open the purchase → <i>Record payment to supplier</i></td></tr>
+  <tr><td>Pay a supplier</td><td><b>Buying → Purchases</b> → open the purchase → <i>Pay the supplier</i></td></tr>
   <tr><td>Sale made on paper</td><td><b>Selling → Manual sale</b></td></tr>
   <tr><td>Damaged, expired or lost goods</td><td><b>Stock → Adjust stock → − Deduct stock</b></td></tr>
 {% if addon('projects') %}  <tr><td>Quotation for a customer (with PDF)</td><td><b>Projects &amp; orders → Proposals</b> (see <i>Projects, proposals &amp; orders</i>)</td></tr>
@@ -151,7 +151,7 @@
 </ul>
 <h3>Sending goods back to a supplier</h3>
 <ol>
-  <li>Go to <b>Buying → Purchases &amp; receiving</b> and click the purchase the goods came on. It must be confirmed (in stock).</li>
+  <li>Go to <b>Buying → Purchases</b> and click the purchase the goods came on. It must be confirmed (in stock).</li>
   <li>In the <b>Return to supplier</b> box, type the quantity to send back and a reason on each line. For serial-numbered products, type the serial numbers.</li>
   <li>Click <b>Record return</b>. The return gets its own number (PR-…), linked to the purchase.</li>
 </ol>
@@ -171,7 +171,7 @@
 <p><i>Projects &amp; orders is a paid add-on, turned on for this business.</i> Use these for jobs such as a network installation or building maintenance, and for customer orders taken by phone. Everything is in the <b>Projects &amp; orders</b> menu.</p>
 <ul>
   <li><b>Projects</b> (optional): <b>Projects → + New project</b>. A project groups its proposals, orders, sales and the stock issued to it. Its page shows what was quoted, ordered and sold, the cost of the goods (FIFO) and the profit so far.</li>
-  <li><b>Proposals (quotations):</b> <b>Proposals → + New proposal</b>. Choose the customer and, if you like, a project. Click <b>+ Add row</b> for each line, and in the row's <i>Type</i> box choose <i>Equipment</i> (a product from stock) or <i>Service</i> (installation, maintenance, labour, transport). Orders use the same rows. For each line enter the quantity, choose the unit from the list (an equipment line takes the product's unit; for services use <i>hour</i>, <i>day</i>, <i>job</i>…), and the estimated unit cost. Choosing a product fills in its current selling price as the <i>Unit price</i>; change it in the box if this customer gets a different price (there is no margin box: you set the price itself). Set <i>Valid until</i> and the terms. The totals show the estimated cost, profit and margin. A proposal never reserves or deducts stock.</li>
+  <li><b>Proposals:</b> <b>Proposals → + New proposal</b>. Choose the customer and, if you like, a project. Click <b>+ Add row</b> for each line, and in the row's <i>Type</i> box choose <i>Equipment</i> (a product from stock) or <i>Service</i> (installation, maintenance, labour, transport). Orders use the same rows. For each line enter the quantity, choose the unit from the list (an equipment line takes the product's unit; for services use <i>hour</i>, <i>day</i>, <i>job</i>…), and the estimated unit cost. Choosing a product fills in its current selling price as the <i>Unit price</i>; change it in the box if this customer gets a different price (there is no margin box: you set the price itself). Set <i>Valid until</i> and the terms. The totals show the estimated cost, profit and margin. A proposal never reserves or deducts stock.</li>
   <li><b>Statuses</b> (all decided inside the shop; customers do not log in):
     <ul><li><b>Draft</b>: being prepared, can be edited. <b>Send for approval</b> when ready.</li>
         <li><b>Pending Approval</b>: a manager checks prices and margins, then <b>Approve</b> or <b>Reject</b>, or sends it back for changes.</li>
@@ -183,7 +183,7 @@
   <li><b>Convert to order:</b> only an <b>Accepted</b> proposal can become an order (once). The order keeps the project, customer, lines and prices. The app checks the stock and warns about anything short. Nothing is deducted yet.</li>
   <li><b>Standalone orders:</b> <b>Orders → + New order</b> for a phone call, a regular customer request or a simple equipment / service request. A project is optional.</li>
   <li><b>The order page</b> shows for each line what was ordered, sold, issued and is left, the stock in the branch and what other open orders also need (allocated to them, not deducted). Short lines are shown in red with a warning.
-    <ul><li><b>Sell (deliver and invoice):</b> enter the quantities (and serial numbers) to deliver now and the amount paid. This makes a normal sale with a receipt at the order's prices, including service charges. Stock leaves now (FIFO). Part deliveries and part payments are fine.</li>
+    <ul><li><b>Sell:</b> enter the quantities (and serial numbers) to deliver now and the amount paid. This makes a normal sale with a receipt at the order's prices, including service charges. Stock leaves now (FIFO). Part deliveries and part payments are fine.</li>
         <li><b>Issue stock to the project / order:</b> for materials used on the job without a receipt (for example cables used at the site). Stock leaves now at its FIFO cost, which is counted as the project's cost. Unused items can be brought back from the issue page (<b>Bring back</b>).</li>
         <li><b>Close</b> an order when the rest is not needed, or <b>Cancel</b> it when nothing was sold or issued. Both need a reason.</li></ul></li>
   <li><b>Who can do what</b> (change in <b>⚙ Admin → Role permissions</b>): <i>Manage projects</i>, <i>Prepare proposals</i>, <i>Approve or reject proposals and record the customer's decision</i>, and <i>Create orders and issue stock</i>. Selling an order also needs <i>Sell at POS</i>. By default Managers have all of these, Sales Attendants can prepare proposals and Inventory Managers can work with orders.</li>
@@ -206,8 +206,8 @@
   <li><b>Purchases → New purchase:</b> choose the supplier and add product lines with the quantity and unit cost. Add the supplier's discount if there is one.
     For goods with an expiry date, enter it on the line. For serial-numbered products, type or scan one serial number per item.
     <ul><li><b>Save as draft:</b> you can still change it, and stock isn't affected.</li>
-        <li><b>Save and confirm (adds to stock):</b> this ends the purchase. Everything on it goes into stock at once; there is no separate receiving step. Each line becomes a <b>stock batch</b> with its date, quantity, cost and expiry date (see <i>Stock batches</i>).</li></ul></li>
-  <li><b>Pay the supplier:</b> on the same page, use <i>Record payment to supplier</i>. Partial payments are fine: enter the amount, method, TT No. / reference and date. The balance owed and the payment status are shown.</li>
+        <li><b>Save and confirm:</b> this ends the purchase. Everything on it goes into stock at once; there is no separate receiving step. Each line becomes a <b>stock batch</b> with its date, quantity, cost and expiry date (see <i>Stock batches</i>).</li></ul></li>
+  <li><b>Pay the supplier:</b> on the same page, use <i>Pay the supplier</i>. Partial payments are fine: enter the amount, method, TT No. / reference and date. The balance owed and the payment status are shown.</li>
   <li><b>Return to supplier:</b> open the purchase and use the <i>Return to supplier</i> box under it. It gets its own number (PR-…). See <i>Returns</i> for the steps.</li>
 </ol>
 <p><b>Cancel:</b> only a draft can be cancelled. Once confirmed, use a return.</p>
@@ -238,8 +238,8 @@
 <ul>
   <li><b>Which batch is sold first:</b> batches with an expiry date go first, the one that expires soonest first. Then the oldest batch received goes first (<i>First In, First Out</i>). The system does this by itself. If one batch is not enough, it takes the rest from the next one.</li>
   <li><b>Cost of a sale:</b> the cost of the batches actually used. If an old delivery was cheaper, its lower cost is used until it is sold out. Profit reports use these costs.</li>
-  <li><b>Stock batches page</b> (<b>Stock → Stock batches (FIFO)</b>): all batches in stock in this branch. Choose <i>Expiring soon</i> to see what expires in the next days; expired batches are red.</li>
-  <li><b>A batch page</b> shows its full history: received, sold, returned, written off, with the cost. There you can set or change the <b>expiry date</b>, or click <b>Write off from this batch</b>.</li>
+  <li><b>Stock batches page</b> (<b>Stock → Stock batches</b>): all batches in stock in this branch. Choose <i>Expiring soon</i> to see what expires in the next days; expired batches are red.</li>
+  <li><b>A batch page</b> shows its full history: received, sold, returned, written off, with the cost. There you can set or change the <b>expiry date</b>, or click <b>Write off</b>.</li>
   <li><b>The product page</b> lists its batches in the order they will be sold.</li>
   <li><b>Returns and cancellations</b> put the goods back into the batch they came from. <b>Transfers</b> take the batches with them to the other branch.</li>
   <li><b>Reports:</b> <i>Stock batches (FIFO) and expiry</i> and <i>Cost of goods sold by batch (FIFO)</i>.</li>
@@ -273,9 +273,9 @@
 <p>For phones, laptops, TVs and other goods where every item has its own number.</p>
 <ul>
   <li><b>Switch it on:</b> edit the product and tick <i>Track serial numbers</i>. For stock that was already in the shop, register the numbers on the product page, tab <i>Serial numbers</i>.</li>
-  <li><b>Warranty:</b> on the product, type <i>Warranty to the customer (months)</i> and, if the supplier gives one, <i>Warranty from the supplier (months)</i>. The customer warranty runs from the sale date and is printed on the receipt (<i>Warranty until …</i>); the supplier warranty runs from the purchase date. Leave them empty for no warranty.</li>
+  <li><b>Warranty:</b> on the product, type <i>Customer warranty (months)</i> and, if the supplier gives one, <i>Supplier warranty (months)</i>. The customer warranty runs from the sale date and is printed on the receipt (<i>Warranty until …</i>); the supplier warranty runs from the purchase date. Leave them empty for no warranty.</li>
   <li><b>Buying:</b> type or scan one serial number per item on the purchase line. <b>Selling:</b> scan the serial number in the POS search box, or pick it under the product. Each number is unique; one that is already sold or not in stock is refused.</li>
-  <li><b>Check a serial number:</b> <b>Selling → Check serial / warranty</b>, then scan or type the number. You see where the item is, who bought it and on which receipt, whether it is still under the customer and the supplier warranty, the supplier it came from and its whole history (purchased, sold, returned, transferred, issued, lost).</li>
+  <li><b>Check a serial number:</b> <b>Selling → Serial / warranty</b>, then scan or type the number. You see where the item is, who bought it and on which receipt, whether it is still under the customer and the supplier warranty, the supplier it came from and its whole history (purchased, sold, returned, transferred, issued, lost).</li>
   <li><b>Quick search:</b> typing a serial number in the search box of <i>Products</i>, <i>Sales history</i> or <i>Purchases</i> opens that item, its sale or its purchase. A customer's page lists the <i>Devices</i> they bought.</li>
   <li><b>Returns, adjustments, transfers and orders</b> ask for the serial number of each item, so every item's history stays complete.</li>
   <li><b>Counting:</b> in a stocktake, scan every item on the shelf; items not scanned are marked <i>Lost</i> when you post. See <i>Stocktake</i>.</li>
@@ -314,7 +314,7 @@
 <p class="hpurpose"><b>What it is for:</b> Send stock from one branch to another, and receive it at the other branch.</p>
 <p>Each branch has its own stock, sales, purchases, expenses and stocktakes. The branch you work in is shown in the top bar; if you work in more than one branch, pick it there. Products, prices, suppliers and customers are shared by all branches. Document numbers start with the branch code, for example <i>MAIN-S-000042</i>.</p>
 <ol>
-  <li>To move stock, open <b>Transfers</b> in the branch that sends it and click <b>Send stock to another branch</b>.</li>
+  <li>To move stock, open <b>Transfers</b> in the branch that sends it and click <b>Send stock</b>.</li>
   <li>Choose the branch and the products, then click <b>Send now</b>. The stock leaves the sending branch from its oldest batches (FIFO), at their cost, and shows as <i>In transit</i>. The receiving branch gets the same batches, with the same cost and dates.</li>
   <li>At the other branch, open the transfer, check the quantities that arrived and click <b>Receive</b>. Anything that did not arrive is recorded as lost in transit.</li>
   <li>If the goods never leave, the sending branch can <b>Cancel</b> the transfer and the stock comes back.</li>
@@ -373,7 +373,7 @@
   <li><b>Users:</b> create one login per person and tick the branches they work in (an administrator works in all). The phone number is optional and shows in the users list, so you can reach staff quickly. To stop someone logging in, untick <i>Active</i>. To set a new password, type it and save. If someone forgot their password, open the user and click <b>Reset to default password</b>: the password becomes the default password (the page shows it to the administrator, who tells the person), and the person must choose a new one when they log in. Usernames must be unique across all businesses.</li>
   <li><b>Role permissions:</b> tick what each role (Manager, Sales Attendant, Cashier, Inventory Manager, Purchaser, Accountant, Viewer, Pharmacist) may do, for example give discounts, sell on credit (unpaid or partly paid sales), cancel sales or see profit.</li>
   <li><b>Business profile:</b> name, address, phone, email, TIN, logo (PNG or JPG, up to 1 MB), currency, payment methods, units of measure and receipt footer. Saving the name, phone, email, TIN and address also updates the business's registration that AG Software sees. The logo, name and footer on receipts are this business's own; every receipt ends with <i>Powered by © AG Software PLC</i>. <b>Units of measure</b> is the list used on products, proposals and orders: type a unit and click <b>+ Add unit</b>, click <b>×</b> to take one off the list (products already using it keep it), or <b>★</b> to make it the default for new products.</li>
-  <li><b>Backup:</b> each business is backed up separately. A copy of the data is made automatically every day. Click <b>Make and download a backup now</b> and keep copies on a USB stick.</li>
+  <li><b>Backup:</b> each business is backed up separately. A copy of the data is made automatically every day. Click <b>Download a backup now</b> and keep copies on a USB stick.</li>
   <li><b>Restore:</b> choose a backup file and click <b>Restore backup</b>. Everyone then logs in again.</li>
   <li><b>Online (hosted) installs</b> keep the data in a PostgreSQL database instead of files, still separate for each business. Backup and Restore work the same way and give the same <code>.db</code> file, so a backup from the shop PC can be restored online and the other way round.</li>
   <li><b>Branches:</b> add a branch with a short code (used in document numbers) and tick on each user's page which branches they work in. A closed branch keeps its history.</li>
@@ -424,7 +424,7 @@
   <dt><b>Why does Mizan ask me to agree to terms?</b></dt>
   <dd>Every user reads and agrees to the <i>Terms of Service</i>, <i>Privacy Policy</i> and <i>Security Policy</i> once, and again when they change. Tick the box and click <b>I agree and continue</b>. The links are also at the bottom of the login page. Each agreement is kept in the audit log.</dd>
   <dt><b>Where is the return function?</b></dt>
-  <dd>On the sale or purchase itself. Customer return: <i>Selling → Sales history</i>, open the sale, <i>Customer return</i>. Return to supplier: <i>Buying → Purchases &amp; receiving</i>, open the purchase, <i>Return to supplier</i>. See <i>Returns</i>.</dd>
+  <dd>On the sale or purchase itself. Customer return: <i>Selling → Sales history</i>, open the sale, <i>Customer return</i>. Return to supplier: <i>Buying → Purchases</i>, open the purchase, <i>Return to supplier</i>. See <i>Returns</i>.</dd>
   <dt><b>Other computers or phones can't open the app.</b></dt>
   <dd>Use the address shown in the black start window, for example <code>http://192.168.1.10:5000</code>, on the same Wi-Fi. Allow Python through the Windows firewall for private networks. The start window must stay open.</dd>
   <dt><b>Put Mizan on my phone like an app.</b></dt>

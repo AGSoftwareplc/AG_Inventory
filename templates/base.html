@@ -31,15 +31,15 @@
     ('sales.index', 'Sales history', can('sales_view'), ep.startswith('sales.') and ep not in ('sales.pos', 'sales.manual'), '', '🧾'),
     ('sales.manual', 'Manual sale', can('manual_sales'), ep == 'sales.manual', '', '✍️'),
     ('contacts.customers', 'Customers', can('customers') or can('sales_view'), 'customer' in ep, '', '👥'),
-    ('products.serial', 'Check serial / warranty', can('pos') or can('sales_view') or can('products') or can('inventory'), ep == 'products.serial', '', '🔎'),
+    ('products.serial', 'Serial / warranty', can('pos') or can('sales_view') or can('products') or can('inventory'), ep == 'products.serial', '', '🔎'),
   ]),
   ('Projects & orders', 'projects', [
-    ('projects.proposals', 'Proposals (quotations)', addon('projects') and (can('proposals') or can('proposal_approve') or can('orders') or can('projects')), ep.startswith('projects.proposal'), '', '📝'),
+    ('projects.proposals', 'Proposals', addon('projects') and (can('proposals') or can('proposal_approve') or can('orders') or can('projects')), ep.startswith('projects.proposal'), '', '📝'),
     ('projects.orders', 'Orders', addon('projects') and (can('orders') or can('proposals') or can('proposal_approve') or can('projects')), ep.startswith('projects.order') or ep == 'projects.issue', '', '📑'),
     ('projects.projects', 'Projects', addon('projects') and (can('projects') or can('orders') or can('proposals') or can('proposal_approve')), ep.startswith('projects.project'), '', '🏗️'),
   ]),
   ('Buying', 'buying', [
-    ('purchases.index', 'Purchases & receiving', can('purchases') or can('receive'), ep.startswith('purchases.'), '', '📦'),
+    ('purchases.index', 'Purchases', can('purchases') or can('receive'), ep.startswith('purchases.'), '', '📦'),
     ('contacts.suppliers', 'Suppliers', can('suppliers') or can('purchases'), 'supplier' in ep, '', '🚚'),
   ]),
   ('Stock', 'stock', [
@@ -48,7 +48,7 @@
     ('inventory.adjust', 'Adjust stock', can('adjust'), ep == 'inventory.adjust', '', '🛠️'),
     ('inventory.stocktakes', 'Stocktake', can('adjust'), ep.startswith('inventory.stocktake'), '', '🔢'),
     ('inventory.transfers', 'Transfers', can('adjust') and g.branches|length > 1, ep.startswith('inventory.transfer'), '', '🚚'),
-    ('inventory.batches', 'Stock batches (FIFO)', can('inventory'), ep.startswith('inventory.batch'), '', '🗂️'),
+    ('inventory.batches', 'Stock batches', can('inventory'), ep.startswith('inventory.batch'), '', '🗂️'),
     ('inventory.movements', 'Stock movements', can('inventory'), ep == 'inventory.movements', '', '🔁'),
   ]),
   ('Money & reports', 'money', [
@@ -89,7 +89,7 @@
     <summary class="gtitle">{{ title }}</summary>{% else %}<div class="group g-{{ key }}">{% endif %}
     {% for endpoint, label, allowed, active, cls, icon in shown %}{% if cls == 'sell' %}<div class="sellrow">{% endif %}<a href="{{ url_for(endpoint) }}" class="{{ cls }} {{ 'on' if active }}" title="{{ label }}"><span class="ic">{{ icon }}</span><span class="lb">{{ label }}</span></a>{% if cls == 'sell' %}{{ minibtn }}</div>{% endif %}{% endfor %}
   {% if title %}</details>{% else %}</div>{% endif %}{% endif %}{% endfor %}
-  <div class="group g-help"><a href="#" onclick="openHelp();return false" title="Help / user manual"><span class="ic">❓</span><span class="lb">Help / user manual</span></a></div>
+  <div class="group g-help"><a href="#" onclick="openHelp();return false" title="Help / user manual"><span class="ic">❓</span><span class="lb">Help</span></a></div>
   <div class="group mobile-user"><div class="gtitle">{{ g.user.full_name }}</div>
     <a href="{{ url_for('auth.password') }}">Change password</a><a href="{{ url_for('auth.logout') }}">Log out</a></div>
   <div class="poweredby" title="Mizan Smart Business by AG Software PLC"><img src="{{ url_for('static', filename='ag-mark.png') }}" alt=""><span class="lb">Powered by <b>AG Software</b></span></div>

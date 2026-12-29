@@ -6,18 +6,16 @@
 <div><label>Username *</label><input name="username" value="{{ f.username or (u.username if u else '') }}" required></div>
 <div><label>Full name *</label><input name="full_name" value="{{ f.full_name or (u.full_name if u else '') }}" required></div>
 <div><label>Phone</label><input name="phone" type="tel" value="{{ f.phone or (u.phone if u else '') }}" placeholder="+251 9..."></div>
-<div><label>{{ 'New password (leave empty to keep)' if u else 'Password * (6+ characters)' }}</label><input type="password" name="password" autocomplete="new-password" {{ '' if u else 'required' }}></div>
-<div><label><input type="checkbox" name="active" value="1" {{ 'checked' if (not u or u.active) }}> Active (can log in)</label></div>
-<div class="wide"><label>Roles * (tick one or more)</label>
-  <div class="checks">{% for r in roles %}<label class="inline"><input type="checkbox" name="role" value="{{ r }}" {{ 'checked' if r in have }}> {{ r }}</label>{% endfor %}</div>
-  <small class="muted">A user with several roles may do everything each of those roles may do. Administrator already includes everything.</small></div>
-<div class="wide"><label>Works in these branches{{ ' *' }}</label>
-  <div class="checks">{% for br in branches %}<label class="inline"><input type="checkbox" name="branch" value="{{ br.id }}" {{ 'checked' if br.id in mine }}> {{ br.name }}{% if not br.active %} (closed){% endif %}</label>{% endfor %}</div>
-  <small class="muted">Administrators can work in every branch.</small></div>
+<div><label>{{ 'New password' if u else 'Password * (6+ characters)' }}</label><input type="password" name="password"{% if u %} placeholder="leave empty to keep"{% endif %} autocomplete="new-password" {{ '' if u else 'required' }}></div>
+<div><label><input type="checkbox" name="active" value="1" {{ 'checked' if (not u or u.active) }}> Active</label></div>
+<div class="wide"><label>Roles *</label>
+  <div class="checks">{% for r in roles %}<label class="inline"><input type="checkbox" name="role" value="{{ r }}" {{ 'checked' if r in have }}> {{ r }}</label>{% endfor %}</div></div>
+<div class="wide"><label>Branches{{ ' *' }}</label>
+  <div class="checks">{% for br in branches %}<label class="inline"><input type="checkbox" name="branch" value="{{ br.id }}" {{ 'checked' if br.id in mine }}> {{ br.name }}{% if not br.active %} (closed){% endif %}</label>{% endfor %}</div></div>
 </div></fieldset><div class="actions">{% if not locked %}<button>Save user</button> {% endif %}<a class="btn light" href="{{ url_for('admin.users') }}">{{ 'Back' if locked else 'Cancel' }}</a></div></form>
 {% if u and not locked %}<form method="post" action="{{ url_for('admin.user_reset_password', uid=u.id) }}" class="card filters">{{ csrf() }}
   <div class="grow"><b>Forgot password?</b> <span class="muted">Reset it to the default password <code>{{ default_password }}</code>. {{ u.username }} must choose a new one at the next login.</span></div>
   <div style="flex:0"><button class="light">Reset to default password</button></div></form>{% endif %}
-{% if u and u.id != g.user.id and not locked %}<form method="post" action="{{ url_for('admin.user_delete', uid=u.id) }}" onsubmit="return confirm('Delete this user permanently?')">{{ csrf() }}<button class="light small">Delete user (only if they never logged in or recorded anything)</button></form>{% endif %}
-<p class="muted">What each role may do is set under <a href="{{ url_for('admin.roles') }}">Role permissions</a>. Administrators can do everything.</p>
+{% if u and u.id != g.user.id and not locked %}<form method="post" action="{{ url_for('admin.user_delete', uid=u.id) }}" onsubmit="return confirm('Delete this user permanently?')">{{ csrf() }}<button class="light small" title="Only if they never logged in or recorded anything">Delete user</button></form>{% endif %}
+<p class="muted">What each role may do is set under <a href="{{ url_for('admin.roles') }}">Role permissions</a>. Administrators can do everything, in every branch.</p>
 {% endblock %}

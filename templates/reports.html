@@ -13,7 +13,7 @@
   {% if key.startswith('purch') or key == 'outstanding' %}<div><label>Supplier</label><select name="supplier"><option value="">All</option>{% for s in sups %}<option value="{{ s.id }}" {{ 'selected' if f.supplier == s.id }}>{{ s.name }}</option>{% endfor %}</select></div>{% endif %}
   <div style="flex:0"><button>Show</button></div>
   <div style="flex:0"><button type="submit" name="format" value="xlsx" class="light">Excel</button></div>
-  <div style="flex:0"><button type="button" class="light" onclick="window.print()">Print / PDF</button></div>
+  <div style="flex:0"><button type="button" class="light" onclick="window.print()" title="For a PDF file, choose Save as PDF as the printer">Print / PDF</button></div>
 </form>
 <div class="card">
   <div class="print-only">{% include '_bizhead.html' %}</div>
@@ -21,5 +21,4 @@
   <p class="muted">{{ setting('shop_name') }} · {% if where %}{{ where }} · {% endif %}{% if key not in ('stock','low','customer_balances','outstanding','branch_stock','serials') %}{{ start }} to {{ end }} · {% endif %}amounts in {{ currency }}</p>
   {{ report_table(cols, rows, tot) }}
 </div>
-<p class="muted noprint">To save as PDF: click "Print / PDF" and choose "Save as PDF" as the printer.</p>
 {% endblock %}

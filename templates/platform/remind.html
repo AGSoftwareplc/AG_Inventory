@@ -6,14 +6,14 @@
 {% if last %}<p class="muted">Last reminder: {{ last[:10] }}</p>{% endif %}
 <form method="get" class="filters"><div><label>Language of the message</label><select name="lang" onchange="this.form.submit()"><option value="en">English</option><option value="am" {{ 'selected' if lang == 'am' }}>አማርኛ</option></select></div></form>
 <form method="post" class="card" id="remind">{{ csrf() }}
-<p class="muted">Check the text, change it if you like, then send it. Do not add offers: only businesses that agreed may get those.</p>
+<p class="muted">Check the text, then send it. Do not add offers here.</p>
 <label>Subject (e-mail)</label><input name="subject" value="{{ kept('subject', subject) }}" maxlength="150">
 <label>Message</label><textarea name="text" rows="11">{{ kept('text', text) }}</textarea>
 <div class="actions">{% if can_mail %}<button name="how" value="email">Send e-mail</button>{% endif %}
 {% if b.phone %}<a class="btn light" id="sms" href="sms:{{ b.phone|replace(' ', '')|replace('-', '') }}">Open as SMS</a>{% endif %}
 <button type="button" class="light" id="copy">Copy text</button>
 <button name="how" value="self" class="light">I sent it myself</button></div>
-{% if not can_mail %}<p class="muted">E-mail is not possible: the business has no e-mail address, or the mailbox in Settings is not set up.</p>{% endif %}
+{% if not can_mail %}<p class="muted">E-mail is not possible: no address, or the mailbox in Settings is not set up.</p>{% endif %}
 <p class="muted">After sending by SMS or another app, click "I sent it myself" so the date is kept.</p>
 <span id="copied" hidden>Copied</span>
 </form>

@@ -2,7 +2,7 @@
 {% block topbar %}{% include 'platform/_nav.html' %}{% endblock %}
 {% block content %}
 <div class="head"><h1>Business activity</h1></div>
-<p class="muted">How each business uses Mizan, to help you find those that do not use it actively and help them start. Counts only: no customer names, products, prices or amounts.</p>
+<p class="muted">How much each business uses Mizan. Counts only: no names, products, prices or amounts.</p>
 <form class="filters" method="get">
 <div><select name="show" aria-label="Show">{% for k, t in [('', 'All businesses'), ('inactive', 'Not active'), ('help', 'Needs help'), ('offer', 'May get an offer')] %}<option value="{{ k }}" {{ 'selected' if k == show }}>{{ t }}</option>{% endfor %}</select></div>
 <button class="small">Show</button></form>
@@ -19,5 +19,5 @@
 <td>{% for n, c in a.reports %}<div><span>{{ n }}</span>: {{ c|num }}</div>{% else %}<span class="muted">None yet</span>{% endfor %}</td>
 {% else %}<td class="n"></td><td class="n"></td><td class="n"></td><td class="muted">Shown after its administrator agrees to the new terms.</td><td></td>{% endif %}</tr>
 {% else %}<tr><td colspan="8" class="muted">No business found.</td></tr>{% endfor %}</table></div>
-<p class="muted">Send offers only to businesses that agreed to them. Their administrator can change this in Admin, Subscription.</p>
+<p class="muted">Send offers only to businesses that agreed to them.</p>
 {% endblock %}

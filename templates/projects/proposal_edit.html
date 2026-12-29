@@ -20,6 +20,6 @@
 <div class="actions"><button name="save" value="1" class="light">Save as draft</button>
 <button name="submit" value="1">Save and send for approval</button>
 <a class="btn light" href="{{ url_for('projects.proposal', prop_id=p.id) if p else url_for('projects.proposals') }}">Cancel</a></div>
-<p class="muted">A proposal never changes stock. After it is approved, share the PDF with the customer (e-mail, Telegram, WhatsApp or printed) and record their answer here.</p>
+<p class="muted">A proposal does not change stock.</p>
 </form>
 {% endblock %}

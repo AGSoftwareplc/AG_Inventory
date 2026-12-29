@@ -17,7 +17,7 @@
 {% if t.status == 'Received' %}<td class="n">{% if i.qty - i.received_qty > 0.0005 %}<span class="badge err">{{ (i.qty - i.received_qty)|qty }}</span>{% else %}0{% endif %}</td>{% endif %}</tr>{% endfor %}
 </table></div>
 {% if receiving %}<div class="actions"><button name="receive" value="1">Receive into {{ t.to_name }}</button></div>
-<p class="muted">Count what arrived. If less arrived than was sent, enter what you got: the difference is recorded as lost in transit.</p>{% endif %}
+<p class="muted">Enter what arrived. Anything missing is recorded as lost in transit.</p>{% endif %}
 </form>
 {% if t.status == 'In transit' and g.branch and g.branch.id == t.from_branch %}
 <form method="post" class="card filters">{{ csrf() }}

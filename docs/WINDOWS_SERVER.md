@@ -126,7 +126,7 @@ On the server use these commands rather than double-clicking `demo.bat`. The dem
 
 There are two kinds of backup. Both run on their own.
 
-- **The app's own backup:** once a day, the first time someone uses the app, it copies the database of the business in use to `backups\` and keeps 30 copies. **Admin → Settings** also has *Make and download a backup now*, and *Restore*.
+- **The app's own backup:** once a day, the first time someone uses the app, it copies the database of the business in use to `backups\` and keeps 30 copies. **Admin → Settings** also has *Download a backup now*, and *Restore*.
 - **The server backup (from the setup script):** every day at 23:00, `server\backup_all.py` copies **everything** in `data\` (all businesses, `platform.db`, logos and the login key) into a new folder such as `backups\server\20261125-230000`. It keeps the newest 30. It is safe while the app is running.
 
 Make a server backup now by hand:
@@ -173,7 +173,7 @@ Tell users to reload the page (F5) after an update.
 **After every update, check two things:**
 
 - **New sample logins.** When a version adds roles, the update creates their sample logins with the starter passwords from the [README](../README.md#start) (for example `manager` / `manager123`, `cashdesk`, `purchaser`, `accountant`, `viewer`, `pharmacist`). Existing users and passwords are not changed. Log in as an administrator, open **⚙ Admin → Users**, and change the passwords of the new logins or delete the ones you don't need.
-- **New menus.** Newer versions add *Projects & orders* (projects, proposals with PDF, orders, stock issued to a job), *Check serial / warranty*, and *Deduct stock* (the old *Remove stock*) on the adjust stock page. Give users the rights they need in **⚙ Admin → Role permissions**.
+- **New menus.** Newer versions add *Projects & orders* (projects, proposals with PDF, orders, stock issued to a job), *Serial / warranty*, and *Deduct stock* (the old *Remove stock*) on the adjust stock page. Give users the rights they need in **⚙ Admin → Role permissions**.
 
 ### Updating a shop PC that runs `start.bat`
 

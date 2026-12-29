@@ -90,11 +90,11 @@ The **side menu** follows the order of daily work: *Sell (POS)* and *Dashboard* 
 | Proposal / quotation | **Projects & orders → Proposals → + New proposal**: click **+ Add row** and choose the row's *Type* (*Equipment* or *Service*) with cost and unit price (an equipment row starts at the product's current selling price, which you can change), validity and terms. Send for approval; once approved, **PDF for the customer**. Record the customer's answer (*Customer accepted* / *Customer rejected* with a reason). Proposals never change stock. |
 | Order | **Projects & orders → Orders**: from an accepted proposal (*Convert to order*) or standalone (phone order). A project is optional. The order page warns about short stock; **Sell** (receipt) or **Issue stock** to the job deducts it. |
 | Project | **Projects & orders → Projects**: groups proposals, orders, sales and stock issued, with costs and profit so far. |
-| Buy stock | **Buying → Purchases & receiving → New purchase** → *Save and confirm (adds to stock)*. Each line becomes a stock batch (FIFO) with its cost and expiry date. Record supplier payments on the same page. |
+| Buy stock | **Buying → Purchases → New purchase** → *Save and confirm*. Each line becomes a stock batch (FIFO) with its cost and expiry date. Record supplier payments on the same page. |
 | Return to supplier | Open the purchase → *Return to supplier* box → **Record return**. It gets its own number (PR-…); stock and the amount owed both go down. |
 | Many products at once | **Products → + Several products**, or **⬆ Import from Excel** (template, check, then import). |
 | Serial numbers | Tick *Track serial numbers* on the product; enter them when buying, pick or scan them when selling. Set *Warranty* months (customer and supplier) on the product: the receipt prints *Warranty until …*. |
-| Check a serial / warranty | **Selling → Check serial / warranty**: scan the number to see the buyer, receipt, warranty left and history. Stocktakes can scan serial numbers; items not scanned become *Lost*. |
+| Check a serial / warranty | **Selling → Serial / warranty**: scan the number to see the buyer, receipt, warranty left and history. Stocktakes can scan serial numbers; items not scanned become *Lost*. |
 | Materials used on a job | Open the order → **Issue stock** (no receipt; FIFO cost counts as the project's cost). Unused items: **Bring back** on the issue page. |
 | Damaged, expired or lost stock | **Stock → Adjust stock → − Deduct stock**. A reason is required. |
 | Physical count | **Stock → Stocktake** → start → enter counts (scan serial numbers for serial-numbered products) → **Post**. |
@@ -122,7 +122,7 @@ How a business's subscription works: a paid month continues from the old end dat
 ## Backup and restore
 
 - The app copies the database to the `backups` folder automatically once a day and keeps the last 30 copies.
-- **⚙ Admin → Business profile & backup → Make and download a backup now** saves a copy. Keep copies on a USB stick or another computer.
+- **⚙ Admin → Business profile & backup → Download a backup now** saves a copy. Keep copies on a USB stick or another computer.
 - **To restore:** go to **⚙ Admin → Business profile & backup → Restore** and choose a `.db` backup file. The app saves a copy of the current data first.
 - **Manual restore:** stop the app, replace `data/shop.db` with the backup file, then start the app again.
 - A backup covers the business you are logged in to. Each business has its own data file in `data/` (`shop.db` for the first one, `biz-2.db` and so on), plus `platform.db` with the list of businesses.

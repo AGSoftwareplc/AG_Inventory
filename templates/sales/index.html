@@ -2,9 +2,9 @@
 {% block content %}
 <div class="head"><h1>Sales history</h1><div>{% if can('manual_sales') %}<a class="btn light" href="{{ url_for('sales.manual') }}">+ Manual sale</a> {% endif %}{% if can('pos') %}<a class="btn" href="{{ url_for('sales.pos') }}">New sale</a>{% endif %}</div></div>
 <form class="filters">{% include '_range.html' %}
-  <div><label>Status</label><select name="status"><option value="">All</option>{% for v,l in [('Completed','Completed'),('Cancelled','Cancelled'),('paid','Fully paid'),('partial','Partially paid'),('unpaid','Unpaid'),('credit','Owing (partly paid or unpaid)')] %}<option value="{{ v }}" {{ 'selected' if status == v }}>{{ l }}</option>{% endfor %}</select></div>
-  <div><label>Recorded</label><select name="source">{% for v,l in [('','POS and manual'),('pos','POS only'),('manual','Manual sales only')] %}<option value="{{ v }}" {{ 'selected' if source == v }}>{{ l }}</option>{% endfor %}</select></div>
-  <div class="grow"><label>Receipt no., customer, TT No. or serial no.</label><input name="q" value="{{ q }}"></div>
+  <div><label>Status</label><select name="status"><option value="">All</option>{% for v,l in [('Completed','Completed'),('Cancelled','Cancelled'),('paid','Fully paid'),('partial','Partially paid'),('unpaid','Unpaid'),('credit','Owing')] %}<option value="{{ v }}" {{ 'selected' if status == v }}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label>Recorded</label><select name="source">{% for v,l in [('','All'),('pos','POS only'),('manual','Manual only')] %}<option value="{{ v }}" {{ 'selected' if source == v }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="grow"><label>Search</label><input name="q" placeholder="Receipt, customer, TT or serial no." value="{{ q }}"></div>
   <div style="flex:0"><button>Show</button></div></form>
 <p><b>{{ totals.n|qty }}</b> completed sales · net <b>{{ totals.total|money }}</b> {{ currency }}</p>
 <div class="card tablewrap" style="padding:0"><table>
