@@ -14,7 +14,7 @@
     <label style="font-weight:normal"><input type="radio" name="stock" value="already" {{ 'checked' if f.stock == 'already' }}> The stock was already taken out (for example with Adjust stock). Do not deduct it again.</label></div>
 </div>
 <div class="card tablewrap">
-<table id="lines"><tr><th>Product</th><th class="n">Quantity</th><th class="n">Price sold ({{ currency }})</th><th class="n">Line total</th><th>Serial numbers <span class="muted">(serial-numbered products)</span></th><th></th></tr></table>
+<table id="lines"><tr><th>Product</th><th class="n">Quantity</th><th class="n">Price sold ({{ currency }})</th><th class="n">Line total</th><th>Serial numbers</th><th></th></tr></table>
 <div class="actions"><button type="button" class="light small" onclick="addLine()">+ Add line</button></div>
 <p class="muted">The price starts at the product's selling price. If it was sold at another price, type that price: the difference is recorded under your name.</p>
 </div>
