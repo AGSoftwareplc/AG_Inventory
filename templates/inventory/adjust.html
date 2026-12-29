@@ -1,6 +1,6 @@
 {% extends 'base.html' %}{% block title %}Adjust stock{% endblock %}
 {% block content %}
-<div class="head"><h1>Adjust stock</h1><a class="btn light" href="{{ url_for('inventory.index') }}">Back to inventory</a></div>
+<div class="head"><h1>Adjust stock</h1><a class="btn light" href="{{ url_for('inventory.index') }}">Back to stock levels</a></div>
 {% set add = mode == 'add' %}
 <div class="tabs" style="display:flex;gap:.4rem;margin-bottom:.6rem">
   <a class="btn tab-add {{ '' if add else 'light' }}" href="{{ url_for('inventory.adjust', mode='add', pid=sel) }}">+ Add stock</a>
@@ -14,10 +14,10 @@
   {% if add %}<input type="hidden" name="kind" value="correction">
   {% else %}<div><label>Type *</label><select name="kind">
     {% for v, l in [('damaged', 'Damaged'), ('expired', 'Expired'), ('lost', 'Lost / missing'), ('correction', 'Correction (count was too high)')] %}<option value="{{ v }}" {{ 'selected' if f.get('kind') == v }}>{{ l }}</option>{% endfor %}</select></div>{% endif %}
-  <div><label>Quantity * <span class="muted">({{ 'how many to add' if add else 'how many to deduct' }})</span></label><input name="qty" inputmode="decimal" required placeholder="e.g. 2" value="{{ f.get('qty', '') }}"></div>
-  <div class="span2"><label>Batch <span class="muted">({{ 'optional: add to a batch like this one (same cost and dates)' if add else 'optional: for example the batch that expired' }})</span></label><select name="batch_id" id="batch" data-sel="{{ f.get('batch_id') or request.args.get('batch', '') }}"><option value="">{{ 'New batch at the average cost' if add else 'Automatic (FIFO: expiring / oldest first)' }}</option></select></div>
+  <div><label>Quantity *</label><input name="qty" inputmode="decimal" required placeholder="e.g. 2" value="{{ f.get('qty', '') }}"></div>
+  <div class="span2"><label>Batch</label><select name="batch_id" id="batch" data-sel="{{ f.get('batch_id') or request.args.get('batch', '') }}"><option value="">{{ 'New batch at the average cost' if add else 'Automatic' }}</option></select></div>
   <div class="span2"><label>Reason *</label><input name="reason" required value="{{ f.get('reason', '') }}" placeholder="{{ 'e.g. found in the store room' if add else 'e.g. broken during unloading' }}"></div>
-  <div class="wide" id="serbox" hidden><label>Serial numbers <span class="muted">({{ 'of the items added, one per item' if add else 'of the items deducted, one per item' }})</span></label><textarea name="serials" rows="2" class="serials">{{ f.get('serials', '') }}</textarea></div>
+  <div class="wide" id="serbox" hidden><label>Serial numbers <span class="muted">(one per item)</span></label><textarea name="serials" rows="2" class="serials">{{ f.get('serials', '') }}</textarea></div>
 </div>
 <div class="actions"><button>{{ 'Add to stock' if add else 'Deduct from stock' }}</button></div>
 </form>

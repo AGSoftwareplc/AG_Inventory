@@ -7,15 +7,15 @@
 <div class="pophead"><b>New business</b><button type="button" class="small light" onclick="this.closest('dialog').close()">Close</button></div>
 <div class="popbody"><form method="post">{{ csrf() }}<div class="grid">
 <div><label>Business name *</label><input name="name" value="{{ kept('name') }}" required></div>
-<div><label>Code * (short, e.g. ABEBE)</label><input name="code" value="{{ kept('code') }}" maxlength="10" required></div>
+<div><label>Code *</label><input name="code" placeholder="ABEBE" value="{{ kept('code') }}" maxlength="10" required></div>
 <div><label>Phone *</label><input name="phone" value="{{ kept('phone') }}" required inputmode="tel" maxlength="30"></div>
 <div><label>E-mail</label><input name="email" value="{{ kept('email') }}" type="email"></div>
-<div><label>Its administrator: username *</label><input name="admin_username" value="{{ kept('admin_username') }}" required autocomplete="off"></div>
-<div><label>Administrator full name *</label><input name="admin_name" value="{{ kept('admin_name') }}" required></div>
-<div><label>Administrator password * (6 or more)</label><input name="admin_password" type="password" required autocomplete="new-password"></div>
+<div><label>Admin username *</label><input name="admin_username" value="{{ kept('admin_username') }}" required autocomplete="off"></div>
+<div><label>Admin full name *</label><input name="admin_name" value="{{ kept('admin_name') }}" required></div>
+<div><label>Admin password * (6+)</label><input name="admin_password" type="password" required autocomplete="new-password"></div>
 <div><label><input type="checkbox" name="trial" value="1" checked> Start the free trial</label></div>
 </div><div class="actions"><button>Create business</button> <button type="button" class="light" onclick="this.closest('dialog').close()">Cancel</button></div></form>
-<p class="muted">The business starts empty with a Main branch and the default limits. Untick the trial to give it no end date (for example your own shop); you can set the end date later on its page.</p></div></dialog>
+<p class="muted">The business starts empty, with a Main branch. Without the trial it has no end date.</p></div></dialog>
 <form class="filters" method="get"><input name="q" value="{{ q }}" placeholder="Search name, code, phone, e-mail">
 <select name="state"><option value="">All states</option>{% for x in states %}<option {{ 'selected' if x == st }}>{{ x }}</option>{% endfor %}</select>
 <button class="small">Show</button></form>
@@ -29,5 +29,5 @@
 <td class="n {{ 'over' if b.lim.storage_mb and u.storage > b.lim.storage_mb * 1048576 }}">{{ u.storage|mb }}{% if b.lim.storage_mb %} / {{ b.lim.storage_mb }}{% endif %}</td>
 <td>{{ (u.last_login or '')[:16] }}</td><td><a class="btn light small" href="{{ url_for('platform.business', bid=b.id) }}#registration">Edit</a></td></tr>
 {% else %}<tr><td colspan="11" class="muted">No business found.</td></tr>{% endfor %}</table></div>
-<p class="muted">A limit shows as used / allowed; red means over the limit (users and branches cannot be added above it; storage is a warning).</p>
+<p class="muted">Limits show used / allowed. Red = over the limit.</p>
 {% endblock %}

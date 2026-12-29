@@ -1013,7 +1013,7 @@ class ShopTest(unittest.TestCase):
     # ---------------------------------------------------------------- side menu and help
     def test_side_menu_order_and_help(self):
         html = self.c.get('/').data.decode()
-        order = ['Sell (POS)', 'Dashboard', 'Sales history', 'Purchases &amp; receiving', 'Stock levels',
+        order = ['Sell (POS)', 'Dashboard', 'Sales history', '>Purchases<', 'Stock levels',
                  'Expenses', 'Reports', 'Users, settings &amp; backup']
         side = html[html.index('<aside'):html.index('</aside>')]
         pos = [side.index(label) for label in order]
@@ -1148,7 +1148,7 @@ class ShopTest(unittest.TestCase):
         it2 = self.one('SELECT id FROM purchase_items WHERE purchase_id=?', last['id'])['id']
         self.post(f"/purchases/{last['id']}/return", {'item_id': it2, 'qty': '2', 'reason': 'damaged'})
         self.assertEqual([b['remaining'] for b in self.batches(p['id'])], [0, 8])
-        self.assertIn(b'Stock batches from this purchase', self.c.get(f"/purchases/{last['id']}").data)
+        self.assertIn(b'<h2>Stock batches</h2>', self.c.get(f"/purchases/{last['id']}").data)
 
     def test_adjust_a_chosen_batch(self):
         p = self.stocked_product()
@@ -1178,7 +1178,7 @@ class ShopTest(unittest.TestCase):
         self.assertIn(b'must be greater than zero', r.data)  # no signed numbers any more
         self.assertEqual(self.stock(p['id'])['stock'], start + 1)
         self.assertIn(b'Deduct stock', self.c.get('/inventory/adjust').data)
-        self.assertIn(b'how many to add', self.c.get('/inventory/adjust?mode=add').data)
+        self.assertIn(b'Add to stock', self.c.get('/inventory/adjust?mode=add').data)
 
     def test_transfer_keeps_batches(self):
         p = self.stocked_product()

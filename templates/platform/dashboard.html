@@ -13,7 +13,7 @@
   <div class="tile t-stock"><div class="k">Businesses</div><div class="v">{{ total|num }}</div></div>
 </div>
 
-{% if waiting %}<h2>Registrations waiting for approval</h2>
+{% if waiting %}<h2>Waiting for approval</h2>
 <div class="card tablewrap" style="padding:0"><table><tr><th>Business</th><th>Registered</th><th>Contact</th><th>Phone</th><th>Address</th><th></th></tr>
 {% for b in waiting %}<tr><td>{{ b.name }}</td><td>{{ b.created_at[:16] }}</td><td>{{ b.contact }}</td><td>{{ b.phone }}</td><td>{{ b.address }}</td><td><a class="btn small" href="{{ url_for('platform.business', bid=b.id) }}">Check and approve</a></td></tr>{% endfor %}</table></div>{% endif %}
 
@@ -25,7 +25,7 @@
 {% macro blist(rows, empty) %}{% if rows %}<div class="card tablewrap" style="padding:0"><table><tr><th>Business</th><th>Status</th><th>End date</th><th class="n">Days</th><th>Phone</th></tr>
 {% for b in rows %}<tr><td><a href="{{ url_for('platform.business', bid=b.id) }}">{{ b.name }}</a></td><td><span class="badge {{ b.badge }}">{{ b.state }}</span></td><td>{{ b.end }}</td><td class="n">{{ b.days_left }}</td><td>{{ b.phone }}</td></tr>{% endfor %}</table></div>
 {% else %}<p class="muted">{{ empty }}</p>{% endif %}{% endmacro %}
-<h2>Ending in the next 14 days</h2>{{ blist(soon, 'None.') }}
-<h2>Free trials ending in the next 14 days</h2>{{ blist(trials, 'None.') }}
-<h2>Ended, not paid (grace or read-only)</h2>{{ blist(ended, 'None.') }}
+<h2>Ending in 14 days</h2>{{ blist(soon, 'None.') }}
+<h2>Trials ending in 14 days</h2>{{ blist(trials, 'None.') }}
+<h2>Ended, not paid</h2>{{ blist(ended, 'None.') }}
 {% endblock %}

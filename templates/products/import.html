@@ -12,10 +12,10 @@
 <p class="muted">Columns: {% for f, h, _a in cols %}<b>{{ h }}</b>{{ ', ' if not loop.last }}{% endfor %}. Columns marked * are required.
 {% if kind == 'products' %} Prices and costs in {{ currency }} (no thousands separators needed). A category that does not exist yet is created. "Serial numbers" = yes for products where every item has its own serial number.{% endif %}
 You can also save the sheet as CSV.</p>
-<h2>2. Upload the filled-in file</h2>
+<h2>2. Upload the file</h2>
 <form method="post" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="kind" value="{{ kind }}">
 <input type="file" name="file" accept=".xlsx,.csv" required>
-<div class="actions"><button>Check the file</button> <span class="muted">Nothing is saved yet: you see the result of the check first.</span></div></form>
+<div class="actions"><button>Check the file</button> <span class="muted">Nothing is saved yet.</span></div></form>
 </div>
 {% else %}
 <div class="tiles">
@@ -35,7 +35,7 @@ You can also save the sheet as CSV.</p>
 <button class="light">⬇ Rows to correct (Excel)</button></form>{% endif %}
 <a class="btn light" href="{{ url_for('products.import_page', kind=kind) }}">{{ 'Upload another file' if stage == 'done' else 'Upload again' }}</a>
 </div>
-<p class="muted">{% if stage == 'check' %}Check the list. Only the rows marked OK are imported. {% endif %}Rows with an error or a duplicate are skipped: download them, correct them in Excel and upload that file again.</p>
+<p class="muted">Rows with an error or a duplicate are skipped. Download them, correct them and upload again.</p>
 <div class="card tablewrap" style="padding:0"><table>
 <tr><th>Row</th><th>Result</th>{% for f, h, _a in cols %}<th>{{ h }}</th>{% endfor %}<th>Message</th></tr>
 {% for r in checked %}<tr class="{{ 'low' if r.status == 'Error' else ('warnrow' if r.warn) }}"><td class="muted">{{ r.row }}</td>

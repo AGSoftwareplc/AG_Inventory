@@ -4,28 +4,27 @@
 <h1>{{ 'Edit product: ' ~ p.name if p else 'New product' }}</h1>
 <form method="post" class="card" data-autosave="product-{{ g.business.id if g.business else 0 }}-{{ g.user.id }}-{{ p.id if p else 'new' }}">{{ csrf() }}
 <div class="grid">
-  <div><label>Product code / SKU *</label><input name="code" value="{{ val('code') }}" required></div>
+  <div><label>Code *</label><input name="code" value="{{ val('code') }}" required></div>
   <div class="wide" style="grid-column:span 2"><label>Name *</label><input name="name" value="{{ val('name') }}" required></div>
   <div><label>Category</label><select name="category_id"><option value="">(none)</option>
     {% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if val('category_id')|string == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
-  <div><label>Unit of measurement</label><select name="unit" data-units>{% set cur = val('unit', units[0]) %}{% for u in units %}<option {{ 'selected' if u == cur }}>{{ u }}</option>{% endfor %}</select></div>
-  <div><label>Barcode (optional)</label><input name="barcode" value="{{ val('barcode') }}"></div>
+  <div><label>Unit</label><select name="unit" data-units>{% set cur = val('unit', units[0]) %}{% for u in units %}<option {{ 'selected' if u == cur }}>{{ u }}</option>{% endfor %}</select></div>
+  <div><label>Barcode</label><input name="barcode" value="{{ val('barcode') }}"></div>
   <div><label>Selling price ({{ currency }}) *</label><input name="price" data-pc="price" inputmode="decimal" value="{{ f.price if f.price is defined else (p.price|money_input if p else '') }}" required></div>
   {% if not p %}
   <div><label>Purchase cost ({{ currency }})</label><input name="cost" data-pc="cost" inputmode="decimal" value="{{ f.cost or '' }}"></div>
-  <div><label>Opening stock (optional)</label><input name="opening" inputmode="decimal" value="{{ f.opening or '' }}"></div>
+  <div><label>Opening stock</label><input name="opening" inputmode="decimal" value="{{ f.opening or '' }}"></div>
   {% else %}
-  <div><label>Average cost (automatic)</label><input value="{{ p.avg_cost|money }}" data-pc="cost" disabled></div>
+  <div><label>Average cost</label><input value="{{ p.avg_cost|money }}" data-pc="cost" disabled></div>
   {% endif %}
-  <div><label>Minimum stock level</label><input name="min_stock" inputmode="decimal" value="{{ f.min_stock if f.min_stock is defined else (p.min_stock|qty if p else '0') }}"></div>
+  <div><label>Minimum stock</label><input name="min_stock" inputmode="decimal" value="{{ f.min_stock if f.min_stock is defined else (p.min_stock|qty if p else '0') }}"></div>
   <div class="wide"><label>Description</label><textarea name="description" rows="2">{{ val('description') }}</textarea></div>
-  <div class="wide"><label><input type="checkbox" name="serial_tracked" value="1" {{ 'checked' if (f.serial_tracked if f.get('code') is not none else (p and p.serial_tracked)) }}> Track serial numbers <span class="muted">(each item has its own serial number, e.g. phones, laptops: needed when buying and selling)</span></label></div>
-  <div><label>Warranty to the customer (months)</label><input name="warranty_months" inputmode="numeric" value="{{ val('warranty_months', '') if val('warranty_months', '')|string != '0' else '' }}" placeholder="none"></div>
-  <div><label>Warranty from the supplier (months)</label><input name="supplier_warranty_months" inputmode="numeric" value="{{ val('supplier_warranty_months', '') if val('supplier_warranty_months', '')|string != '0' else '' }}" placeholder="none"></div>
-  <div class="wide muted" style="font-size:.85rem">Warranty: counted from the sale date for the customer (printed on the receipt) and from the purchase date for the supplier. Leave empty for no warranty.</div>
-  {% if p %}<div><label><input type="checkbox" name="active" value="1" {{ 'checked' if p.active }}> Active (can be sold and purchased)</label></div>{% endif %}
+  <div class="wide"><label><input type="checkbox" name="serial_tracked" value="1" {{ 'checked' if (f.serial_tracked if f.get('code') is not none else (p and p.serial_tracked)) }}> Track serial numbers <span class="muted">(phones, laptops…)</span></label></div>
+  <div><label>Customer warranty (months)</label><input title="Counted from the sale date and printed on the receipt" name="warranty_months" inputmode="numeric" value="{{ val('warranty_months', '') if val('warranty_months', '')|string != '0' else '' }}" placeholder="none"></div>
+  <div><label>Supplier warranty (months)</label><input title="Counted from the purchase date" name="supplier_warranty_months" inputmode="numeric" value="{{ val('supplier_warranty_months', '') if val('supplier_warranty_months', '')|string != '0' else '' }}" placeholder="none"></div>
+  {% if p %}<div><label><input type="checkbox" name="active" value="1" {{ 'checked' if p.active }}> Active</label></div>{% endif %}
 </div>
 <div class="actions"><button>Save product</button> <a class="btn light" href="{{ url_for('products.index') }}">Cancel</a></div>
 </form>
-{% if p %}<form method="post" action="{{ url_for('products.delete', pid=p.id) }}" onsubmit="return confirm('Delete this product permanently?')">{{ csrf() }}<button class="light small">Delete product (only if it was never used)</button></form>{% endif %}
+{% if p %}<form method="post" action="{{ url_for('products.delete', pid=p.id) }}" onsubmit="return confirm('Delete this product permanently?')">{{ csrf() }}<button class="light small" title="Only if it was never used">Delete product</button></form>{% endif %}
 {% endblock %}

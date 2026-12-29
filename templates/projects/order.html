@@ -28,16 +28,16 @@
 <tr class="total"><td colspan="8" class="n">Order total ({{ currency }})</td><td class="n">{{ est.total|money }}</td>{% if can('reports') %}<td class="n">{{ est.cost|money }}</td><td class="n">{{ actual_cost|money }}</td>{% endif %}</tr>
 </table></div>
 <div class="card grid">
-  <div><label>Sold on this order (net of returns)</label><b>{{ revenue|money }}</b></div>
-  {% if can('reports') %}<div><label>Estimated profit · margin</label>{{ est.profit|signed }} · {{ est.margin }}%</div>
-  <div><label>Actual cost of stock sold / issued (FIFO)</label>{{ actual_cost|money }}</div>{% endif %}
+  <div><label>Sold</label><b>{{ revenue|money }}</b></div>
+  {% if can('reports') %}<div><label>Est. profit · margin</label>{{ est.profit|signed }} · {{ est.margin }}%</div>
+  <div><label>Actual cost</label>{{ actual_cost|money }}</div>{% endif %}
 </div>
 
 {% if open and here and left_any %}<div class="row noprint">
 {% if can('pos') %}
 <form method="post" class="card" action="{{ url_for('projects.order_sell', oid=o.id) }}">{{ csrf() }}{{ once() }}<input type="hidden" name="_form" value="sell">{% set k = kept() if kept('_form') == 'sell' else {} %}
-<h2 style="margin-top:0">Sell (deliver and invoice)</h2>
-<p class="muted">Makes a normal sale with a receipt, at the order's prices. Stock leaves now (FIFO).</p>
+<h2 style="margin-top:0">Sell</h2>
+<p class="muted">Makes a receipt at the order's prices. Stock leaves now.</p>
 <div class="tablewrap"><table><tr><th>Item</th><th class="n">Left</th><th class="n">Sell now</th><th>Serial numbers</th></tr>
 {% for l in left_any %}<tr><td>{{ l.description }}</td><td class="n">{{ l.left|qty }}</td>
 <td class="n"><input name="q_{{ l.id }}" inputmode="decimal" style="width:90px;text-align:right" value="{{ k.get('q_' ~ l.id, (l.left if l.kind == 'service' or l.stock >= l.left else [l.stock, 0]|max)|qty) }}"></td>
@@ -50,7 +50,7 @@
 {% if can('orders') and left_items %}
 <form method="post" class="card" action="{{ url_for('projects.order_issue', oid=o.id) }}">{{ csrf() }}{{ once() }}<input type="hidden" name="_form" value="issue">{% set k = kept() if kept('_form') == 'issue' else {} %}
 <h2 style="margin-top:0">Issue stock to the {{ 'project' if o.project_id else 'order' }}</h2>
-<p class="muted">For materials used on the job (no receipt). Stock leaves now at its FIFO cost, which is added to the {{ 'project' if o.project_id else 'order' }} cost. Unused items can be brought back later.</p>
+<p class="muted">For materials used on the job, without a receipt. Stock leaves now.</p>
 <div class="tablewrap"><table><tr><th>Item</th><th class="n">Left</th><th class="n">Issue now</th><th>Serial numbers</th></tr>
 {% for l in left_items %}<tr><td>{{ l.description }}</td><td class="n">{{ l.left|qty }}</td>
 <td class="n"><input name="i_{{ l.id }}" inputmode="decimal" style="width:90px;text-align:right" value="{{ k.get('i_' ~ l.id, '') }}"></td>
@@ -59,17 +59,17 @@
 <div class="actions"><button class="light">Issue stock</button></div></form>{% endif %}
 </div>{% endif %}
 
-{% if sales %}<h2>Sales for this order</h2>
+{% if sales %}<h2>Sales</h2>
 <div class="card tablewrap" style="padding:0"><table><tr><th>Receipt</th><th>Date</th><th>Status</th><th>By</th><th class="n">Total</th><th class="n">Returns</th><th class="n">Paid</th><th class="n">Owed</th></tr>
 {% for s in sales %}<tr><td><a href="{{ url_for('sales.view', sid=s.id) }}">{{ s.receipt_no }}</a></td><td>{{ s.date }}</td><td>{{ badge(s.status) }}</td><td>{{ s.username }}</td><td class="n">{{ s.total|money }}</td>
 <td class="n">{{ s.refunded|money if s.refunded }}</td><td class="n">{{ s.paid|money }}</td><td class="n">{{ (s.total - s.refunded - s.paid)|money if s.status == 'Completed' and s.total - s.refunded - s.paid > 0 }}</td></tr>{% endfor %}</table></div>{% endif %}
-{% if issues %}<h2>Stock issued for this order</h2>
+{% if issues %}<h2>Stock issued</h2>
 <div class="card tablewrap" style="padding:0"><table><tr><th>Issue</th><th>Date</th><th>Product</th><th class="n">Qty</th><th class="n">Back in stock</th>{% if can('reports') %}<th class="n">Unit cost</th>{% endif %}<th>By</th></tr>
 {% for i in issues %}<tr><td><a href="{{ url_for('projects.issue', iid=i.issue_id) }}">{{ i.ref_no }}</a></td><td>{{ i.date }}</td><td>{{ i.name }}</td><td class="n">{{ i.qty|qty }} {{ i.unit }}</td><td class="n">{{ i.returned_qty|qty if i.returned_qty }}</td>{% if can('reports') %}<td class="n">{{ i.cost|money }}</td>{% endif %}<td>{{ i.username }}</td></tr>{% endfor %}</table></div>{% endif %}
 
 {% if open and can('orders') %}
 <form method="post" class="card noprint" action="{{ url_for('projects.order_end', oid=o.id) }}" style="max-width:640px">{{ csrf() }}{{ once() }}
-<h2 style="margin-top:0">Close or cancel the order</h2>
+<h2 style="margin-top:0">Close or cancel</h2>
 <p class="muted"><b>Close</b> when the rest is no longer needed (what was sold or issued stays). <b>Cancel</b> only when nothing was sold or issued.</p>
 <label>Reason *</label><input name="reason" required>
 <div class="actions"><button name="to" value="Closed" class="light">Close order</button> <button name="to" value="Cancelled" class="danger">Cancel order</button></div></form>{% endif %}

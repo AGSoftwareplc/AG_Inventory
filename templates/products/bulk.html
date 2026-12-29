@@ -14,9 +14,9 @@
   <td><button type="button" class="x" title="Remove row" onclick="removeRow(this)">×</button></td>
 </tr>{% if err %}<tr class="rowerr"><td></td><td colspan="10">⚠ {{ err }}</td></tr>{% endif %}</tbody>{% endmacro %}
 {% block content %}
-<div class="head"><h1>New products (several at once)</h1>
-  <div><a class="btn light" href="{{ url_for('products.edit') }}">One product with description</a></div></div>
-<p class="muted">Type one product per row. A new empty row appears when you start typing in the last one, or click <b>+ Add row</b>. Empty rows are ignored. Nothing is saved until every row is correct.</p>
+<div class="head"><h1>Several new products</h1>
+  <div><a class="btn light" href="{{ url_for('products.edit') }}">One product</a></div></div>
+<p class="muted">One product per row. Nothing is saved until every row is correct.</p>
 <form method="post" id="bf">{{ csrf() }}{{ once() }}
 <div class="card tablewrap bulk">
 <table id="rows"><thead><tr><th>#</th><th>Code *</th><th>Name *</th><th>Category</th><th>Unit</th><th>Barcode</th>

@@ -2,7 +2,7 @@
 {% block content %}
 <div class="head"><h1>Orders</h1><div>{% if can('orders') %}<a class="btn" href="{{ url_for('projects.order_edit') }}">+ New order</a>{% endif %}</div></div>
 <form class="filters">
-  <div class="grow"><label>Ref. no., title, customer or project</label><input name="q" value="{{ q }}"></div>
+  <div class="grow"><label>Search</label><input name="q" placeholder="Ref, title, customer or project" value="{{ q }}"></div>
   <div><label>Type</label><select name="kind">{% for v, l in [('', 'All orders'), ('project', 'Project orders'), ('standalone', 'Standalone orders')] %}<option value="{{ v }}" {{ 'selected' if kind == v }}>{{ l }}</option>{% endfor %}</select></div>
   <div><label>Status</label><select name="status"><option value="">All</option>{% for s in ['Open', 'In progress', 'Completed', 'Closed', 'Cancelled'] %}<option {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}</select></div>
   <div style="flex:0"><button>Show</button></div></form>

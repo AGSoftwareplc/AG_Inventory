@@ -15,7 +15,7 @@
 <div class="card tablewrap" style="padding:0"><table>
 <tr><th>Product</th><th class="n">Ordered</th><th class="n">Unit cost</th><th class="n">Net unit cost</th><th class="n">Line total</th><th class="n">Received</th><th class="n">Returned</th>
 {% if st == 'Draft' %}<th>Expiry</th>{% endif %}
-{% if st in ('Confirmed','Partially Received') and can('receive') %}<th class="n">Receive now</th><th>Expiry date <span class="muted">(optional)</span></th><th>Serial numbers</th>{% endif %}</tr>
+{% if st in ('Confirmed','Partially Received') and can('receive') %}<th class="n">Receive now</th><th>Expiry date</th><th>Serial numbers</th>{% endif %}</tr>
 {% for i in items %}{% set left = i.qty - i.received_qty %}
 <tr><td>{{ i.name }} <span class="muted">{{ i.code }}</span></td><td class="n">{{ i.qty|qty }} {{ i.unit }}</td><td class="n">{{ i.unit_cost|money }}</td>
 <td class="n">{{ i.net_cost|money }}</td><td class="n">{{ (i.qty*i.unit_cost)|money }}</td><td class="n">{{ i.received_qty|qty }}</td><td class="n">{{ i.returned_qty|qty }}</td>
@@ -39,16 +39,16 @@
 {% if st == 'Draft' and can('purchases') %}
 <div class="card"><h2 style="margin-top:0">Draft</h2><div class="actions">
   <a class="btn light" href="{{ url_for('purchases.edit', pur_id=pur.id) }}">Edit</a>
-  <form method="post" class="inline" action="{{ url_for('purchases.confirm', pur_id=pur.id) }}" onsubmit="return confirm('Confirm this purchase? All quantities go into stock now.')">{{ csrf() }}{{ once() }}<button>Confirm purchase (adds to stock)</button></form></div>
-  <p class="muted">Confirming ends the purchase: everything on it goes into stock at once, there is no separate receiving step.</p></div>
+  <form method="post" class="inline" action="{{ url_for('purchases.confirm', pur_id=pur.id) }}" onsubmit="return confirm('Confirm this purchase? All quantities go into stock now.')">{{ csrf() }}{{ once() }}<button>Confirm purchase</button></form></div>
+  <p class="muted">Confirming adds everything to stock at once.</p></div>
 {% endif %}
 {% if (st == 'Draft' or (st == 'Confirmed' and not items|sum(attribute='received_qty'))) and can('purchases') and not pur.paid %}
 <form method="post" class="card" action="{{ url_for('purchases.cancel', pur_id=pur.id) }}">{{ csrf() }}{{ once() }}<h2 style="margin-top:0">Cancel purchase</h2>
 <label>Reason *</label><input name="reason" required><div class="actions"><button class="danger">Cancel purchase</button></div></form>
 {% endif %}
 {% if st not in ('Draft','Cancelled') and balance > 0 and (can('payments') or can('purchases')) %}
-<form method="post" class="card" action="{{ url_for('purchases.pay', pur_id=pur.id) }}">{{ csrf() }}{{ once() }}<h2 style="margin-top:0">Record payment to supplier</h2>
-<div class="grid"><div><label>Amount <span class="muted">(part payment is fine)</span></label><input name="amount" inputmode="decimal" data-positive value="{{ balance|money_input }}" required></div>
+<form method="post" class="card" action="{{ url_for('purchases.pay', pur_id=pur.id) }}">{{ csrf() }}{{ once() }}<h2 style="margin-top:0">Pay the supplier</h2>
+<div class="grid"><div><label>Amount</label><input name="amount" inputmode="decimal" data-positive value="{{ balance|money_input }}" required></div>
 <div><label>Method</label><select name="method">{% for m in methods %}<option>{{ m }}</option>{% endfor %}</select></div>
 <div><label>TT No. / reference</label><input name="reference" placeholder="e.g. bank or Telebirr number"></div>
 <div><label>Date</label><input type="date" name="date" value="{{ today }}"></div></div>
@@ -56,7 +56,7 @@
 {% endif %}
 {% if st in ('Partially Received','Received') and can('receive') %}
 <form method="post" class="card wide" action="{{ url_for('purchases.ret', pur_id=pur.id) }}">{{ csrf() }}{{ once() }}<h2 style="margin-top:0">Return to supplier <a href="#" class="muted noprint" style="font-size:.85rem;font-weight:400" onclick="openHelp('returns');return false">? How to</a></h2>
-<p class="muted">A return is its own transaction (number PR-…) linked to this purchase. Enter the quantity to send back on each line; at most what was received, not yet returned and still in stock from this purchase.</p>
+<p class="muted">Enter the quantity to send back on each line.</p>
 <div class="tablewrap"><table><tr><th>Product</th><th class="n">Can return</th><th class="n">Return qty</th><th>Reason *</th><th>Serial numbers</th></tr>
 {% for i in items if i.received_qty - i.returned_qty > 0.0005 %}<tr><td>{{ i.name }}</td><td class="n">{{ (i.received_qty - i.returned_qty)|qty }} {{ i.unit }}</td>
 <td class="n"><input name="q_{{ i.id }}" inputmode="decimal" style="width:90px;text-align:right" value="{{ kept('q_' ~ i.id) }}"></td>
@@ -70,7 +70,7 @@
 
 {% if pays %}<h2>Payments to supplier</h2><div class="card tablewrap" style="padding:0"><table><tr><th>Date</th><th>Method</th><th>TT No. / reference</th><th class="n">Amount</th><th>By</th></tr>
 {% for p in pays %}<tr><td>{{ p.date }}</td><td>{{ p.method }}</td><td>{{ p.reference }}</td><td class="n">{{ p.amount|money }}</td><td>{{ p.username }}</td></tr>{% endfor %}</table></div>{% endif %}
-{% if batches %}<h2>Stock batches from this purchase</h2><div class="card tablewrap" style="padding:0"><table><tr><th>Batch</th><th>Product</th><th>Received</th><th>Expiry</th><th class="n">Qty in</th><th class="n">Still in stock</th><th class="n">Unit cost</th></tr>
+{% if batches %}<h2>Stock batches</h2><div class="card tablewrap" style="padding:0"><table><tr><th>Batch</th><th>Product</th><th>Received</th><th>Expiry</th><th class="n">Qty in</th><th class="n">Still in stock</th><th class="n">Unit cost</th></tr>
 {% for b in batches %}<tr><td><a href="{{ url_for('inventory.batch', bid=b.id) }}">#{{ b.id }}</a></td><td>{{ b.name }}</td><td>{{ b.received }}</td><td>{{ b.expiry or '' }}</td><td class="n">{{ b.qty|qty }} {{ b.unit }}</td><td class="n">{{ b.remaining|qty }}</td><td class="n">{{ b.unit_cost|money }}</td></tr>{% endfor %}</table></div>{% endif %}
 {% if rets %}<h2>Supplier returns</h2><div class="card tablewrap" style="padding:0"><table><tr><th>Return no.</th><th>Date</th><th>Product</th><th class="n">Qty</th><th class="n">Credit</th><th>Reason</th><th>By</th></tr>
 {% for r in rets %}<tr><td>{{ r.doc_no or '' }}</td><td>{{ r.date }}</td><td>{{ r.name }}</td><td class="n">{{ r.qty|qty }}</td><td class="n">{{ r.amount|money }}</td><td>{{ r.reason }}</td><td>{{ r.username }}</td></tr>{% endfor %}</table></div>{% endif %}

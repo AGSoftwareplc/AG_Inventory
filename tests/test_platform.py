@@ -665,7 +665,7 @@ class RegistrationMailTest(unittest.TestCase):
         page = self.c.get('/platform/settings').data.decode()
         self.assertIn('mail.appmizan.org', page)
         self.assertNotIn('Secret#1', page)  # the password is never shown back
-        self.assertIn('saved; leave empty to keep it', page)
+        self.assertIn('(empty = keep)', page)
         # saving again with the password box empty keeps the password; the test e-mail uses it
         r = self.post('/platform/settings', dict(self.MAIL, mail_password='', test='1'), follow_redirects=True)
         self.assertIn(b'Test e-mail sent', r.data)

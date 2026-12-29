@@ -10,7 +10,7 @@
   <div class="wide"><label>Notes</label><input name="notes" value="{{ f.notes if f else (pur.notes if pur else '') }}"></div>
 </div>
 <div class="card tablewrap">
-<table id="lines"><tr><th>Product</th><th class="n">Quantity</th><th class="n">Unit cost ({{ currency }})</th><th class="n">Line total</th><th>Expiry date <span class="muted">(optional)</span></th><th>Serial numbers</th><th></th></tr></table>
+<table id="lines"><tr><th>Product</th><th class="n">Quantity</th><th class="n">Unit cost ({{ currency }})</th><th class="n">Line total</th><th>Expiry date</th><th>Serial numbers</th><th></th></tr></table>
 <div class="actions"><button type="button" class="light small" onclick="addLine()">+ Add line</button></div>
 <div class="grid" style="margin-top:1rem;max-width:520px;margin-left:auto">
   <div><label>Discount ({{ currency }})</label><input name="discount" id="disc" inputmode="decimal" value="{{ f.discount if f else (pur.discount|money_input if pur else '') }}"></div>
@@ -18,10 +18,9 @@
 </div>
 </div>
 <div class="actions"><button name="save" value="1" class="light">Save as draft</button>
-<button name="confirm" value="1">Save and confirm (adds to stock)</button>
+<button name="confirm" value="1">Save and confirm</button>
 <a class="btn light" href="{{ url_for('purchases.index') }}">Cancel</a></div>
-<p class="muted">A draft does not change stock. <b>Confirming ends the purchase:</b> the quantities go into stock at once, each line as its own stock batch (FIFO) with its cost and expiry date. To send goods back later, open the purchase and use <b>Return to supplier</b>.
-For products with serial numbers, type or scan one serial number per item (one per line, or separated by commas).</p>
+<p class="muted">A draft does not change stock. Confirming adds everything to stock at once.</p>
 </form>
 <template id="tpl"><tr>
   <td><select name="pid" data-need data-pc="product" onchange="pick(this)" style="min-width:220px"><option value="">Choose product…</option>

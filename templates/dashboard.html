@@ -13,13 +13,13 @@
   <div class="tile t-buy"><div class="k">Purchases</div><div class="v">{{ d.purchases|money }}</div></div>
   <div class="tile t-money"><div class="k">Expenses</div><div class="v">{{ p.expenses|money }}</div></div>
   <div class="tile t-money {{ 'good' if p.gross_profit >= 0 else 'bad' }}"><div class="k">Gross profit</div><div class="v">{{ p.gross_profit|signed }}</div></div>
-  <div class="tile t-money {{ 'good' if p.net_profit >= 0 else 'bad' }}"><div class="k">Est. net operating profit</div><div class="v">{{ p.net_profit|signed }}</div></div>
-  <div class="tile t-stock"><div class="k">Stock value (at cost)</div><div class="v">{{ d.stock_value|money }}</div></div>
+  <div class="tile t-money {{ 'good' if p.net_profit >= 0 else 'bad' }}"><div class="k">Net profit (est.)</div><div class="v">{{ p.net_profit|signed }}</div></div>
+  <div class="tile t-stock"><div class="k">Stock value</div><div class="v">{{ d.stock_value|money }}</div></div>
   {% else %}
   <div class="tile t-sell"><div class="k">Sales</div><div class="v">{{ p.sales_count|qty }}</div></div>
   {% endif %}
   <div class="tile t-stock"><div class="k">Active products</div><div class="v">{{ d.products }}</div></div>
-  <div class="tile t-low {{ 'bad' if low }}"><div class="k">Low-stock products</div><div class="v">{{ low|length }}{{ '+' if low|length == 15 }}</div></div>
+  <div class="tile t-low {{ 'bad' if low }}"><div class="k">Low stock</div><div class="v">{{ low|length }}{{ '+' if low|length == 15 }}</div></div>
 </div>
 {% macro ring(c, title, empty) %}
 <div class="card chart"><h2>{{ title }}</h2>
@@ -49,11 +49,11 @@
       <title>{{ b.label }}: {{ b.v|money if show_money else b.v|num ~ ' sales' }}</title>
       {% if b.tick %}<text x="{{ '%.1f'|format(b.cx) }}" y="{{ t.B + 18 }}" text-anchor="middle" class="ax">{{ b.tick }}</text>{% endif %}</g>{% endfor %}
   </svg></div>
-  {% if t.empty %}<p class="muted" style="margin:0">No sales in this period yet.</p>{% else %}<p class="muted hint">Point at a bar to see the amount.</p>{% endif %}
+  {% if t.empty %}<p class="muted" style="margin:0">No sales in this period yet.</p>{% endif %}
 </div>
 
 {% if charts.branches %}{% set top = [charts.branches|map(attribute='net_sales')|max, 1]|max %}
-<div class="card chart"><h2>Branches compared <small class="muted">· net sales, with gross profit and stock value</small></h2>
+<div class="card chart"><h2>Branches compared</h2>
   <div class="hbars">{% for b in charts.branches %}
     <div class="hb"><span title="{{ b.branch }}">{{ b.branch }}</span><div class="track"><div class="fill s{{ loop.index0 % 4 + 1 }}" style="width:{{ '%.1f'|format([100 * b.net_sales / top, 0]|max) }}%"></div></div>
       <b>{{ b.net_sales|money }}</b></div>
@@ -71,7 +71,7 @@
     <p class="muted hint">Net profit = net sales − cost of goods sold − expenses.</p>
   </div>
   {% endif %}
-  <div class="card chart"><h2>Best-selling products {{ '(by value)' if show_money else '(by quantity)' }}</h2>
+  <div class="card chart"><h2>Best-selling products</h2>
     {% if best %}<div class="hbars">{% for r, w in charts.best %}
       <div class="hb"><span title="{{ r.name }}">{{ r.name }}</span><div class="track"><div class="fill s1" style="width:{{ '%.1f'|format(w) }}%"></div></div>
         <b>{{ r.v|money if show_money else r.q|qty ~ ' ' ~ r.unit }}</b></div>{% endfor %}
@@ -84,7 +84,7 @@
   {{ ring(charts.cats, 'Stock value by category', 'No stock on hand.') }}
 </div>{% endif %}
 
-<div class="card chart"><h2>Low stock <small class="muted">· stock compared with its minimum level</small></h2>
+<div class="card chart"><h2>Low stock</h2>
   {% if low %}<div class="hbars">{% for r in low %}
     <div class="hb"><span>{% if can('products') or can('inventory') %}<a href="{{ url_for('products.view', pid=r.id) }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</span>
       <div class="track"><div class="fill {{ 'bad' if r.stock <= 0 else 'warn' }}" style="width:{{ '%.1f'|format([100 * r.stock / r.min_stock, 0]|max) }}%"></div></div>
